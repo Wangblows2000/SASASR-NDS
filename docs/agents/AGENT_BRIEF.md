@@ -1,8 +1,8 @@
 # Agent brief — Sonic & Sega All-Stars Racing matching decompilation (shared by all matching agents)
 
-All ARM9 functions are already matched. Remaining worker tasks are converting
-the 20 `src/asm_fallback/` functions to C and naming work (PLAN.md §2–3); the
-loop below is the same for both.
+Most functions are still original bytes (see STATUS.md). Worker task: write
+matching C for the unmatched functions in your assigned list/range. Small
+branch-free functions were already done by templates.py; yours have control flow.
 
 Style: terse caveman reports (answer first, no fluff, keep every technical fact).
 Principle: forward implementation first — produce verified matching C, not bookkeeping.
@@ -17,12 +17,12 @@ Principle: forward implementation first — produce verified matching C, not boo
 1. Pick the functions given in your task. `build/eur/reports/callgraph.csv` lists
    module,address,name,mode,size,callers,callees; `python3 tools/matching/nearmiss.py get <symbol>`
    gives the best earlier draft.
-2. Disassemble the target, e.g.
-   `python3 -c "import capstone;d=open('extract/eur/arm9/arm9.bin','rb').read();a=0x0201bf1c;n=24;md=capstone.Cs(capstone.CS_ARCH_ARM,capstone.CS_MODE_ARM);[print(hex(i.address),i.mnemonic,i.op_str) for i in md.disasm(d[a-0x02000000:a-0x02000000+n],a)]"`
-   No ARM9 overlays in this ROM. Thumb: CS_MODE_THUMB.
+2. Disassemble the target with names: `python3 tools/analysis/fdis.py <symbol>`
+   (pool words and calls annotated from relocs.txt). No ARM9 overlays in this ROM.
+   `python3 tools/matching/similar.py --for <symbol>` shows the closest matched function's C.
    ITCM: extract/eur/arm9/itcm.bin base 0x01FF8000.
 3. Write C to `src/<YOUR_DIR>/<symbol>.c` — ONE function per file, function named exactly as in symbols.txt
-   (every function has a name, e.g. OS_LockMutex or Player_SetAnimation).
+   (mostly default names func_XXXXXXXX).
    - `#include <nitro/types.h>` (u8/u16/u32/s8/s16/s32/fx32/BOOL, include/nitro/types.h).
    - Called functions: declare prototypes with their symbols.txt names. Globals: `extern <type> data_XXXXXXXX;`
      using the symbols.txt name of the address loaded from the literal pool (pool word = address).
@@ -50,7 +50,7 @@ Principle: forward implementation first — produce verified matching C, not boo
    Never define (non-extern) global data in a TU; only `extern`. No string literals / float constants that
    would create .rodata/.data in the TU unless the target function's own pool holds them inline.
 
-## Ghidra drafts (reading aid)
+## Ghidra drafts (reading aid; only if build/eur/ghidra exists)
 Ghidra 12.2 decompiler output for every function (with dsd names/Thumb modes applied) is at
 `build/eur/ghidra/<module>/decomp/<symbol>.c` (module = main), plus `functions.csv`,
 `xrefs.csv` (callers/callees), `strings.csv` in `build/eur/ghidra/<module>/`. Use it as a starting draft
