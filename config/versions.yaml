@@ -1,0 +1,16 @@
+# Known Sonic & Sega All-Stars Racing (DS) ROMs. A version is supported only
+# once its SHA-1 is listed here and a matching config/<version>/ directory exists.
+eur:
+  name: "Sonic & Sega All-Stars Racing (Europe) (En,Fr,De,Es,It)"
+  baserom: extract/baserom_sasr_eur.nds
+  game_code: CS3P
+  maker_code: "8P"
+  rom_version: 0
+  sha1: 8e89863a57e67aedb4cdfa637bc703adfae170ea
+  sha256: 32471cfb50d4d8c536f3fefe884662401468e902e6dac5434b9a77da3319a01b
+  size: 67108864
+  # The secure-area CRC (header 0x6C) is computed over the KEY1-encrypted
+  # secure area; the ROM is a decrypted dump, so dsd cannot derive it without
+  # the console ARM7 BIOS. Recorded from the base ROM header.
+  header_fixups:
+    secure_area_crc: 0xFB8C
