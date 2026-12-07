@@ -24,3 +24,48 @@ Conclusions:
 The linker is `2.0/sp2p3`. The gap link is identical with every mwld version
 tested (1.2/sp3, 2.0/base, sp1p5, sp2, sp2p3, dsi/1.1, dsi/1.6sp2), so
 linking does not discriminate either.
+
+## Update — agents' larger functions decide it
+
+Workers w1–w3 matched 133 functions with control flow (0x20–0xA0 bytes).
+Most of them match only with **dsi/1.1**, and every DSi build tested (1.1, 1.2,
+1.3, 1.6sp1, 1.6sp2) behaves the same. CW 2.0 differs in several ways:
+
+- it strength-reduces indexed loops into pointer increments;
+- it reloads repeated pool constants instead of keeping them in callee-saved
+  registers;
+- it uses `sub sp` where the ROM reuses the pushed r3 slot;
+- it does no tail-merging.
+
+`recheck.py --cc dsi/1.1` over the 3,190 TUs already registered:
+3,163 match. The other 27 match **only** with 2.0/sp2p3 (dsi/1.x: 3/27). They
+fall into address clusters:
+- 0x020601E4–0x02060438 (ARM, the functions that call the ARM blocks in
+  `.rodata`);
+- 0x0206C5D4–0x0206C600;
+- 0x02076684–0x0208159C;
+- 0x0208D320;
+- 0x020B4F60, 0x020BB42C, 0x020CC6E8, 0x020D076C.
+
+These are most likely prebuilt middleware or library objects built with
+CW 2.0.
+
+Decisions:
+- The default compiler is now `dsi/1.1`.
+- Files can set their compiler with a `// cc: <version>` line in their first
+  three lines, which both `match.py` and `configure.py` read. The 27 files
+  carry `// cc: 2.0/sp2p3`.
+- If more 2.0-only functions turn up in those clusters, they confirm the
+  library boundary. Record them here, then add a `rules:` glob once they move
+  to `src/libs/...`.
+
+C++ evidence:
+- Virtual calls match only when written as a real `virtual` call in
+  `-lang c++` (`// flags: … -lang c++`, with `extern "C"` on the function and
+  its callees). Plain C puts the vtable load in the wrong order.
+- 4-byte handle/hash structs are passed by value.
+- Guarded static locals use `flag & 1` / `flag |= 1`.
+
+Checked claim: one worker said `match.py` cannot mask a Thumb `bl`→`blx`
+conversion. That is false. `extract_symbol` masks the H/X bit for
+`R_ARM_THM_CALL`, and the remaining diff in func_0200cc04 was register order.

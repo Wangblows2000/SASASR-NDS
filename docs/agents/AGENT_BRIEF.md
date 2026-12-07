@@ -10,8 +10,15 @@ Principle: forward implementation first — produce verified matching C, not boo
 ## Setup (already done; do not reinstall)
 - Repo root is the cwd for all commands.
 - `export PATH=$PWD/tools/bin:$PATH` before every command (dsd, wibo, objdiff-cli).
-- Compiler: the default in config/eur/compilers.yaml (CodeWarrior for NDS 2.0 family; see its `status` field). Code is ~97 % Thumb and partly C++ (.ctor/.init/__sinit present).
+- Compiler: default dsi/1.1 (config/eur/compilers.yaml). A few library clusters need `// cc: 2.0/sp2p3` as a header line (match.py and the build honour `// cc:`); try it if dsi/1.1 is close but loops/constants differ. Code is ~97 % Thumb and partly C++ (.ctor/.init/__sinit present).
 - ROM extracted under extract/eur (read-only). Function table: config/eur/arm9/**/symbols.txt (read-only).
+
+## Known idioms (from earlier workers, docs/research/0003)
+- Virtual calls: real C++ (`// flags: <default flags> -lang c++`, `struct C { virtual ... }`, `extern "C"` on your function and callees). Plain C mis-orders the vtable load.
+- 4-byte handle/hash structs are passed by value (`push {r0-r3}` spill pattern).
+- DTCM globals 0x027e00xx are real symbols (data_027e0064 ...): use extern, not a constant address.
+- `bl` vs `blx` to ARM callees is masked by match.py; if the diff shows only that line plus others, fix the others.
+- Use your own scratch dir /tmp/claude-0/s/220669866903/scratchpad/<YOUR_DIR>/ (the root is shared).
 
 ## Your loop
 1. Pick the functions given in your task. `build/eur/reports/callgraph.csv` lists

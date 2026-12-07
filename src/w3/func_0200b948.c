@@ -1,0 +1,32 @@
+// flags: -O4,s -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c99 -Cpp_exceptions off
+#include <nitro/types.h>
+
+#pragma thumb on
+
+extern u8 data_02103928[];
+void func_0203f118(void *);
+
+
+typedef struct {
+    void *vt;
+    u8 pad4[0x14];
+    void *obj;
+    void *items[8];
+} UnkStruct_0200b948;
+
+UnkStruct_0200b948 *func_0200b948(UnkStruct_0200b948 *p) {
+    s32 i;
+    p->vt = data_02103928;
+    if (p->obj != NULL) {
+        func_0203f118(p->obj);
+    }
+    for (i = 0; i < 8; i++) {
+        if (p->items[i] != NULL) {
+            func_0203f118(p->items[i]);
+        }
+    }
+
+    return p;
+}
+
+#pragma thumb reset

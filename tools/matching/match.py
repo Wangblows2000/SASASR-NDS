@@ -57,10 +57,15 @@ def main() -> int:
     cc_cfg = yaml.safe_load((ROOT / f"config/{args.version}/compilers.yaml").read_text())
     cc = args.cc or cc_cfg["default"]["version"]
     flags = args.flags or " ".join(cc_cfg["default"]["flags"].split())
+    head = args.source.read_text(errors="replace").splitlines()[:3]
     if not args.flags:
-        for line in args.source.read_text(errors="replace").splitlines()[:3]:
+        for line in head:
             if line.startswith("// flags:"):
                 flags = line[len("// flags:"):].strip()
+    if not args.cc:  # per-file compiler: `// cc: <version dir>` within the first 3 lines
+        for line in head:
+            if line.startswith("// cc:"):
+                cc = line[len("// cc:"):].split()[0]
     if "-Cpp_exceptions" not in flags:  # .exceptix tables do not exist in the original ROM
         flags += " -Cpp_exceptions off"
     exe = ROOT / "tools" / "mwccarm" / cc / "mwccarm.exe"

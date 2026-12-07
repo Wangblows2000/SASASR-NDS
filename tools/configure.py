@@ -189,9 +189,12 @@ def main() -> int:
             c = compiler_for(src, cc_cfg)
             flags = " ".join(c["flags"].split())
             head = (ROOT / src).read_text(errors="replace").splitlines()[:3]
-            for line in head:  # per-file override: `// flags: ...` (must still be verified by match.py)
+            cc_ver = c["version"]
+            for line in head:  # per-file overrides (must still be verified by match.py)
                 if line.startswith("// flags:"):
                     flags = line[len("// flags:"):].strip()
+                elif line.startswith("// cc:"):  # compiler version dir, e.g. `// cc: 2.0/sp2p3`
+                    cc_ver = line[len("// cc:"):].split()[0]
             if "-nolink" not in flags:
                 flags += " -nolink"
             if "-Cpp_exceptions" not in flags:  # .exceptix tables do not exist in the original ROM
@@ -199,7 +202,7 @@ def main() -> int:
             o = f"{b}/{Path(src).with_suffix('.o').as_posix()}"
             objs.append(o)
             n.build(o, "mwcc", src, implicit=sorted(deps_of(ROOT / src)), variables={
-                "cc": f"{args.compiler.as_posix()}/{c['version']}/mwccarm.exe",
+                "cc": f"{args.compiler.as_posix()}/{cc_ver}/mwccarm.exe",
                 "cflags": flags + " -i include -i libs/include"})
         lcf = dj["arm9_lcf_file"] if dj else f"{b}/arm9.lcf"
         objects_txt = dj["arm9_objects_file"] if dj else f"{b}/objects.txt"
