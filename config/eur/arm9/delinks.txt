@@ -7405,3 +7405,43 @@ src/auto/func_020ea2f4.c:
 src/auto/func_020ea304.c:
     complete
     .text       start:0x020ea304 end:0x020ea31c
+
+src/auto/func_020060c8.c:
+    complete
+    .text       start:0x020060c8 end:0x020060d4
+
+src/auto/func_02011588.c:
+    complete
+    .text       start:0x02011588 end:0x02011594
+
+src/auto/func_0201169c.c:
+    complete
+    .text       start:0x0201169c end:0x020116a8
+
+src/auto/func_02011710.c:
+    complete
+    .text       start:0x02011710 end:0x0201171c
+
+src/auto/func_02011804.c:
+    complete
+    .text       start:0x02011804 end:0x02011810
+
+src/auto/func_020118a0.c:
+    complete
+    .text       start:0x020118a0 end:0x020118ac
+
+src/clones/func_020082e4.c:
+    complete
+    .text       start:0x020082e4 end:0x020082f0
+
+src/clones/func_0200a074.c:
+    complete
+    .text       start:0x0200a074 end:0x0200a080
+
+src/clones/func_0200fac8.c:
+    complete
+    .text       start:0x0200fac8 end:0x0200fad4
+
+src/clones/func_020117a8.c:
+    complete
+    .text       start:0x020117a8 end:0x020117b4
