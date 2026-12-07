@@ -1,6 +1,7 @@
 # Compiler configuration for Sonic & Sega All-Stars Racing (DS, EUR CS3P).
 #
-# STATUS: unverified. The ARM9 module parameters give NitroSDK build version
+# STATUS: CW 1.2 ruled out; every 2.0 and DSi build matches all sampled
+# TUs (docs/research/0003-compiler.md). Default 2.0/sp2p3 reproduces the ROM. The ARM9 module parameters give NitroSDK build version
 # 0x05037533 (NitroSDK 5.3 era, 2010). That rules toward CodeWarrior for
 # NINTENDO DS 2.0 service packs or the DSi toolchain; CW 1.2 (used by Sonic
 # Rush, SDK 2.x) is unlikely. tools/matching/compiler_sweep.py decides.
@@ -8,9 +9,9 @@
 
 default:
   version: "2.0/sp2p3"
-  status: candidate
+  status: verified-family   # 2.0/DSi indistinguishable so far
   candidates: ["2.0/sp1p5", "2.0/sp1p6", "2.0/sp1p7", "2.0/sp2", "2.0/sp2p2", "2.0/sp2p3", "2.0/sp2p4", "dsi/1.1", "dsi/1.2", "dsi/1.3", "dsi/1.6sp1", "dsi/1.6sp2"]
-  ruled_out: []
+  ruled_out: ["1.2/base", "1.2/b56", "1.2/sp2", "1.2/sp2p3", "1.2/sp3", "1.2/sp4"]
   flags: >-
     -O4,p -proc arm946e -enum int -char signed -gccext,on
     -fp soft -interworking -sym on -gccinc -nolink
