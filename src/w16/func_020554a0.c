@@ -16,13 +16,13 @@ typedef struct UnkArg_020554a0 {
 u32 func_020e378c(const char *s);
 
 void func_020554a0(s32 p0, UnkArg_020554a0 *p1) {
-    s32 len;
-    UnkBuf_020554a0 *dst;
-    s32 i;
-    s32 j;
-    u32 m;
     char *src;
+    s32 len;
+    s32 i;
+    UnkBuf_020554a0 *dst;
+    s32 j;
     s32 k;
+    u32 m;
     dst = (UnkBuf_020554a0 *)p1->val[0];
     src = (char *)p1->val[1];
     j = 0;
