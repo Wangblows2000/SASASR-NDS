@@ -128,6 +128,12 @@ def main() -> int:
             if m["name"] == "main" and lo < 0x02000800:
                 print("secure area (0x02000000-0x02000800) is kept as original bytes")
                 return 4
+            import re as _re0
+            txt = _re0.search(r"^    \.text\s+start:0x([0-9a-f]+) end:0x([0-9a-f]+)", t, _re0.M)
+            if txt and not (int(txt.group(1), 16) <= lo < int(txt.group(2), 16)):
+                print(f"0x{lo:08x} is outside {m['name']} .text (e.g. .init __sinit_*): "
+                      "needs a C++ static-initialiser TU, not promoted")
+                return 4
             if lo % 4:
                 print(f"unaligned: TU would start at 0x{lo:08x}; ALIGNALL(4) in the LCF would move it")
                 return 4

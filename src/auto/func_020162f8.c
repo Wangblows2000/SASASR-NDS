@@ -1,0 +1,11 @@
+/* templates.py: lifted from the ROM instruction stream, verified by match.py. */
+#include <nitro/types.h>
+
+#pragma thumb on
+
+void func_020162f8(s32 p0) {
+    *(u32 *)((u8 *)((s32)p0 + (0x18 * *(u8 *)((u8 *)p0 + 0x1484))) + 0x20) = 0xf423f;
+    *(u8 *)((u8 *)((s32)p0 + (*(u8 *)((u8 *)p0 + 0x1484) * 0x18)) + 0x1c) = 2;
+}
+
+#pragma thumb reset

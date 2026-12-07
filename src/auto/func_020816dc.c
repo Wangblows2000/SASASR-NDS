@@ -1,0 +1,23 @@
+/* templates.py: lifted from the ROM instruction stream, verified by match.py. */
+#include <nitro/types.h>
+
+#pragma thumb on
+
+extern u8 data_021202e8[];
+s32 func_0207f334();
+s32 func_0207c410();
+s32 func_0208cd54();
+void func_02081704();
+s32 func_0207f11c();
+
+void func_020816dc(void) {
+    s32 t0 = *(u8 *)data_021202e8;
+    if (t0 == 0) {
+        func_0207f334(t0);
+    }
+    func_0207c410();
+    func_0208cd54(8);
+    func_0207f11c((u32)func_02081704);
+}
+
+#pragma thumb reset

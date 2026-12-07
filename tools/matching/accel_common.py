@@ -132,7 +132,9 @@ class Corpus:
         i = bisect.bisect_right(addrs, addr) - 1
         if i < 0:
             return None
-        # prefer exact symbol (thumb function pointers carry bit 0)
+        if addrs[i] == addr:  # exact symbol wins (odd data addresses exist)
+            return names[i], 0
+        # thumb function pointers carry bit 0
         if addr & 1 and (j := bisect.bisect_left(addrs, addr & ~1)) < len(addrs) and addrs[j] == addr & ~1:
             return names[j], 0
         return names[i], addr - addrs[i]
