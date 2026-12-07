@@ -18,6 +18,9 @@ Principle: forward implementation first — produce verified matching C, not boo
 - 4-byte handle/hash structs are passed by value (`push {r0-r3}` spill pattern).
 - DTCM globals 0x027e00xx are real symbols (data_027e0064 ...): use extern, not a constant address.
 - `bl` vs `blx` to ARM callees is masked by match.py; if the diff shows only that line plus others, fix the others.
+- C++ TUs: every C callee must be extern "C" (wrap headers in `#ifdef __cplusplus extern "C" { #endif`). match.py now FAILS with `UNDEF not in symbols.txt` on mangled or unknown callees, because they byte-match but cannot link.
+- Index arrays directly (`o->tab[i].v`) rather than through `e = &o->tab[i]` unless the target hoists the address. Local declaration order changes register allocation, so permute it.
+- Tiny helpers are often inlined into larger callers; write them as `static inline` with their own locals.
 - Use your own scratch dir /tmp/claude-0/s/220669866903/scratchpad/<YOUR_DIR>/ (the root is shared).
 
 ## Your loop
