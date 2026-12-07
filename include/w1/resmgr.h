@@ -2,6 +2,9 @@
 #define W1_RESMGR_H
 #include <nitro/types.h>
 #include <w1/handle.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Resource manager around 0x02005xxx: 64 entries of 16 bytes, count at +0x400. */
 
@@ -56,4 +59,7 @@ static inline s32 ResMgr_FindRec(UnkStruct_ResEntry *e, UnkStruct_Handle4 h) {
     return -1;
 }
 
+#ifdef __cplusplus
+}
+#endif
 #endif

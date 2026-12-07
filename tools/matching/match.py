@@ -94,7 +94,20 @@ def main() -> int:
             defined = [s.name for s in e.get_section_by_name(".symtab").iter_symbols()
                        if s["st_info"]["type"] == "STT_FUNC" and s["st_shndx"] != "SHN_UNDEF"
                        and not s.name.startswith("$")]
-        all_ok, matched = True, []
+        # Undefined references must name real symbols: a C++ TU calling a C
+        # prototype without extern "C" (mangled name) or an unnamed runtime
+        # helper still byte-matches (relocations are masked) but cannot link.
+        known = set()
+        for mm in modules(args.version):
+            known |= {x["name"] for x in parse_symbols(mm["symbols_path"])}
+        with obj.open("rb") as fh:
+            undef = sorted({u.name for u in ELFFile(fh).get_section_by_name(".symtab").iter_symbols()
+                            if u["st_shndx"] == "SHN_UNDEF" and u.name and not u.name.startswith("$")})
+        bad_ext = [u for u in undef if u not in known and not u.startswith(("ARM9_", "__exception_table", "OVERLAY_"))]
+        if bad_ext:
+            print("UNDEF not in symbols.txt (missing extern \"C\"? unnamed runtime helper -> tools/analysis/name_intrinsics.py): "
+                  + ", ".join(bad_ext))
+        all_ok, matched = not bad_ext, []
         for name in defined:
             if name not in syms:
                 print(f"?    {name}: not in symbols.txt")

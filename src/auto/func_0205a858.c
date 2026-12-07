@@ -3,7 +3,7 @@
 
 #pragma thumb on
 
-s32 func_020e7f5c();
+s32 _s32_div_f();
 s32 func_020c8360();
 
 s32 func_0205a858(u8 *p0) {
@@ -23,7 +23,7 @@ s32 func_0205a858(u8 *p0) {
         if ((u32)t1 > (u32)0xbb8) {
             v2 = 0;
         } else {
-            s32 t3 = func_020e7f5c(t1, 0x18);
+            s32 t3 = _s32_div_f(t1, 0x18);
             v2 = (0x7f - t3);
         }
         func_020c8360(((u8 *)p0 + 0x820c), 0, v2);

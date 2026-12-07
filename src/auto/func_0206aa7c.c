@@ -4,13 +4,13 @@
 #pragma thumb on
 
 s32 func_0206a148();
-s32 func_020e87c8();
+s32 _fadd();
 s32 func_0206c4dc();
 
 void func_0206aa7c(s32 p0) {
     s32 t0 = func_0206a148();
     s32 t1 = func_0206a148(p0);
-    s32 t2 = func_020e87c8(t1, t0);
+    s32 t2 = _fadd(t1, t0);
     func_0206c4dc(p0, t2);
 }
 

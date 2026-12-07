@@ -20,3 +20,7 @@ src/w1/func_01fffa40.c:
 src/w1/func_01fffab8.c:
     complete
     .text       start:0x01fffab8 end:0x01fffb10
+
+src/w4/func_01fffd7c.c:
+    complete
+    .text       start:0x01fffd7c end:0x01fffe3c

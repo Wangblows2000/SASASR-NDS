@@ -1,0 +1,6 @@
+# Evidence for every non-default symbol name (AGENTS.md section 8).
+_fflt: {confidence: confirmed, evidence: "compiler-generated call from matched func_0201bdd8 resolves to 0x020e7ca4 in the ROM"}
+_fadd: {confidence: confirmed, evidence: "compiler-generated call from matched func_0201bdd8 resolves to 0x020e87c8 in the ROM"}
+_fsub: {confidence: confirmed, evidence: "compiler-generated call from matched func_0201bdd8 resolves to 0x020e89f8 in the ROM"}
+_ull_mul: {confidence: confirmed, evidence: "compiler-generated call from matched func_02021d34 resolves to 0x020e7f3c in the ROM"}
+_u32_div_f: {confidence: confirmed, evidence: "compiler-generated call from matched func_0200d814 resolves to 0x020e8168 in the ROM"}
