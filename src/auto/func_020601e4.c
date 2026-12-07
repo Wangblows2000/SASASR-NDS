@@ -1,0 +1,17 @@
+/* templates.py: lifted from the ROM instruction stream, verified by match.py. */
+#include <nitro/types.h>
+
+s32 func_020601e4(u8 *p0) {
+    s32 t0 = *(u32 *)((u8 *)p0 + 0x9c);
+    if ((u32)t0 >= (u32)*(u32 *)((u8 *)p0 + 0xa0)) {
+        return 0;
+    }
+    *(u32 *)((u8 *)p0 + 0x9c) = (t0 + 0x1);
+    s32 t1 = (*(u32 *)((u8 *)p0 + 0xc0) + 0x1);
+    *(u32 *)((u8 *)p0 + 0xc0) = t1;
+    s32 t2 = *(u32 *)((u8 *)p0 + 0xa4);
+    if (t1 == t2) {
+        *(u32 *)((u8 *)p0 + 0xc0) = 0;
+    }
+    return 1;
+}

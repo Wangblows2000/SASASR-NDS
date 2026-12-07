@@ -80,7 +80,7 @@ all gave the same result.
 The Thumb BLX at 0x02080192 targets `.L_020e7f00`, a secondary entry point
 inside ARM `func_020e7ef4`. GNU ld applies interworking only to STT_FUNC
 symbols, so it kept a BL with a different offset. mwld matched. Fix in
-`tools/matching/gnu_relink.py` (`type_arm_call_labels`): in the relink copy
+`tools/matching/gnu_relink.py` (`type_arm_call_labels`, cross-object: callers are often compiled TUs): in the relink copy
 only, an even ARM label that a `R_ARM_THM_CALL` targets is retyped to STT_FUNC.
 
 ## Remaining analysis warnings

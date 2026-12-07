@@ -23,7 +23,7 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 ## Next actions
 
-1. Integrate the `paramclone.py --max 0x400` output, if it finished:
+1. After any new generated/agent output, integrate:
    ```sh
    export PATH=$PWD/tools/bin:$PATH
    python3 tools/matching/integrate.py && ninja && ninja verify && ninja report
@@ -32,7 +32,7 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
    Then commit. If the SHA-1 fails, use `python3 tools/matching/rom_diff.py`.
    It misses pool-constant addend errors, so also diff `build/eur/build/arm9.bin`
    against `extract/eur/arm9/arm9.bin` directly.
-2. `templates.py --max 0x80`, then re-run `clone_dups.py` and `paramclone.py`.
+2. Done: templates up to 0x80. Next: re-run `clone_dups.py` + `paramclone.py` on the larger matched corpus; try `templates.py --max 0x100`.
 3. Make `tools/ghidra/*` work for a module without overlays, then generate drafts.
 4. Start agent work on the `main-sdk` task (NitroSDK 5.x, low `.text`) and the
    `main-rt` task (CW runtime/MSL near 0x020D0000–0x020EA714). Workers follow

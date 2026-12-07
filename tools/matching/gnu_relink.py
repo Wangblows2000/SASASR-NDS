@@ -254,46 +254,55 @@ def modernize_arm_branch_relocs(path: Path) -> int:
 R_ARM_THM_CALL = 10
 
 
-def type_arm_call_labels(path: Path) -> int:
-    """Mark ARM code labels that Thumb code calls (BLX) as STT_FUNC.
-
-    Secondary entry points inside hand-written ARM routines are dsd labels
-    (STT_NOTYPE). mwld converts a Thumb BL to such a label into BLX; GNU ld
-    only applies interworking to STT_FUNC symbols, so the independent relink
-    would leave a BL with a different offset. Labels are even-addressed ARM
-    code, so retyping them to STT_FUNC keeps the value and only enables BLX.
-    """
-    data = bytearray(path.read_bytes())
-    changed = 0
+def thm_call_target_names(path: Path) -> set[str]:
+    """Names of symbols that R_ARM_THM_CALL relocations in this object target."""
+    out = set()
     with path.open("rb") as fh:
         e = ELFFile(fh)
         symtab = e.get_section_by_name(".symtab")
-        targets = set()
         for rs in e.iter_sections():
             if rs["sh_type"] not in ("SHT_REL", "SHT_RELA"):
                 continue
             for rel in rs.iter_relocations():
                 if rel["r_info_type"] == R_ARM_THM_CALL:
-                    targets.add(rel["r_info_sym"])
+                    out.add(symtab.get_symbol(rel["r_info_sym"]).name)
+    return out
+
+
+def type_arm_call_labels(path: Path, targets: set[str]) -> int:
+    """Mark ARM code labels that Thumb code calls (BLX) as STT_FUNC.
+
+    Secondary entry points inside hand-written ARM routines are dsd labels
+    (STT_NOTYPE). mwld converts a Thumb BL to such a label into BLX; GNU ld
+    only applies interworking to STT_FUNC symbols, so the independent relink
+    would leave a BL with a different offset. `targets` holds the names that
+    any object's R_ARM_THM_CALL targets (callers may be in another TU).
+    Only even labels inside a `$a` region are retyped; the value is unchanged.
+    """
+    import bisect
+    data = bytearray(path.read_bytes())
+    changed = 0
+    with path.open("rb") as fh:
+        e = ELFFile(fh)
+        symtab = e.get_section_by_name(".symtab")
         mapping = sorted((sym["st_shndx"], sym["st_value"], sym.name)
                          for sym in symtab.iter_symbols()
                          if sym.name in ("$a", "$t", "$d") and isinstance(sym["st_shndx"], int))
-        import bisect
-        for idx in targets:
-            sym = symtab.get_symbol(idx)
+        for idx, sym in enumerate(symtab.iter_symbols()):
+            if sym.name not in targets:
+                continue
             if (sym["st_info"]["type"] != "STT_NOTYPE" or sym["st_value"] & 1
                     or not isinstance(sym["st_shndx"], int)):
                 continue
-            key = (sym["st_shndx"], sym["st_value"], "~")
-            i = bisect.bisect_right(mapping, key) - 1
+            i = bisect.bisect_right(mapping, (sym["st_shndx"], sym["st_value"], "~")) - 1
             if i < 0 or mapping[i][0] != sym["st_shndx"] or mapping[i][2] != "$a":
                 continue
             off = symtab["sh_offset"] + idx * symtab["sh_entsize"] + 12  # st_info
             data[off] = (data[off] & 0xF0) | 2  # STT_FUNC
             changed += 1
-    path.write_bytes(data)
+    if changed:
+        path.write_bytes(data)
     return changed
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -331,7 +340,10 @@ def main() -> int:
             subprocess.run([objcopy, str(src), str(dst)], check=True)
             mark_thumb_functions(dst)
             modernize_arm_branch_relocs(dst)
-            type_arm_call_labels(dst)
+    # Cross-object pass: callers and labels can live in different TUs.
+    targets = set().union(*(thm_call_target_names(o) for o in norm.rglob("*.o")))
+    for o in norm.rglob("*.o"):
+        type_arm_call_labels(o, targets)
     script = work / "relink.ld"
     order = link_order(cfg_path)
     used = write_script(mods, order, delinks_dir.resolve(), norm, script)
