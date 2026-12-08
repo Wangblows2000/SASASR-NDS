@@ -69,3 +69,7 @@ C++ evidence:
 Checked claim: one worker said `match.py` cannot mask a Thumb `bl`→`blx`
 conversion. That is false. `extract_symbol` masks the H/X bit for
 `R_ARM_THM_CALL`, and the remaining diff in func_0200cc04 was register order.
+
+## Size-optimised module (measured, worker w20)
+
+The C++ module at about 0x02063xxx–0x02065xxx matches only with `-O4,s` (a `// flags:` line per file). Under `-O4,p`, frames used `push {r3,r4,lr}; sub sp,#4` instead of `push {r2,r3,r4,lr}`, and bitfield stores lacked `bics`+`orr`. Under `-O4,s`, `static inline` helpers are emitted out of line and 8-byte struct copies call a helper. Other modules may also be `,s`; if a frame push includes dummy low registers, try `-O4,s`.

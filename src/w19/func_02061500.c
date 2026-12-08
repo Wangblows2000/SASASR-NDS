@@ -1,0 +1,27 @@
+// flags: -O4,s -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c99 -Cpp_exceptions off
+#include <nitro/types.h>
+#include <w19/glyph.h>
+
+extern u8 data_02118bd4[];
+
+#pragma thumb on
+s32 func_02061500(void *unused, W19GlyphTbl *t, const u16 *s) {
+    s32 w = 0;
+    s32 prev = w - 1;
+    W19GlyphEnt *e;
+    if (t != NULL && s != NULL) {
+        while (*s != 0 && *s != '\n') {
+            e = func_02061430(data_02118bd4, t, *s);
+            if (e != NULL) {
+                if (prev != -1) {
+                    w += func_020614bc(data_02118bd4, t, (u16)prev, *s);
+                }
+                w += e->f10;
+                prev = *(const s16 *)s;
+            }
+            s++;
+        }
+    }
+    return w;
+}
+#pragma thumb reset
