@@ -21,6 +21,15 @@ Principle: forward implementation first — produce verified matching C, not boo
 - C++ TUs: every C callee must be extern "C" (wrap headers in `#ifdef __cplusplus extern "C" { #endif`). match.py now FAILS with `UNDEF not in symbols.txt` on mangled or unknown callees, because they byte-match but cannot link.
 - Index arrays directly (`o->tab[i].v`) rather than through `e = &o->tab[i]` unless the target hoists the address. Local declaration order changes register allocation, so permute it.
 - Tiny helpers are often inlined into larger callers; write them as `static inline` with their own locals.
+- Dead `sub sp,#8` frame with no stack use: int locals passed by address through a pointer cast into a static inline (`int x,y; GetPos(oam,(u32*)&x,(u32*)&y);`) keep 4-byte slots each after scalar replacement (r1; matched 10 OAM functions).
+- Duplicate literal-pool word for one global (typically the final `func_0208d650(&g)` free call): unsolved; skip quickly.
+- Compiler/flags: library clusters use `// cc: 2.0/sp2p3` (pool/string addresses reloaded per use, loops turned into pointer walks); some C++ modules are `-O4,s` (dummy low regs in push, static inlines not inlined; use `#pragma always_inline on`).
+- Switch bodies are laid out in source order; tail-merged cases need duplicated bodies; list every case to force a jump table.
+- Statement order (not declaration order) sets init/store order; declaration order sets register allocation and stack slots (first-declared local = highest address). Use the permutation helper in docs/agents (scratch w8/permg.py) for register swaps.
+- Hidden args: a register set just before a call (or an unexplained saved r4–r6 param) is an extra argument; func_02028d7c is a varargs debug printf.
+- Non-POD (user copy ctor) structs passed by value: caller copies to a stack temp and passes its address.
+- Field read twice with no write between: raw-cast or `volatile` access for the second read. Store→reload (`strh; ldrh`): read back through `*(volatile T*)&f`.
+- Soft-float helpers are named in symbols.txt (_fadd _fsub _fmul _fgr _fls _fleq _fgeq _feq _fneq _ffix _fflt _ffltu); an UNDEF on another one: keep the byte-matched draft in scratch and report symbol+address.
 - Use your own scratch dir /tmp/claude-0/s/220669866903/scratchpad/<YOUR_DIR>/ (the root is shared).
 
 ## Your loop
