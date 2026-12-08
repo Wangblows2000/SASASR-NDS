@@ -6,8 +6,12 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: see STATUS.md (all from generated tiers: `src/auto/`,
-  `src/clones/`).
+- Matched: 6,310 functions / 34.13 % (STATUS.md). Sources: generated tiers
+  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w53`, `src/d1`,
+  `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
+- Session ended on a usage limit with workers w51–w53 stopped mid-list. Their
+  matched files are integrated; unfinished drafts are in
+  `build/agents/rejected/` (not committed).
 - The compiler is the CW 2.0/DSi family; 1.2 is ruled out (research 0003).
   The default is `2.0/sp2p3`.
 
@@ -22,6 +26,18 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
   docs/research/0002. If a re-init is ever needed, re-apply those fixes.
 
 ## Next actions
+
+0. Agent loop (what produced most progress): make a worklist with
+   `python3 tools/analysis/worklist.py --workers wN --min 0xc0 --max 0x180 --per 30`
+   (w51–w53 lists cover func_0200a1d0..func_02036e98 and were only partly done;
+   rerun worklist.py, it skips matched functions), give each worker
+   docs/agents/AGENT_BRIEF.md, and integrate with step 1. Integrating means the
+   ROM SHA-1 and the relink must both be rebuilt this run; never trust a stale
+   `sha1.ok`.
+   Open items: `main` (CW emits undefined `__main`/`_main`), the sizes of the
+   ARM memcpy/memmove symbols func_020d5368/func_020d5658, a symbol for
+   func_020cb724's link-time-constant pool word at 0x020cb76c, and names for
+   helpers 0x020e8c7c (`_fdiv`?), 0x020e8380 (`_ffixu`?), 0x020e7668.
 
 1. After any new generated/agent output, integrate:
    ```sh
