@@ -73,3 +73,7 @@ conversion. That is false. `extract_symbol` masks the H/X bit for
 ## Size-optimised module (measured, worker w20)
 
 The C++ module at about 0x02063xxx–0x02065xxx matches only with `-O4,s` (a `// flags:` line per file). Under `-O4,p`, frames used `push {r3,r4,lr}; sub sp,#4` instead of `push {r2,r3,r4,lr}`, and bitfield stores lacked `bics`+`orr`. Under `-O4,s`, `static inline` helpers are emitted out of line and 8-byte struct copies call a helper. Other modules may also be `,s`; if a frame push includes dummy low registers, try `-O4,s`.
+
+## Soft-float helper names (confirmed from byte-matched callers)
+
+_fgr 0x020e7a30, _fls 0x020e7af4, _fleq 0x020e7a8c, _fgeq 0x020e79d4, _feq 0x020e7b50, _fneq 0x020e7bb8, _ffix 0x020e834c, _ffltu 0x020e7cec, _fmul 0x020e85e8 (evidence in config/eur/symbol_evidence.yaml). Still unnamed: 0x020e8c7c (likely _fdiv), 0x020e8380 (likely _ffixu); name them only once a matched caller confirms them.
