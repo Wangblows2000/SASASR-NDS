@@ -10,7 +10,6 @@ typedef struct {
 
 typedef struct {
     u32 f0;
-    //P1
     UnkCtx_020b34d4 *ctx;
 } UnkGlobal_020b34d4;
 
@@ -21,11 +20,16 @@ s32 func_020e3870(const char *a, const char *b);
 s32 func_020b32c0(void *a, void *b);
 
 s32 func_020b34d4(void **pa, void **pb) {
+    UnkCtx_020b34d4 *ctx;
     void *a;
     void *b;
-    UnkCtx_020b34d4 *ctx = data_02121b74.ctx;
-    char *sa = func_020b28c4(a, ctx->key, data_021136a4);
-    s32 d = func_020e3870(sa, func_020b28c4(b, ctx->key, data_021136a4));
+    char *sa;
+    s32 d;
+    a = *pa;
+    b = *pb;
+    ctx = data_02121b74.ctx;
+    sa = func_020b28c4(a, ctx->key, data_021136a4);
+    d = func_020e3870(sa, func_020b28c4(b, ctx->key, data_021136a4));
     if (d == 0) {
         return func_020b32c0(a, b);
     }

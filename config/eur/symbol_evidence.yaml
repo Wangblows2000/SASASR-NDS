@@ -17,3 +17,4 @@ _dadd: {confidence: confirmed, evidence: "compiler-generated double op from byte
 _dsub: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020abfac resolves to 0x020e6e4c in the ROM"}
 _dmul: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020ac004 resolves to 0x020e7200 in the ROM"}
 _ddiv: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020ac05c resolves to 0x020e904c in the ROM"}
+_d2f: {confidence: confirmed, evidence: "compiler-generated double->float conversion from byte-matched func_020b3420 resolves to 0x020e7564 in the ROM"}

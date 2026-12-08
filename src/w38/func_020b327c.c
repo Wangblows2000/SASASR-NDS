@@ -17,8 +17,8 @@ s32 func_020b3584(void *p, u32 a, UnkArg_020b327c arg);
 
 s32 func_020b327c(UnkStruct_020b327c *m, u32 a, const char *s, u32 d) {
     UnkArg_020b327c arg;
-    func_020e37a0(arg.s, s);
     arg.d = d;
+    func_020e37a0(arg.s, s);
     return func_020b3584(m->f4c, a, arg);
 }
 
