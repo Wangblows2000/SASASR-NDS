@@ -1,0 +1,14 @@
+// asm: MTX-style matrix init: stmia block stores C never emits
+#include <nitro/types.h>
+
+asm void func_020cc6a8(void *m) {
+    mov r2, #0x1000
+    str r2, [r0, #0x20]
+    mov r3, #0
+    stmia r0!, {r2, r3}
+    mov r1, #0
+    stmia r0!, {r1, r3}
+    stmia r0!, {r2, r3}
+    stmia r0!, {r1, r3}
+    bx lr
+}

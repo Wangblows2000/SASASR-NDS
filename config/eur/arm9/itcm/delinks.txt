@@ -17,26 +17,26 @@ src/w1/func_01fffa40.c:
     complete
     .text       start:0x01fffa40 end:0x01fffab8
 
-src/w1/func_01fffab8.c:
-    complete
-    .text       start:0x01fffab8 end:0x01fffb10
-
-src/w4/func_01fffd7c.c:
-    complete
-    .text       start:0x01fffd7c end:0x01fffe3c
-
 src/w50/func_01ffeb98.c:
     complete
     .text       start:0x01ffeb98 end:0x01ffed08
 
-src/w50/func_01fffb10.c:
+src/asm/func_01fffab8.c:
+    complete
+    .text       start:0x01fffab8 end:0x01fffb10
+
+src/asm/func_01fffb10.c:
     complete
     .text       start:0x01fffb10 end:0x01fffc70
 
-src/w50/func_01fffc9c.c:
+src/asm/func_01fffc9c.c:
     complete
     .text       start:0x01fffc9c end:0x01fffd68
 
-src/w50/func_01fffe3c.c:
+src/asm/func_01fffd7c.c:
+    complete
+    .text       start:0x01fffd7c end:0x01fffe3c
+
+src/asm_fallback/func_01fffe3c.c:
     complete
     .text       start:0x01fffe3c end:0x01ffff10

@@ -360,6 +360,7 @@ def cmd_progress(args) -> int:
         b["code_bytes"] += r["size"]
     objdiff = ROOT / "build" / args.version / "report.json"
     source = "none (no objdiff report: run `ninja report`)"
+    split = {"c": [0, 0], "asm": [0, 0], "asm_fallback": [0, 0]}
     if objdiff.exists():
         rep = json.loads(objdiff.read_text())
         source = str(objdiff.relative_to(ROOT))
@@ -373,6 +374,10 @@ def cmd_progress(args) -> int:
                 if mod and fn.get("fuzzy_match_percent", 0) >= 100.0:
                     by_mod[mod]["matched_functions"] += 1
                     by_mod[mod]["matched_bytes"] += int(fn.get("size", 0))
+                    kind = ("asm" if unit["name"].startswith("src/asm/") else
+                            "asm_fallback" if unit["name"].startswith("src/asm_fallback/") else "c")
+                    split[kind][0] += 1
+                    split[kind][1] += int(fn.get("size", 0))
     ev = load_evidence(args.version)
     named = sum(1 for r in rows if r["name_status"] != "unknown")
     tot = {k: sum(b[k] for b in by_mod.values()) for k in
@@ -385,10 +390,11 @@ def cmd_progress(args) -> int:
     pct = tot["matched_bytes"] / tot["code_bytes"] * 100 if tot["code_bytes"] else 0
     print(f"{'total':8s} {tot['functions']:6d} {tot['matched_functions']:8d} "
           f"{tot['code_bytes']:11d} {tot['matched_bytes']:9d}  ({pct:.2f}% matched code)")
+    print("matched by kind: " + ", ".join(f"{k} {v[0]} funcs / {v[1]} bytes" for k, v in split.items()))
     print(f"named functions (not counted as progress): {named}; evidence entries: {len(ev)}")
     out = reports_dir(args.version) / "progress.json"
     out.write_text(json.dumps({"source": source, "modules": by_mod, "total": tot,
-                               "named_functions": named}, indent=2, default=dict) + "\n")
+                               "named_functions": named, "by_kind": split}, indent=2, default=dict) + "\n")
     return 0
 
 

@@ -88,8 +88,10 @@ downloads the Metrowerks bundle (verified by SHA-256), extracts and builds.
 - Agents write to `src/<agent>/`. The lead moves verified files into the
   system tree described in docs/source-organization.md.
 - Use `#include <nitro/types.h>`. Declare callees by their `symbols.txt`
-  names and globals as `extern T data_XXXXXXXX;`. Never define globals in a
-  TU.
+  names and globals as `extern T data_XXXXXXXX;`. Define a global in a TU
+  only when the code proves the original TU owned it (duplicate literal-pool
+  word for its address, docs/research/0003-compiler.md); then add a
+  `// bss|data: 0xSTART-0xEND` header so the TU's delinks entry owns it.
 - Thumb functions go between `#pragma thumb on` and `#pragma thumb reset`.
 - Per-file flags: a `// flags: …` line within the first three lines. Prefer
   pragmas.
