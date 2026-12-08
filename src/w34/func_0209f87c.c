@@ -14,7 +14,7 @@ BOOL func_0209f87c(W34GBuf *b, u32 *out, u32 n) {
         return FALSE;
     }
     v = *out;
-    *out = ((v << 24) & 0xff000000) | ((v << 8) & 0xff0000) | ((v >> 8) & 0xff00) | (u8)(v >> 24);
+    *out = (u8)(v >> 24) | ((v >> 8) & 0xff00) | ((v << 8) & 0xff0000) | ((v << 24) & 0xff000000);
     return TRUE;
 }
 
