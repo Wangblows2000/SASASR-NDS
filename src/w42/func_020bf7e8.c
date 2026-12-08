@@ -9,10 +9,10 @@ typedef struct {
 #pragma thumb on
 void func_020bf7e8(UnkRc4_020bf7e8 *c, const u8 *key, s32 keylen) {
     s32 n;
-    u8 k;
-    u8 j;
     u8 t;
     u8 *s;
+    u8 j;
+    u8 k;
     c->i = 0;
     c->j = 0;
     s = c->s;
