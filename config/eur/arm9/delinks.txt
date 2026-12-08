@@ -19825,3 +19825,47 @@ src/w24/func_02074ed0.c:
 src/w24/func_02074ef4.c:
     complete
     .text       start:0x02074ef4 end:0x02074f18
+
+src/w24/func_02074f18.c:
+    complete
+    .text       start:0x02074f18 end:0x02074f74
+
+src/w24/func_02074f88.c:
+    complete
+    .text       start:0x02074f88 end:0x02074fb4
+
+src/w24/func_02074fb4.c:
+    complete
+    .text       start:0x02074fb4 end:0x02074fe0
+
+src/w24/func_02074fe0.c:
+    complete
+    .text       start:0x02074fe0 end:0x02075024
+
+src/w24/func_02075024.c:
+    complete
+    .text       start:0x02075024 end:0x02075084
+
+src/w24/func_02075084.c:
+    complete
+    .text       start:0x02075084 end:0x020750dc
+
+src/w24/func_020750dc.c:
+    complete
+    .text       start:0x020750dc end:0x02075158
+
+src/w24/func_02075158.c:
+    complete
+    .text       start:0x02075158 end:0x020751a8
+
+src/w24/func_020751f8.c:
+    complete
+    .text       start:0x020751f8 end:0x02075234
+
+src/w24/func_02075234.c:
+    complete
+    .text       start:0x02075234 end:0x0207527c
+
+src/w24/func_02075298.c:
+    complete
+    .text       start:0x02075298 end:0x020752dc
