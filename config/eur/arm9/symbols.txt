@@ -12157,7 +12157,7 @@ data_02120d5c kind:bss addr:0x02120d5c
 data_02120d60 kind:bss addr:0x02120d60
 data_02120d78 kind:bss addr:0x02120d78
 data_02120d9c kind:bss addr:0x02120d9c
-data_02120db0 kind:bss addr:0x02120db0
+data_02120db0 kind:bss(size=0x8) addr:0x02120db0
 data_02120e08 kind:bss addr:0x02120e08
 data_02120e10 kind:bss addr:0x02120e10
 data_02120e28 kind:bss addr:0x02120e28
