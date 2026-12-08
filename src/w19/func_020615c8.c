@@ -4,26 +4,29 @@
 
 fx32 func_020ce1a4(fx32 a, fx32 b);
 
+#pragma always_inline on
+static inline void StrCpy16(u16 *d, const u16 *s) {
+    s32 i;
+    for (i = 0; s[i] != 0; i++) {
+        d[i] = s[i];
+    }
+    d[i] = 0;
+}
+
 #pragma thumb on
-void func_020615c8(void *ctx, W19GlyphTbl *t, const u16 *src, u16 *dst, s32 maxW, fx32 scale) {
+void func_020615c8(void *ctx, W19GlyphTbl *t, const u16 *src, u16 *s, s32 maxW, fx32 scale) {
     s32 brkW;
     u16 *brk;
     s32 limit;
-    s32 i;
-    u16 *s;
     s32 w;
     s32 n;
     W19GlyphEnt *e;
-    for (i = 0; src[i] != 0; i++) {
-        dst[i] = src[i];
-    }
-    n = 0;
-    brkW = 0;
-    limit = maxW;
+    StrCpy16(s, src);
     w = 0;
-    s = dst;
-    dst[i] = 0;
+    brkW = 0;
+    n = 0;
     brk = s;
+    limit = maxW;
     while (*s != 0) {
         if (*s == '\n') {
             w = 0;

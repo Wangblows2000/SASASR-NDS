@@ -4,11 +4,10 @@
 
 #pragma thumb on
 extern "C" s32 func_02062328(W19Group *g) {
-    s32 total;
     u32 i;
-    i = 0;
-    total = sizeof(W19Group);
-    for (; i < g->res->count; i++) {
+    s32 total = 0;
+    total += sizeof(W19Group);
+    for (i = 0; i < g->res->count; i++) {
         total += g->children[i]->GetSize();
     }
     return total;

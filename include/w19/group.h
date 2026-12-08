@@ -11,6 +11,7 @@ extern "C" {
 void *func_02063c1c(void *reg, u32 key);
 void func_02063c8c(void *reg, u32 key, u32 b, s32 mode);
 void func_02063e34(void *reg, u32 key);
+void *func_020627bc(void *tbl, u32 idx);
 extern u8 data_02118bec[];
 #ifdef __cplusplus
 }
@@ -28,8 +29,8 @@ struct W19Child {
     virtual void Start(); /* slot 9 (0x24) */
     virtual void c10();
     virtual void c11();
-    virtual void c12();
-    virtual void c13();
+    virtual void Pause(); /* slot 12 (0x30) */
+    virtual void Resume(); /* slot 13 (0x34) */
     virtual void c14();
     virtual void c15();
     virtual void c16();
@@ -44,7 +45,7 @@ struct W19Child {
     virtual void c25();
     virtual void c26();
     virtual s32 GetSize(); /* slot 27 (0x6c) */
-    virtual void c28();
+    virtual void Fail(); /* slot 28 (0x70) */
     virtual void c29();
     virtual void c30();
     virtual void c31();
@@ -52,6 +53,8 @@ struct W19Child {
     virtual void Notify(u32 a, u32 b); /* slot 33 (0x84) */
     virtual void SetParam(u32 a); /* slot 34 (0x88) */
     virtual void Hide(); /* slot 35 (0x8c) */
+    virtual void c36();
+    virtual void Update(); /* slot 37 (0x94) */
     u8 pad4[0xd4];
     void *fd8;
     u8 paddc[0x18];
@@ -66,6 +69,23 @@ struct W19GroupRes {
     u8 pad10[0xc];
     u32 count;
     u32 *keys;
+};
+
+struct W19Copy {
+    u32 f0;
+    u32 f4;
+    u8 f8;
+    u8 f9;
+    u8 fa;
+    u8 fb;
+    u32 fc;
+    u32 f10;
+    u32 f14;
+    u32 f18;
+    u16 f1c;
+    u16 f1e;
+    u32 f20;
+    u32 f24;
 };
 
 struct W19GroupFd0 {
@@ -116,21 +136,28 @@ struct W19Group {
     virtual void Update(); /* slot 37 (0x94) */
     virtual void g38();
     virtual void OnStop(); /* slot 39 (0x9c) */
-    u8 pad4[0x58];
+    u8 pad4[0x2c];
+    W19Copy f30;
+    u32 f58;
     u32 f5c;
     u32 f60;
     u32 f64;
-    u8 pad68[0x66];
+    u32 f68;
+    u8 pad6c[0x5c];
+    u32 fc8;
+    u16 fcc;
     u8 b0 : 1;
     u8 b1 : 1;
     u8 b2 : 1;
     u8 stopped : 1;
     u8 shown : 1;
-    u8 fce_b5 : 1;
+    u8 b5 : 1;
     u8 mode : 2;
-    u8 fcf;
+    u8 fcf : 8;
     W19GroupFd0 *fd0;
-    u8 padd4[0x10];
+    void *fd4;
+    W19Group *parent;
+    u8 paddc[8];
     u32 fe4;
     u32 fe8;
     u8 padec[0x30];

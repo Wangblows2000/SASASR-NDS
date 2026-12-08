@@ -7,3 +7,8 @@ _u32_div_f: {confidence: confirmed, evidence: "compiler-generated call from matc
 _fgr: {confidence: confirmed, evidence: "compiler-generated float compare in func_0204c9c8 (call sequence _fgr,_fmul,_fadd,_fmul,_fsub,_ffix aligned with known _fadd/_fsub) resolves to 0x020e7a30"}
 _fmul: {confidence: confirmed, evidence: "compiler-generated call in func_0204c9c8 (same aligned sequence) resolves to 0x020e85e8"}
 _ffix: {confidence: confirmed, evidence: "compiler-generated call in func_0204c9c8 (same aligned sequence) resolves to 0x020e834c"}
+_fls: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206aecc resolves to 0x020e7af4 in the ROM"}
+_fleq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206af34 resolves to 0x020e7a8c in the ROM"}
+_fgeq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b004 resolves to 0x020e79d4 in the ROM"}
+_feq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b06c resolves to 0x020e7b50 in the ROM"}
+_fneq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b0d4 resolves to 0x020e7bb8 in the ROM"}
