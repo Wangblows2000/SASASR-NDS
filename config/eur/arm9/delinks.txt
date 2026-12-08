@@ -19725,3 +19725,103 @@ src/w24/func_02072ed8.c:
 src/w24/func_02072f6c.c:
     complete
     .text       start:0x02072f6c end:0x02072fc0
+
+src/w22/func_0206e2f4.c:
+    complete
+    .text       start:0x0206e2f4 end:0x0206e368
+
+src/w22/func_0206e3c4.c:
+    complete
+    .text       start:0x0206e3c4 end:0x0206e43c
+
+src/w22/func_0206e554.c:
+    complete
+    .text       start:0x0206e554 end:0x0206e5ac
+
+src/w22/func_0206e5ac.c:
+    complete
+    .text       start:0x0206e5ac end:0x0206e614
+
+src/w24/func_02073b30.c:
+    complete
+    .text       start:0x02073b30 end:0x02073b60
+
+src/w24/func_02073b60.c:
+    complete
+    .text       start:0x02073b60 end:0x02073c1c
+
+src/w24/func_02073eb8.c:
+    complete
+    .text       start:0x02073eb8 end:0x02073f38
+
+src/w24/func_02073f70.c:
+    complete
+    .text       start:0x02073f70 end:0x02073fac
+
+src/w24/func_02074000.c:
+    complete
+    .text       start:0x02074000 end:0x0207402c
+
+src/w24/func_0207402c.c:
+    complete
+    .text       start:0x0207402c end:0x02074054
+
+src/w24/func_0207406c.c:
+    complete
+    .text       start:0x0207406c end:0x020740ac
+
+src/w24/func_020743bc.c:
+    complete
+    .text       start:0x020743bc end:0x02074414
+
+src/w24/func_02074414.c:
+    complete
+    .text       start:0x02074414 end:0x0207445c
+
+src/w24/func_0207448c.c:
+    complete
+    .text       start:0x0207448c end:0x020744d0
+
+src/w24/func_020744f0.c:
+    complete
+    .text       start:0x020744f0 end:0x02074570
+
+src/w24/func_020747b0.c:
+    complete
+    .text       start:0x020747b0 end:0x02074854
+
+src/w24/func_02074854.c:
+    complete
+    .text       start:0x02074854 end:0x020748a8
+
+src/w24/func_02074b18.c:
+    complete
+    .text       start:0x02074b18 end:0x02074b48
+
+src/w24/func_02074b48.c:
+    complete
+    .text       start:0x02074b48 end:0x02074b80
+
+src/w24/func_02074c98.c:
+    complete
+    .text       start:0x02074c98 end:0x02074cd8
+
+src/w24/func_02074cd8.c:
+    complete
+    .text       start:0x02074cd8 end:0x02074d10
+
+src/w24/func_02074d10.c:
+    complete
+    .text       start:0x02074d10 end:0x02074d34
+
+src/w24/func_02074eac.c:
+    complete
+    .text       start:0x02074eac end:0x02074ed0
+
+src/w24/func_02074ed0.c:
+    complete
+    .text       start:0x02074ed0 end:0x02074ef4
+
+src/w24/func_02074ef4.c:
+    complete
+    .text       start:0x02074ef4 end:0x02074f18
