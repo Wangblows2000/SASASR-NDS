@@ -11,12 +11,15 @@ typedef struct UnkCtx_02120450 {
     u32 unk8;
     u32 unkC;
     u32 unk10;
-    u32 unk14;
+    void (*cb)(s32, s32, u32); /* 0x14 */
     u32 unk18;
     u32 unk1C;
     u8 pad20[0x10];
     u32 unk30;
     u64 tick;      /* 0x34 */
+    u8 unk3C[0xc]; /* 0x3c */
+    u8 unk48[0x100]; /* 0x48 */
+    u8 unk148[0x118]; /* 0x148 */
 } UnkCtx_02120450;
 
 extern UnkCtx_02120450 *data_02120450;
