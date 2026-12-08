@@ -15,6 +15,7 @@ typedef struct {
 
 W19TblEnt *func_02062810(void *tbl, u32 key);
 W19TblEnt *func_02062868(void *tbl, u32 key);
+W19TblEnt *func_020627c8(void *tbl, u32 key);
 void func_020628c0(void *tbl, void *a, void *b, u32 c, u32 d, u8 e);
 
 #ifdef __cplusplus

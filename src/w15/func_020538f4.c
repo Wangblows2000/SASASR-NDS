@@ -26,7 +26,7 @@ extern u8 data_02118c0c[];
 UnkObj_020538f4 *func_02064be8(void *mgr, s32 id);
 u32 func_02066600(UnkObj_020538f4 *o);
 UnkNode_020538f4 *func_0206289c(void *p, s32 k);
-float func_020e7cec(u32 v);
+float _ffltu(u32 v);
 s32 func_020cd8e8(s32 a, s32 b);
 
 void func_020538f4(s32 p0, UnkStruct_w15arg *p1) {
@@ -42,9 +42,9 @@ void func_020538f4(s32 p0, UnkStruct_w15arg *p1) {
     float f;
     s32 i;
     if (x != 0) {
-        f = 0.5f + func_020e7cec(x << 12);
+        f = 0.5f + _ffltu(x << 12);
     } else {
-        f = func_020e7cec(x << 12) - 0.5f;
+        f = _ffltu(x << 12) - 0.5f;
     }
     i = func_020cd8e8((s32)f, 1 << 20);
     n2->fc = base + (i + func_020cd8e8(1 << 13, 1 << 20));

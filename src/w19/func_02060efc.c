@@ -1,3 +1,4 @@
+// flags: -O4,s -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c99 -Cpp_exceptions off
 #include <nitro/types.h>
 #include <w19/fs.h>
 

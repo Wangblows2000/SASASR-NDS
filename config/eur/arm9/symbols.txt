@@ -8387,7 +8387,7 @@ _feq kind:function(arm,size=0x68) addr:0x020e7b50
 _fneq kind:function(arm,size=0x68) addr:0x020e7bb8
 func_020e7c20 kind:function(arm,size=0x84) addr:0x020e7c20
 _fflt kind:function(arm,size=0x48) addr:0x020e7ca4
-func_020e7cec kind:function(arm,size=0x48) addr:0x020e7cec
+_ffltu kind:function(arm,size=0x48) addr:0x020e7cec
 func_020e7d34 kind:function(arm,size=0x1c0) addr:0x020e7d34
 .L_020e7d44 kind:label(arm) addr:0x020e7d44
 func_020e7ef4 kind:function(arm,size=0x48) addr:0x020e7ef4

@@ -12,3 +12,4 @@ _fleq: {confidence: confirmed, evidence: "compiler-generated float compare from 
 _fgeq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b004 resolves to 0x020e79d4 in the ROM"}
 _feq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b06c resolves to 0x020e7b50 in the ROM"}
 _fneq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b0d4 resolves to 0x020e7bb8 in the ROM"}
+_ffltu: {confidence: confirmed, evidence: "compiler-generated u32->float conversion from byte-matched func_0206167c and func_020634c4 resolves to 0x020e7cec in the ROM"}
