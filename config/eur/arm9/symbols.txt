@@ -12341,7 +12341,7 @@ data_021288e0 kind:bss addr:0x021288e0
 data_02128940 kind:bss addr:0x02128940
 data_02128dc0 kind:bss addr:0x02128dc0
 data_02128e40 kind:bss addr:0x02128e40
-data_02128e60 kind:bss addr:0x02128e60
+data_02128e60 kind:bss(size=0x4) addr:0x02128e60
 data_02128e80 kind:bss addr:0x02128e80
 data_02128f80 kind:bss addr:0x02128f80
 data_02128f90 kind:bss addr:0x02128f90
