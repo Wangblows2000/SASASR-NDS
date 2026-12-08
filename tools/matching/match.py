@@ -13,6 +13,7 @@ disassembly diff (capstone). Exit 0 only if every function matches.
 from __future__ import annotations
 
 import argparse
+import re
 import difflib
 import shutil
 import subprocess
@@ -162,8 +163,16 @@ def main() -> int:
             if any(a < hi and lo < b for a, b in taken):
                 print(f"duplicate: 0x{lo:08x}-0x{hi:08x} already covered by another TU")
                 return 3
+            # `// bss: 0xA-0xB` / `// data: 0xA-0xB` in the first lines: the TU also
+            # defines those objects (e.g. a global defined with `= 0`, which CW
+            # references through a separate pool word from its uses).
+            extra = ""
+            for line in head:
+                mm = re.match(r"// (bss|data|rodata): 0x([0-9a-fA-F]+)-0x([0-9a-fA-F]+)", line)
+                if mm:
+                    extra += f"    .{mm.group(1):<10} start:0x{int(mm.group(2),16):08x} end:0x{int(mm.group(3),16):08x}\n"
             p.write_text(t.rstrip("\n") + f"\n\n{rel}:\n    complete\n"
-                         f"    .text       start:0x{lo:08x} end:0x{hi:08x}\n")
+                         f"    .text       start:0x{lo:08x} end:0x{hi:08x}\n" + extra)
             print(f"promoted to {p.relative_to(ROOT)}")
             break
     return 0 if all_ok else 1

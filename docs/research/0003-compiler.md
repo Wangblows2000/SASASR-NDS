@@ -77,3 +77,7 @@ The C++ module at about 0x02063xxx–0x02065xxx matches only with `-O4,s` (a `//
 ## Soft-float helper names (confirmed from byte-matched callers)
 
 _fgr 0x020e7a30, _fls 0x020e7af4, _fleq 0x020e7a8c, _fgeq 0x020e79d4, _feq 0x020e7b50, _fneq 0x020e7bb8, _ffix 0x020e834c, _ffltu 0x020e7cec, _fmul 0x020e85e8 (evidence in config/eur/symbol_evidence.yaml). Still unnamed: 0x020e8c7c (likely _fdiv), 0x020e8380 (likely _ffixu); name them only once a matched caller confirms them.
+
+## Duplicate literal-pool entries = global defined in the same TU (measured)
+
+When a function loads `&data_X` from two pool words, the original TU defined data_X. With `extern T *data_X;` (or a tentative definition) dsi/1.1 shares one pool word. With a real definition (`T *data_X = 0;`, placed in .bss) the uses and the address-taken argument get separate words. Verified on func_02089abc: TU with `.bss start:0x02120374 end:0x02120378` builds a byte-identical ROM and passes the GNU relink check. `match.py --promote` reads `// bss|data|rodata: 0xA-0xB` header lines into the TU's delinks entry.
