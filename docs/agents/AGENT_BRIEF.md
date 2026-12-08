@@ -29,7 +29,7 @@ Principle: forward implementation first — produce verified matching C, not boo
 - Hidden args: a register set just before a call (or an unexplained saved r4–r6 param) is an extra argument; func_02028d7c is a varargs debug printf.
 - Non-POD (user copy ctor) structs passed by value: caller copies to a stack temp and passes its address.
 - Field read twice with no write between: raw-cast or `volatile` access for the second read. Store→reload (`strh; ldrh`): read back through `*(volatile T*)&f`.
-- Soft-float helpers are named in symbols.txt (_fadd _fsub _fmul _fgr _fls _fleq _fgeq _feq _fneq _ffix _fflt _ffltu); an UNDEF on another one: keep the byte-matched draft in scratch and report symbol+address.
+- Soft-float helpers are named in symbols.txt (_fadd _fsub _fmul _fgr _fls _fleq _fgeq _feq _fneq _ffix _fflt _ffltu; doubles: _dadd _dsub _dmul _ddiv); an UNDEF on another one: keep the byte-matched draft in scratch and report symbol+address.
 - Use your own scratch dir /tmp/claude-0/s/220669866903/scratchpad/<YOUR_DIR>/ (the root is shared).
 
 ## Your loop

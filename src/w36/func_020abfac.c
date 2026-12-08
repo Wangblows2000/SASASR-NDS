@@ -12,7 +12,7 @@ void *func_020abfac(W36VarMgr *m, const char *name, const void *val) {
         return func_020ac1e0(v, func_020ac198(*(s32 *)func_020ac228(v) - *(const s32 *)val));
     }
     if (v->type == 1) {
-        return func_020ac1e0(v, func_020ac1a8(func_020e6e4c(*(double *)func_020ac228(v), *(const double *)val)));
+        return func_020ac1e0(v, func_020ac1a8(*(double *)func_020ac228(v) - *(const double *)val));
     }
     return func_020ac228(v);
 }
