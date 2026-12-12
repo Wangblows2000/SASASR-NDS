@@ -26212,3 +26212,87 @@ src/w59/func_02069f08.c:
 src/w59/func_0206a738.c:
     complete
     .text       start:0x0206a738 end:0x0206a7fc
+
+src/w59/func_0206d0e8.c:
+    complete
+    .text       start:0x0206d0e8 end:0x0206d1ac
+
+src/w59/func_0206d568.c:
+    complete
+    .text       start:0x0206d568 end:0x0206d664
+
+src/w59/func_0206d6ec.c:
+    complete
+    .text       start:0x0206d6ec end:0x0206d7b4
+
+src/w59/func_0206d8c0.c:
+    complete
+    .text       start:0x0206d8c0 end:0x0206d988
+
+src/w59/func_0206e1dc.c:
+    complete
+    .text       start:0x0206e1dc end:0x0206e2f4
+
+src/w59/func_0206e8ec.c:
+    complete
+    .text       start:0x0206e8ec end:0x0206e9b8
+
+src/w60/func_0206eac0.c:
+    complete
+    .text       start:0x0206eac0 end:0x0206ec00
+
+src/w60/func_0206ece4.c:
+    complete
+    .text       start:0x0206ece4 end:0x0206ee24
+
+src/w60/func_0206f814.c:
+    complete
+    .text       start:0x0206f814 end:0x0206f8fc
+
+src/w60/func_02070258.c:
+    complete
+    .text       start:0x02070258 end:0x02070368
+
+src/w60/func_02070490.c:
+    complete
+    .text       start:0x02070490 end:0x020705b4
+
+src/w60/func_020705b4.c:
+    complete
+    .text       start:0x020705b4 end:0x020706a4
+
+src/w60/func_02070718.c:
+    complete
+    .text       start:0x02070718 end:0x020707f4
+
+src/w61/func_02077e78.c:
+    complete
+    .text       start:0x02077e78 end:0x02077f3c
+
+src/w61/func_0207800c.c:
+    complete
+    .text       start:0x0207800c end:0x02078184
+
+src/w61/func_020786d4.c:
+    complete
+    .text       start:0x020786d4 end:0x020787c4
+
+src/w61/func_02078d84.c:
+    complete
+    .text       start:0x02078d84 end:0x02078e6c
+
+src/w61/func_02079238.c:
+    complete
+    .text       start:0x02079238 end:0x0207935c
+
+src/w61/func_02079974.c:
+    complete
+    .text       start:0x02079974 end:0x02079a38
+
+src/w61/func_0207c4ec.c:
+    complete
+    .text       start:0x0207c4ec end:0x0207c5e0
+
+src/w61/func_0207d124.c:
+    complete
+    .text       start:0x0207d124 end:0x0207d25c
