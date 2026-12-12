@@ -88,3 +88,9 @@ verbatim as final source and never commit anything from build/eur/ghidra/.
 
 ## Report (also write it to build/agents/<YOUR_DIR>.txt)
 One line per verified file: `OK <symbol> <src path>`; then `asm <symbol>` lines; then counts.
+
+### Pool order is not checked by match.py
+match.py masks relocated words, so two different globals in the literal pool
+can come out swapped and still print OK; only the ROM SHA-1 catches it
+(func_02040eb4, w55). The pool follows the order of first use in the source:
+reorder statements or declarations until the pool matches the target.
