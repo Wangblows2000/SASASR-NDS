@@ -10,10 +10,12 @@ typedef struct UnkCtx_0210e9e4 {
     s32 state;          /* 0x00 */
     u32 unk4;           /* 0x04 */
     s32 unk8;           /* 0x08 */
-    u8 pad0c[0x48];
-    u32 unk54;          /* 0x54 */
+    s32 unkc;           /* 0x0c */
+    u8 pad10[0x40];
+    u32 unk50;          /* 0x50 */
+    void *unk54;        /* 0x54 */
     char *unk58;        /* 0x58 */
-    u8 pad5c[4];
+    char *unk5c;        /* 0x5c */
     void *unk60;        /* 0x60 */
     s32 unk64;          /* 0x64 */
     u8 *unk68;          /* 0x68 */
