@@ -1,0 +1,82 @@
+// flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
+#include <nitro/types.h>
+
+#pragma thumb on
+
+struct UnkSys_0205f0a8 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25();
+    virtual void v26(s32 a);
+};
+
+struct UnkStruct_0205f0a8 {
+    u8 pad0[0x8148];
+    s32 state;
+    u32 snd;
+    s32 count;
+};
+
+extern "C" {
+
+extern u8 *data_027e0064;
+
+void func_0205e1e8(u32 snd, u16 vol);
+void func_0205e118(u32 snd, s32 a, s32 b);
+void func_0205e194(u32 snd);
+UnkSys_0205f0a8 *func_0205e478(void);
+
+static inline s32 GetVol_0205f0a8(void) {
+    u8 v = data_027e0064[0x11f];
+    if (v == 0) {
+        return 10000;
+    }
+    return (u16)((10 - v) * 300);
+}
+
+void func_0205f0a8(UnkStruct_0205f0a8 *p) {
+    s32 base;
+    u16 vol;
+    switch (p->state) {
+    case 0:
+        break;
+    case 1:
+        p->count = 0;
+        func_0205e1e8(p->snd, GetVol_0205f0a8());
+        func_0205e118(p->snd, 0, 1);
+        func_0205e478()->v26(0);
+        p->state = 2;
+        break;
+    case 2:
+        break;
+    case 3:
+        p->count++;
+        base = GetVol_0205f0a8();
+        vol = base + p->count * 0x25;
+        if (vol > 10000) {
+            vol = 10000;
+        }
+        func_0205e1e8(p->snd, vol);
+        func_0205e478()->v26(0);
+        if (p->count == 0x50) {
+            vol = base + 3000;
+            if (vol > 10000) {
+                vol = 10000;
+            }
+            func_0205e1e8(p->snd, vol);
+            func_0205e194(p->snd);
+            func_0205e478()->v26(0x46);
+            p->snd = 0;
+            p->state = 0;
+        }
+        break;
+    }
+}
+
+}
+
+#pragma thumb reset

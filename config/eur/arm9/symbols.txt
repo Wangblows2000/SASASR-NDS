@@ -8397,7 +8397,7 @@ _s32_div_f kind:function(arm,size=0x20c) addr:0x020e7f5c
 _u32_div_f kind:function(arm,size=0x1e4) addr:0x020e8168
 .L_020e8170 kind:label(arm) addr:0x020e8170
 _ffix kind:function(arm,size=0x34) addr:0x020e834c
-func_020e8380 kind:function(arm,size=0x40) addr:0x020e8380
+_ffixu kind:function(arm,size=0x40) addr:0x020e8380
 func_020e83c0 kind:function(arm,size=0x8c) addr:0x020e83c0
 func_020e844c kind:function(arm,size=0x19c) addr:0x020e844c
 _fmul kind:function(arm,size=0x1e0) addr:0x020e85e8
