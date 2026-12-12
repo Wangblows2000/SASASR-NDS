@@ -12,7 +12,7 @@ typedef struct {
 u8 *func_020996c0(void);
 BOOL func_0209195c(void);
 u64 func_020d7dd8(void);
-u64 func_020e7ef4(u64, u64);
+u64 _ll_udiv(u64, u64);
 u32 func_02091898(void);
 s32 func_02099778(void);
 UnkEnt_02099090 *func_020999a4(s32);
@@ -33,7 +33,7 @@ s32 func_02099090(BOOL a0) {
     if (F32(0x61c) == 0x13 || F32(0x61c) == 0x14) {
         return 1;
     }
-    if (a0 || func_020e7ef4((func_020d7dd8() - *(u64 *)(func_020996c0() + 0x7a0)) << 6, 0x82ea) > 15000) {
+    if (a0 || _ll_udiv((func_020d7dd8() - *(u64 *)(func_020996c0() + 0x7a0)) << 6, 0x82ea) > 15000) {
         buf[0] = F32(0x678);
         buf[1] = func_02091898();
         buf[2] = F32(0x7c8);

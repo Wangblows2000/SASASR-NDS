@@ -10,7 +10,7 @@ typedef struct {
 
 u8 *func_020996c0(void);
 u64 func_020d7dd8(void);
-u64 func_020e7ef4(u64, u64);
+u64 _ll_udiv(u64, u64);
 UnkEnt_02097a48 *func_020999a4(s32);
 BOOL func_0209782c(u32, u32);
 BOOL func_020972d4(u32);
@@ -25,7 +25,7 @@ BOOL func_02097a48(void) {
     s32 i;
     if (F32(0x61c) == 7 || F32(0x61c) == 0x11 || F32(0x61c) == 0x12) {
         u64 now = func_020d7dd8();
-        ms = func_020e7ef4((now - *(u64 *)(func_020996c0() + 0x660)) << 6, 0x82ea);
+        ms = _ll_udiv((now - *(u64 *)(func_020996c0() + 0x660)) << 6, 0x82ea);
     } else {
         return TRUE;
     }

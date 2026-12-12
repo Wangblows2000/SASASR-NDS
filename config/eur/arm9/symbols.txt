@@ -8390,7 +8390,7 @@ _fflt kind:function(arm,size=0x48) addr:0x020e7ca4
 _ffltu kind:function(arm,size=0x48) addr:0x020e7cec
 func_020e7d34 kind:function(arm,size=0x1c0) addr:0x020e7d34
 .L_020e7d44 kind:label(arm) addr:0x020e7d44
-func_020e7ef4 kind:function(arm,size=0x48) addr:0x020e7ef4
+_ll_udiv kind:function(arm,size=0x48) addr:0x020e7ef4
 .L_020e7f00 kind:label(arm) addr:0x020e7f00
 _ull_mul kind:function(arm,size=0x20) addr:0x020e7f3c
 _s32_div_f kind:function(arm,size=0x20c) addr:0x020e7f5c

@@ -14,6 +14,7 @@ _feq: {confidence: confirmed, evidence: "compiler-generated float compare from b
 _fneq: {confidence: confirmed, evidence: "compiler-generated float compare from byte-matched func_0206b0d4 resolves to 0x020e7bb8 in the ROM"}
 _ffltu: {confidence: confirmed, evidence: "compiler-generated u32->float conversion from byte-matched func_0206167c and func_020634c4 resolves to 0x020e7cec in the ROM"}
 _ffixu: {confidence: confirmed, evidence: "compiler-generated float->u32 conversion from byte-matched func_02055c9c resolves to 0x020e8380 in the ROM"}
+_ll_udiv: {confidence: confirmed, evidence: "compiler-generated u64 division from byte-matched func_0209d030 resolves to 0x020e7ef4 in the ROM"}
 _dadd: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020abf4c resolves to 0x020e6b1c in the ROM"}
 _dsub: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020abfac resolves to 0x020e6e4c in the ROM"}
 _dmul: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020ac004 resolves to 0x020e7200 in the ROM"}

@@ -13,7 +13,7 @@ typedef struct {
 s32 func_020b8c34(void);
 void func_020710b0(u8 *o);
 u64 func_020d7dd8(void);
-u64 func_020e7ef4(u64 a, u64 b);
+u64 _ll_udiv(u64 a, u64 b);
 
 u32 func_02070e50(u8 *o) {
     if (func_020b8c34() != 0) {
@@ -23,7 +23,7 @@ u32 func_02070e50(u8 *o) {
         }
         return 0xd;
     }
-    if (func_020e7ef4((func_020d7dd8() - *(u64 *)(o + 0xcb0)) << 6, 0x1ff6210) >= 10) {
+    if (_ll_udiv((func_020d7dd8() - *(u64 *)(o + 0xcb0)) << 6, 0x1ff6210) >= 10) {
         (o + o[0xd13] * 4)[0x444] = 1;
         return 0xb;
     }

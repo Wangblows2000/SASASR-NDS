@@ -1,0 +1,69 @@
+#include <nitro/types.h>
+
+#pragma thumb on
+
+typedef struct {
+    u8 pad0[0x20];
+    u16 f20;
+} C_020a5120;
+
+typedef struct {
+    u8 pad0[0xc];
+    C_020a5120 *c;
+    u8 pad10[0x1c - 0x10];
+    s32 f1c;
+} Item_020a5120;
+
+typedef struct {
+    s32 f0;
+} Conn_020a5120;
+
+Conn_020a5120 *func_020a9544(u8 **p, u32 id);
+BOOL func_020a9d04(u8 **p, u32 id, Item_020a5120 **out);
+int func_020a5070(u8 **p, u32 a1, s32 a2, u32 a3);
+Conn_020a5120 *func_020a95a4(u8 **p, u32 id, u32 a2);
+int func_020a9604(u8 **p, Conn_020a5120 *c);
+int func_020a963c(u8 **p, Conn_020a5120 *c);
+void func_020a99f8(Conn_020a5120 *c, s32 a);
+int func_020a96d4(u8 **p, Conn_020a5120 *c, s32 a2, u32 a3);
+
+int func_020a5120(u8 **p, u32 a1, s32 a2, u32 a3, s32 a4, s32 a5) {
+    Item_020a5120 *it;
+    Conn_020a5120 *c;
+    int r;
+    c = func_020a9544(p, a1);
+    if (c == 0) {
+        if (!func_020a9d04(p, a1, &it) || it->c == 0 || it->c->f20 == 0) {
+            if (a4 == 0xb00)
+                return 3;
+            return func_020a5070(p, a1, a2, a3);
+        }
+        c = func_020a95a4(p, a1, 1);
+        if (c == 0)
+            return 1;
+        if (it->f1c == 0) {
+            r = func_020a9604(p, c);
+            if (r != 0)
+                return r;
+        } else {
+            r = func_020a963c(p, c);
+            if (r != 0)
+                return r;
+        }
+    } else if (c->f0 == 0x6a && func_020a9d04(p, a1, &it)) {
+        if (it->c != 0)
+            it->c->f20 = 0;
+        if (a4 == 0xb00)
+            return 3;
+        if (a2 < 100)
+            return func_020a5070(p, a1, a2, a3);
+    }
+    if (a5 != 0)
+        func_020a99f8(c, a5);
+    r = func_020a96d4(p, c, a2, a3);
+    if (r != 0)
+        return r;
+    return 0;
+}
+
+#pragma thumb reset

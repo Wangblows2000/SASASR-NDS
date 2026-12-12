@@ -17,7 +17,7 @@ UnkEnt_02099534 *func_02099978(void);
 UnkEnt_02099534 *func_020999a4(s32);
 BOOL func_0209918c(u32, u32, u32);
 u64 func_020d7dd8(void);
-u64 func_020e7ef4(u64, u64);
+u64 _ll_udiv(u64, u64);
 s32 func_02094eb8(s32, u32, u32, u16, void *, u32);
 BOOL func_02096258(void);
 
@@ -39,11 +39,11 @@ BOOL func_02099534(u32 a0) {
         now = func_020d7dd8();
         p = func_020996c0();
         q = func_020996c0();
-        if (func_020e7ef4((now - *(u64 *)(p + 0x20)) << 6, 0x82ea) < *(u64 *)(q + 0x7cc)) {
+        if (_ll_udiv((now - *(u64 *)(p + 0x20)) << 6, 0x82ea) < *(u64 *)(q + 0x7cc)) {
             return TRUE;
         }
     }
-    if (func_020e7ef4((func_020d7dd8() - *(u64 *)(func_020996c0() + 0x20)) << 6, 0x82ea) > 3000) {
+    if (_ll_udiv((func_020d7dd8() - *(u64 *)(func_020996c0() + 0x20)) << 6, 0x82ea) > 3000) {
         UnkEnt_02099534 *me = func_02099978();
         UnkEnt_02099534 *e = func_020999a4(0);
         buf[0] = F32(0x678);
