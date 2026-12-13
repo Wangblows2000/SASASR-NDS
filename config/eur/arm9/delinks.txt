@@ -27137,3 +27137,91 @@ src/w70/func_020c3a84.c:
 src/w70/func_020c4738.c:
     complete
     .text       start:0x020c4738 end:0x020c4820
+
+src/w68/func_020b94e8.c:
+    complete
+    .text       start:0x020b94e8 end:0x020b95f8
+
+src/w68/func_020b9858.c:
+    complete
+    .text       start:0x020b9858 end:0x020b9920
+
+src/w68/func_020b99c0.c:
+    complete
+    .text       start:0x020b99c0 end:0x020b9a94
+
+src/w68/func_020b9c5c.c:
+    complete
+    .text       start:0x020b9c5c end:0x020b9d30
+
+src/w68/func_020ba0dc.c:
+    complete
+    .text       start:0x020ba0dc end:0x020ba1b0
+
+src/w68/func_020baebc.c:
+    complete
+    .text       start:0x020baebc end:0x020bb010
+
+src/w69/func_020bd5d0.c:
+    complete
+    .text       start:0x020bd5d0 end:0x020bd738
+
+src/w69/func_020be1c4.c:
+    complete
+    .text       start:0x020be1c4 end:0x020be2cc
+
+src/w69/func_020be3c0.c:
+    complete
+    .text       start:0x020be3c0 end:0x020be4ac
+
+src/w69/func_020be4ac.c:
+    complete
+    .text       start:0x020be4ac end:0x020be5c4
+
+src/w69/func_020be970.c:
+    complete
+    .text       start:0x020be970 end:0x020bea4c
+
+src/w69/func_020bfb28.c:
+    complete
+    .text       start:0x020bfb28 end:0x020bfbf0
+
+src/w69/func_020bfda0.c:
+    complete
+    .text       start:0x020bfda0 end:0x020bfeb4
+
+src/w69/func_020bfeb4.c:
+    complete
+    .text       start:0x020bfeb4 end:0x020bff80
+
+src/w69/func_020c003c.c:
+    complete
+    .text       start:0x020c003c end:0x020c0198
+
+src/w70/func_020c5724.c:
+    complete
+    .text       start:0x020c5724 end:0x020c583c
+
+src/w71/func_020ca314.c:
+    complete
+    .text       start:0x020ca314 end:0x020ca444
+
+src/w71/func_020caae4.c:
+    complete
+    .text       start:0x020caae4 end:0x020cabbc
+
+src/w71/func_020cb8d8.c:
+    complete
+    .text       start:0x020cb8d8 end:0x020cba40
+
+src/w71/func_020cbe38.c:
+    complete
+    .text       start:0x020cbe38 end:0x020cbf1c
+
+src/w71/func_020cc34c.c:
+    complete
+    .text       start:0x020cc34c end:0x020cc410
+
+src/w71/func_020cc528.c:
+    complete
+    .text       start:0x020cc528 end:0x020cc614
