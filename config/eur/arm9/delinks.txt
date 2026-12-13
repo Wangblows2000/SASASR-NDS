@@ -27519,3 +27519,43 @@ src/w76/func_02018b74.c:
 src/w78/func_0202f380.c:
     complete
     .text       start:0x0202f380 end:0x0202f554
+
+src/w75/func_0200eba8.c:
+    complete
+    .text       start:0x0200eba8 end:0x0200ed5c
+
+src/w75/func_02015598.c:
+    complete
+    .text       start:0x02015598 end:0x020157a0
+
+src/w77/func_02020c48.c:
+    complete
+    .text       start:0x02020c48 end:0x02020ee8
+
+src/w78/func_0202ae9c.c:
+    complete
+    .text       start:0x0202ae9c end:0x0202b0fc
+
+src/w78/func_0202b0fc.c:
+    complete
+    .text       start:0x0202b0fc end:0x0202b428
+
+src/w78/func_0202cfb0.c:
+    complete
+    .text       start:0x0202cfb0 end:0x0202d19c
+
+src/w78/func_0202fdf4.c:
+    complete
+    .text       start:0x0202fdf4 end:0x02030060
+
+src/w78/func_020314a8.c:
+    complete
+    .text       start:0x020314a8 end:0x020316f4
+
+src/w78/func_02033a64.c:
+    complete
+    .text       start:0x02033a64 end:0x02033c4c
+
+src/w78/func_0203485c.c:
+    complete
+    .text       start:0x0203485c end:0x02034a88
