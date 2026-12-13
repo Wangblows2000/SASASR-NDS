@@ -6,8 +6,8 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 6,703 functions / 44.87 % (STATUS.md). Sources: generated tiers
-  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w79`, `src/d1`,
+- Matched: 6,781 functions / 49.11 % (STATUS.md). Sources: generated tiers
+  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w95`, `src/d1`,
   `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
 - Session ended on a usage limit with workers w51–w53 stopped mid-list. Their
   matched files are integrated; unfinished drafts are in

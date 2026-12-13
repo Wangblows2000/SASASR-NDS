@@ -8,10 +8,10 @@ Source: `ninja` (SHA-1 gate), `ninja verify`, `ninja report`, `python3 tools/pro
 | GNU-ld relink | all sections match |
 | Functions (dsd) | 8,493 (main 8,466, ITCM 27) |
 | Code bytes | 983,952 |
-| Functions matched (objdiff 100 %, registered TU) | 6,703 |
-| Code bytes matched | 441,544 (44.87 %; C 437,740, asm 3,512, asm_fallback 292) |
+| Functions matched (objdiff 100 %, registered TU) | 6,781 |
+| Code bytes matched | 483,180 (49.11 %; C 479,376, asm 3,512, asm_fallback 292) |
 | Functions in C but unmatched | 0 tracked (near-misses: build/eur/reports/templates_nearmiss.jsonl) |
-| Functions still original bytes (asm gaps) | 1,790 |
+| Functions still original bytes (asm gaps) | 1,712 |
 | Named functions | 28 (incl. 6 CW runtime helpers, confirmed by name_intrinsics.py) |
 | Data recovered | none yet (all .rodata/.data/.bss in gap objects) |
 | Overlays | none in this ROM |
