@@ -27502,3 +27502,20 @@ src/w77/func_0201eed4.c:
 src/w77/func_0201f070.c:
     complete
     .text       start:0x0201f070 end:0x0201f274
+
+src/w75/func_020132d4.c:
+    complete
+    .text       start:0x020132d4 end:0x02013504
+    .bss        start:0x0211498c end:0x02114994
+
+src/w75/func_02016788.c:
+    complete
+    .text       start:0x02016788 end:0x02016910
+
+src/w76/func_02018b74.c:
+    complete
+    .text       start:0x02018b74 end:0x02018d60
+
+src/w78/func_0202f380.c:
+    complete
+    .text       start:0x0202f380 end:0x0202f554
