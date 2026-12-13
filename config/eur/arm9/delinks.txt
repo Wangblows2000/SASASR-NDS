@@ -27434,3 +27434,35 @@ src/w73/func_020c2908.c:
 src/w74/func_02004c90.c:
     complete
     .text       start:0x02004c90 end:0x02004f4c
+
+src/w72/func_020dfabc.c:
+    complete
+    .text       start:0x020dfabc end:0x020dfbb0
+
+src/w72/func_020e0f34.c:
+    complete
+    .text       start:0x020e0f34 end:0x020e1038
+
+src/w73/func_02016ba8.c:
+    complete
+    .text       start:0x02016ba8 end:0x02016c84
+
+src/w73/func_02016cec.c:
+    complete
+    .text       start:0x02016cec end:0x02016e30
+
+src/w73/func_0201716c.c:
+    complete
+    .text       start:0x0201716c end:0x0201723c
+
+src/w73/func_02018134.c:
+    complete
+    .text       start:0x02018134 end:0x02018248
+
+src/w74/func_02005810.c:
+    complete
+    .text       start:0x02005810 end:0x02005aa0
+
+src/w74/func_0200a368.c:
+    complete
+    .text       start:0x0200a368 end:0x0200a514
