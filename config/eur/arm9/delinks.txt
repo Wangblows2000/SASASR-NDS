@@ -29065,3 +29065,27 @@ src/w155/func_020627ec.c:
 src/w155/func_02062810.c:
     complete
     .text       start:0x02062810 end:0x02062834
+
+src/w152/func_0200da38.c:
+    complete
+    .text       start:0x0200da38 end:0x0200dcf4
+
+src/w153/func_02062834.c:
+    complete
+    .text       start:0x02062834 end:0x02062868
+
+src/w153/func_02062868.c:
+    complete
+    .text       start:0x02062868 end:0x0206289c
+
+src/w155/func_020ca91c.c:
+    complete
+    .text       start:0x020ca91c end:0x020caa30
+
+src/w157/func_02075920.c:
+    complete
+    .text       start:0x02075920 end:0x02075964
+
+src/w158/func_020b7cb0.c:
+    complete
+    .text       start:0x020b7cb0 end:0x020b7d64
