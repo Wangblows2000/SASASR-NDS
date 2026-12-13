@@ -27647,3 +27647,19 @@ src/w81/func_0200fdfc.c:
 src/w81/func_0200ffa4.c:
     complete
     .text       start:0x0200ffa4 end:0x02010294
+
+src/w84/func_02047af0.c:
+    complete
+    .text       start:0x02047af0 end:0x02047ca0
+
+src/w84/func_020480c0.c:
+    complete
+    .text       start:0x020480c0 end:0x020482cc
+
+src/w84/func_0204a880.c:
+    complete
+    .text       start:0x0204a880 end:0x0204aa80
+
+src/w84/func_0204afd8.c:
+    complete
+    .text       start:0x0204afd8 end:0x0204b1a8
