@@ -1,0 +1,25 @@
+// flags: -O4,s -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c99 -Cpp_exceptions off
+#include <nitro/types.h>
+
+typedef struct {
+    u32 key;
+    u8 pad4[0x38 - 4];
+} UnkStruct_func_02062810_Ent;
+
+typedef struct {
+    u32 f0;
+    UnkStruct_func_02062810_Ent *ent;
+    u16 count;
+} UnkStruct_func_02062810;
+
+#pragma thumb on
+UnkStruct_func_02062810_Ent *func_02062810(const UnkStruct_func_02062810 *t, u32 key) {
+    u32 i;
+    for (i = 0; i < t->count; i++) {
+        if (key == t->ent[i].key) {
+            return &t->ent[i];
+        }
+    }
+    return NULL;
+}
+#pragma thumb reset
