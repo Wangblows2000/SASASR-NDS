@@ -28609,3 +28609,43 @@ src/w122/func_0201ad08.c:
 src/w122/func_0204acb4.c:
     complete
     .text       start:0x0204acb4 end:0x0204ad64
+
+src/asm/func_0206d258.c:
+    complete
+    .text       start:0x0206d258 end:0x0206d2d0
+
+src/asm/func_020cb724.c:
+    complete
+    .text       start:0x020cb724 end:0x020cb77c
+
+src/asm/func_020d5208.c:
+    complete
+    .text       start:0x020d5208 end:0x020d5338
+
+src/asm/func_020d6a20.c:
+    complete
+    .text       start:0x020d6a20 end:0x020d6af8
+
+src/w121/func_0201e53c.c:
+    complete
+    .text       start:0x0201e53c end:0x0201ec14
+
+src/w123/func_02017dcc.c:
+    complete
+    .text       start:0x02017dcc end:0x02017df4
+
+src/w123/func_0206b250.c:
+    complete
+    .text       start:0x0206b250 end:0x0206b28c
+
+src/w123/func_0206b2b0.c:
+    complete
+    .text       start:0x0206b2b0 end:0x0206b2ec
+
+src/w123/func_0209adf8.c:
+    complete
+    .text       start:0x0209adf8 end:0x0209ae30
+
+src/w123/func_020d9b34.c:
+    complete
+    .text       start:0x020d9b34 end:0x020d9ca0
