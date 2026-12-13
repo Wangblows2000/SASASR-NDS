@@ -40,3 +40,11 @@ src/asm/func_01fffd7c.c:
 src/asm_fallback/func_01fffe3c.c:
     complete
     .text       start:0x01fffe3c end:0x01ffff10
+
+src/w108/func_01ffd0b0.c:
+    complete
+    .text       start:0x01ffd0b0 end:0x01ffd528
+
+src/w112/func_01fffc70.c:
+    complete
+    .text       start:0x01fffc70 end:0x01fffc9c

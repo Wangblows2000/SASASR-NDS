@@ -28337,3 +28337,103 @@ src/w110/func_020214dc.c:
 src/w110/func_0204b5c4.c:
     complete
     .text       start:0x0204b5c4 end:0x0204b6a0
+
+src/asm/_dmul.c:
+    complete
+    .text       start:0x020e7200 end:0x020e7564
+
+src/asm/_s32_div_f.c:
+    complete
+    .text       start:0x020e7f5c end:0x020e8168
+
+src/asm/func_020d0cd8.c:
+    complete
+    .text       start:0x020d0cd8 end:0x020d0f60
+
+src/asm/func_020d0f70.c:
+    complete
+    .text       start:0x020d0f70 end:0x020d128c
+
+src/asm/func_020d5bf0.c:
+    complete
+    .text       start:0x020d5bf0 end:0x020d5d74
+
+src/asm/func_020d5d74.c:
+    complete
+    .text       start:0x020d5d74 end:0x020d5f64
+
+src/w107/func_020cd6d4.c:
+    complete
+    .text       start:0x020cd6d4 end:0x020cd8e8
+
+src/w108/func_02011a5c.c:
+    complete
+    .text       start:0x02011a5c end:0x02011f3c
+
+src/w108/func_02012734.c:
+    complete
+    .text       start:0x02012734 end:0x02012be8
+
+src/w110/func_02004fac.c:
+    complete
+    .text       start:0x02004fac end:0x0200505c
+
+src/w110/func_02008c00.c:
+    complete
+    .text       start:0x02008c00 end:0x02008cc4
+
+src/w110/func_0204b9c8.c:
+    complete
+    .text       start:0x0204b9c8 end:0x0204ba3c
+
+src/w110/func_02057c34.c:
+    complete
+    .text       start:0x02057c34 end:0x02057ce4
+
+src/w110/func_02057e00.c:
+    complete
+    .text       start:0x02057e00 end:0x02057e64
+
+src/w110/func_02057e64.c:
+    complete
+    .text       start:0x02057e64 end:0x02057ec8
+
+src/w110/func_02058258.c:
+    complete
+    .text       start:0x02058258 end:0x020582bc
+
+src/w110/func_020583d0.c:
+    complete
+    .text       start:0x020583d0 end:0x020584a4
+
+src/w110/func_02065e00.c:
+    complete
+    .text       start:0x02065e00 end:0x02065e58
+
+src/w110/func_020a1524.c:
+    complete
+    .text       start:0x020a1524 end:0x020a1610
+
+src/w112/func_0204ac40.c:
+    complete
+    .text       start:0x0204ac40 end:0x0204ac74
+
+src/w112/func_02079ac0.c:
+    complete
+    .text       start:0x02079ac0 end:0x02079b94
+
+src/w112/func_020aeb58.c:
+    complete
+    .text       start:0x020aeb58 end:0x020aebb4
+
+src/w112/func_020c7328.c:
+    complete
+    .text       start:0x020c7328 end:0x020c7454
+
+src/w112/func_020d29fc.c:
+    complete
+    .text       start:0x020d29fc end:0x020d2ab4
+
+src/w113/func_020c4d4c.c:
+    complete
+    .text       start:0x020c4d4c end:0x020c4dac

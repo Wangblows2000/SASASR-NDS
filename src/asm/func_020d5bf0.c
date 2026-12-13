@@ -1,0 +1,117 @@
+// asm: SDK streaming LZ77 uncompress (8-bit): swpb byte stores, hand-scheduled register state machine
+#include <nitro/types.h>
+
+asm s32 func_020d5bf0(void *ctx, const u8 *src, u32 len) {
+    stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11}
+    ldr r3, [r0]
+    ldr r4, [r0, #4]
+    ldrb r5, [r0, #0xf]
+    ldrb r6, [r0, #0x10]
+    ldr r7, [r0, #8]
+    ldrb r8, [r0, #0x11]
+    ldrb r11, [r0, #0x12]
+@L20d5c10:
+    cmp r4, #0
+    ble @L20d5d4c
+    cmp r6, #0
+    beq @L20d5d34
+@L20d5c20:
+    cmp r2, #0
+    beq @L20d5d4c
+    tst r5, #0x80
+    bne @L20d5c48
+    ldrb r9, [r1], #1
+    sub r4, r4, #1
+    sub r2, r2, #1
+    swpb r9, r9, [r3]
+    add r3, r3, #1
+    b @L20d5d20
+@L20d5c48:
+    cmp r8, #0
+    beq @L20d5ce4
+    cmp r11, #1
+    bne @L20d5cd0
+    subs r8, r8, #1
+    beq @L20d5cb8
+    cmp r8, #1
+    beq @L20d5cac
+    ldrb r7, [r1], #1
+    tst r7, #0xe0
+    beq @L20d5c80
+    add r7, r7, #0x10
+    mov r8, #0
+    b @L20d5cdc
+@L20d5c80:
+    mov r10, #0x110
+    tst r7, #0x10
+    beq @L20d5c9c
+    and r7, r7, #0xf
+    add r10, r10, #0x1000
+    add r7, r10, r7, lsl #16
+    b @L20d5cc4
+@L20d5c9c:
+    and r7, r7, #0xf
+    add r7, r10, r7, lsl #8
+    mov r8, #1
+    b @L20d5cc4
+@L20d5cac:
+    ldrb r10, [r1], #1
+    add r7, r7, r10, lsl #8
+    b @L20d5cc4
+@L20d5cb8:
+    ldrb r10, [r1], #1
+    add r7, r7, r10
+    b @L20d5cdc
+@L20d5cc4:
+    subs r2, r2, #1
+    beq @L20d5d4c
+    b @L20d5c48
+@L20d5cd0:
+    ldrb r7, [r1], #1
+    add r7, r7, #0x30
+    mov r8, #0
+@L20d5cdc:
+    subs r2, r2, #1
+    beq @L20d5d4c
+@L20d5ce4:
+    and r9, r7, #0xf
+    mov r10, r9, lsl #8
+    ldrb r9, [r1], #1
+    mov r8, #3
+    sub r2, r2, #1
+    orr r9, r9, r10
+    add r9, r9, #1
+    movs r7, r7, asr #4
+    beq @L20d5d20
+@L20d5d08:
+    ldrb r10, [r3, -r9]
+    sub r4, r4, #1
+    swpb r10, r10, [r3]
+    add r3, r3, #1
+    subs r7, r7, #1
+    bgt @L20d5d08
+@L20d5d20:
+    cmp r4, #0
+    beq @L20d5d4c
+    mov r5, r5, lsl #1
+    subs r6, r6, #1
+    bne @L20d5c20
+@L20d5d34:
+    cmp r2, #0
+    beq @L20d5d4c
+    ldrb r5, [r1], #1
+    mov r6, #8
+    sub r2, r2, #1
+    b @L20d5c10
+@L20d5d4c:
+    str r3, [r0]
+    str r4, [r0, #4]
+    strb r5, [r0, #0xf]
+    strb r6, [r0, #0x10]
+    str r7, [r0, #8]
+    strb r8, [r0, #0x11]
+    strb r11, [r0, #0x12]
+    mov r0, r4
+    ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11}
+    bx lr
+}
