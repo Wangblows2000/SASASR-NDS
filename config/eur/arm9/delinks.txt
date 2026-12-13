@@ -27301,3 +27301,88 @@ src/w71/func_020d084c.c:
 src/w72/func_020d60c4.c:
     complete
     .text       start:0x020d60c4 end:0x020d61b4
+
+src/w70/func_020c8150.c:
+    complete
+    .text       start:0x020c8150 end:0x020c8254
+
+src/w70/func_020c83f0.c:
+    complete
+    .text       start:0x020c83f0 end:0x020c8530
+
+src/w70/func_020c8a84.c:
+    complete
+    .text       start:0x020c8a84 end:0x020c8b5c
+
+src/w70/func_020c8b5c.c:
+    complete
+    .text       start:0x020c8b5c end:0x020c8c50
+
+src/w71/func_020d0a20.c:
+    complete
+    .text       start:0x020d0a20 end:0x020d0b08
+
+src/w71/func_020d1adc.c:
+    complete
+    .text       start:0x020d1adc end:0x020d1bf0
+
+src/w71/func_020d1e10.c:
+    complete
+    .text       start:0x020d1e10 end:0x020d1f10
+
+src/w71/func_020d404c.c:
+    complete
+    .text       start:0x020d404c end:0x020d4190
+
+src/w71/func_020d45d0.c:
+    complete
+    .text       start:0x020d45d0 end:0x020d4698
+
+src/w71/func_020d4724.c:
+    complete
+    .text       start:0x020d4724 end:0x020d4810
+
+src/w72/func_020d6b04.c:
+    complete
+    .text       start:0x020d6b04 end:0x020d6bcc
+
+src/w72/func_020d7ef8.c:
+    complete
+    .text       start:0x020d7ef8 end:0x020d7fc0
+
+src/w72/func_020d82ac.c:
+    complete
+    .text       start:0x020d82ac end:0x020d838c
+
+src/w72/func_020d94a4.c:
+    complete
+    .text       start:0x020d94a4 end:0x020d95ac
+
+src/w72/func_020d99f0.c:
+    complete
+    .text       start:0x020d99f0 end:0x020d9ae4
+
+src/w72/func_020da90c.c:
+    complete
+    .text       start:0x020da90c end:0x020daa50
+
+src/w72/func_020dc1c8.c:
+    complete
+    .text       start:0x020dc1c8 end:0x020dc30c
+
+src/w73/func_020c0e54.c:
+    complete
+    .text       start:0x020c0e54 end:0x020c0f9c
+    .bss        start:0x02124148 end:0x0212414c
+
+src/w73/func_020c1b58.c:
+    complete
+    .text       start:0x020c1b58 end:0x020c1c88
+
+src/w73/func_020c1c88.c:
+    complete
+    .text       start:0x020c1c88 end:0x020c1db8
+
+src/w73/func_020c1fa8.c:
+    complete
+    .text       start:0x020c1fa8 end:0x020c2074
