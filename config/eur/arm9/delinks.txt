@@ -27482,3 +27482,23 @@ src/w76/func_02016e30.c:
 src/w77/func_0201cf58.c:
     complete
     .text       start:0x0201cf58 end:0x0201d110
+
+src/w75/func_0201218c.c:
+    complete
+    .text       start:0x0201218c end:0x02012364
+
+src/w77/func_0201e234.c:
+    complete
+    .text       start:0x0201e234 end:0x0201e53c
+
+src/w77/func_0201ed20.c:
+    complete
+    .text       start:0x0201ed20 end:0x0201eed4
+
+src/w77/func_0201eed4.c:
+    complete
+    .text       start:0x0201eed4 end:0x0201f06c
+
+src/w77/func_0201f070.c:
+    complete
+    .text       start:0x0201f070 end:0x0201f274
