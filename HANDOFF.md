@@ -6,8 +6,8 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 6,310 functions / 34.13 % (STATUS.md). Sources: generated tiers
-  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w53`, `src/d1`,
+- Matched: 6,703 functions / 44.87 % (STATUS.md). Sources: generated tiers
+  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w79`, `src/d1`,
   `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
 - Session ended on a usage limit with workers w51–w53 stopped mid-list. Their
   matched files are integrated; unfinished drafts are in
@@ -29,6 +29,8 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 0. Agent loop (what produced most progress): make a worklist with
    `python3 tools/analysis/worklist.py --workers wN --min 0xc0 --max 0x180 --per 30`
+   The 0xc0–0x180 band is exhausted; use --min 0x180 --max 0x400 --per 10.
+   Leftover unattempted functions are listed in each build/agents/wN.txt.
    (w51–w53 lists cover func_0200a1d0..func_02036e98 and were only partly done;
    rerun worklist.py, it skips matched functions), give each worker
    docs/agents/AGENT_BRIEF.md, and integrate with step 1. Integrating means the
