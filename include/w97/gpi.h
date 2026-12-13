@@ -39,7 +39,8 @@ void func_020e12ac(void *dst, const void *src, u32 n);
 void func_020abe6c(W97Conn **c, s32 code, const char *msg);
 void func_020abe88(W97Conn **c, const char *msg);
 void func_020a5dac(W97Conn **c, s32 err, s32 fatal);
-s32 func_020a57e0(W97Conn **c, W97Buf *b, const char *s);
+s32 func_020a57e0(void *c, W97Buf *b, const char *s);
+s32 func_020a57fc(void *c, W97Buf *b, u32 v);
 
 #ifdef __cplusplus
 }
