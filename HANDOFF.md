@@ -6,8 +6,8 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 6,828 functions / 51.61 % (STATUS.md). Sources: generated tiers
-  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w103`, `src/d1`,
+- Matched: 6,937 functions / 55.41 % (STATUS.md). Sources: generated tiers
+  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w124`, `src/d1`,
   `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
 - Session ended on a usage limit with workers w51–w53 stopped mid-list. Their
   matched files are integrated; unfinished drafts are in
@@ -29,17 +29,32 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 0. Agent loop (what produced most progress): make a worklist with
    `python3 tools/analysis/worklist.py --workers wN --min 0xc0 --max 0x180 --per 30`
-   The 0xc0–0x180 band is exhausted; use --min 0x180 --max 0x400 --per 10.
-   Leftover unattempted functions are listed in each build/agents/wN.txt.
-   (w51–w53 lists cover func_0200a1d0..func_02036e98 and were only partly done;
-   rerun worklist.py, it skips matched functions), give each worker
-   docs/agents/AGENT_BRIEF.md, and integrate with step 1. Integrating means the
-   ROM SHA-1 and the relink must both be rebuilt this run; never trust a stale
-   `sha1.ok`.
-   Open items: `main` (CW emits undefined `__main`/`_main`), the sizes of the
-   ARM memcpy/memmove symbols func_020d5368/func_020d5658, a symbol for
-   func_020cb724's link-time-constant pool word at 0x020cb76c, and names for
-   helpers 0x020e8c7c (`_fdiv`?), 0x020e8380 (`_ffixu`?), 0x020e7668.
+   The 0xc0–0x180 and thumb 0x180–0x400 bands are exhausted. Remaining sources:
+   (a) near-miss polish: `python3 tools/matching/nearmiss.py list` (sorted by diff);
+       ~150 unmatched entries remain; the first ~180 smallest-diff entries were
+       already given one polish pass (w109–w127). Best yield came from signature
+       fixes (hidden extra args, narrow u16/u8 params, wrong constants).
+   (b) larger thumb functions: `--min 0x400 --max 0x800 --per 8 --mode thumb`
+       (~50 % yield, slow).
+   (c) ARM `--mode arm`: mostly hand-written asm; convert with an `asm` function
+       (CW syntax: condition before `s`, `streqh`, `ldmia`); a converter that
+       emits matching CW asm from fdis output is worth adding to tools/.
+   Leftover unattempted functions are listed in each build/agents/wN.txt. Give
+   each worker docs/agents/AGENT_BRIEF.md, and integrate with step 1. Integrating
+   means the ROM SHA-1 and the relink must both be rebuilt this run; never trust
+   a stale `sha1.ok`, and never pipe the build through `tail` before deciding to
+   commit (that once hid a link failure; fixed in f1d9989).
+   A source file must never define a global at file scope unless a `// bss:` or
+   `// data:` header in its first 3 lines covers it (link collides otherwise).
+   Open items: `main` (CW emits undefined `__main`/`_main`); the sizes of the
+   ARM memcpy/memmove symbols func_020d5368/func_020d5658; helper 0x020e8c7c
+   (`_fdiv`?) and 0x020e7668 (int->double, `_dflt`?) unnamed; `_dadd`/`_dsub`
+   branch into each other plus 24 unnamed bytes at 0x020e6e34; func_020e7d34
+   and `_u32_div_f` match as asm but contain inner entry points (`_ll_sdiv`,
+   `.L_020e8170`) other code calls, so they stay delinked; func_020d0f70 (SHA-1)
+   asm reads its K constants pc-relative from unnamed bytes 0x020d0f60..6f;
+   three matching `__sinit_*` files (src/w105, src/w106) are in `.init` and
+   match.py cannot promote them until a C++ static-initialiser TU path exists.
 
 1. After any new generated/agent output, integrate:
    ```sh
