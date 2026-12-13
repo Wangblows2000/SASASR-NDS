@@ -29165,3 +29165,31 @@ src/w164/func_020723d4.c:
 src/w161/func_020472b8.c:
     complete
     .text       start:0x020472b8 end:0x02047694
+
+src/w162/func_02005138.c:
+    complete
+    .text       start:0x02005138 end:0x020051b0
+
+src/w162/func_020185b4.c:
+    complete
+    .text       start:0x020185b4 end:0x02018604
+
+src/w164/func_02055a48.c:
+    complete
+    .text       start:0x02055a48 end:0x02055aa8
+
+src/w164/func_0206b2f8.c:
+    complete
+    .text       start:0x0206b2f8 end:0x0206b3bc
+
+src/w164/func_020c5278.c:
+    complete
+    .text       start:0x020c5278 end:0x020c5490
+
+src/w166/func_02009b30.c:
+    complete
+    .text       start:0x02009b30 end:0x02009bb0
+
+src/w166/func_02009c1c.c:
+    complete
+    .text       start:0x02009c1c end:0x02009c78
