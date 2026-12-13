@@ -11,7 +11,6 @@ typedef struct UnkMd5_020d026c {
 extern const u32 data_02113b48[64];
 extern const u32 data_02113a88[48];
 
-#define ROTL_020d026c(v, s) (((v) << (s)) | ((v) >> (32 - (s))))
 static inline u32 ROTL_V(u32 v, int s) { return (v << s) | (v >> (32 - s)); }
 
 static inline u32 F_020d026c(u32 x, u32 y, u32 z) { return (x & y) | (~x & z); }

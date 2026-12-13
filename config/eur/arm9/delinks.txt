@@ -28232,3 +28232,23 @@ src/w103/func_020d9fac.c:
 src/w103/func_020da6fc.c:
     complete
     .text       start:0x020da6fc end:0x020da90c
+
+src/w103/func_020dc4f4.c:
+    complete
+    .text       start:0x020dc4f4 end:0x020dc7c0
+
+src/w104/func_020dd104.c:
+    complete
+    .text       start:0x020dd104 end:0x020dd420
+
+src/w104/func_020dd7e0.c:
+    complete
+    .text       start:0x020dd7e0 end:0x020dda00
+
+src/w105/func_020e4450.c:
+    complete
+    .text       start:0x020e4450 end:0x020e4670
+
+src/w105/func_020e4748.c:
+    complete
+    .text       start:0x020e4748 end:0x020e49ac
