@@ -28252,3 +28252,31 @@ src/w105/func_020e4450.c:
 src/w105/func_020e4748.c:
     complete
     .text       start:0x020e4748 end:0x020e49ac
+
+src/asm/func_020d5a54.c:
+    complete
+    .text       start:0x020d5a54 end:0x020d5b78
+
+src/w104/func_020de2c4.c:
+    complete
+    .text       start:0x020de2c4 end:0x020de564
+
+src/w104/func_020df3dc.c:
+    complete
+    .text       start:0x020df3dc end:0x020df5c0
+
+src/w104/func_020df5f4.c:
+    complete
+    .text       start:0x020df5f4 end:0x020df838
+
+src/w105/func_020e4ca4.c:
+    complete
+    .text       start:0x020e4ca4 end:0x020e4edc
+
+src/w109/func_02027294.c:
+    complete
+    .text       start:0x02027294 end:0x02027394
+
+src/w109/func_020ae9d8.c:
+    complete
+    .text       start:0x020ae9d8 end:0x020aea58
