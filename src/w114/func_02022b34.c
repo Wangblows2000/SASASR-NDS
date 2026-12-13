@@ -8,11 +8,11 @@ typedef struct UnkClass_02022b34 {
     u32 f10;
     VCls38 *f14[1];
 } UnkClass_02022b34;
-u32 data_02114ce4;
-UnkHash data_02114ce8;
-char data_021046f8[];
-void *data_027e0060;
-u8 *data_027e0064;
+extern u32 data_02114ce4;
+extern UnkHash data_02114ce8;
+extern char data_021046f8[];
+extern void *data_027e0060;
+extern u8 *data_027e0064;
 u32 func_0203b000(UnkHash *, const char *);
 u8 *func_0200f718(void *, u32);
 void func_02022d3c(void *, s32);

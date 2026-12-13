@@ -1,0 +1,150 @@
+// flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
+#include <nitro/types.h>
+
+struct Sub_0201399c {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5();
+    virtual void Refresh();
+};
+
+struct G_0201399c {
+    u8 pad0[8];
+    Sub_0201399c *f8;
+    u8 padc[0xb08 - 0xc];
+    s32 fb08;
+    u8 padb0c[0x1410 - 0xb0c];
+    u8 f1410;
+};
+
+struct Save_0201399c {
+    u8 f0[6];
+    u8 ranks[0x37];
+    u8 bits[7];
+};
+
+extern "C" {
+extern G_0201399c *data_027e0064;
+extern u8 data_0211498c[];
+void func_02014e64(Save_0201399c *o);
+void func_0201399c(Save_0201399c *o, s32 idx, u32 val);
+}
+
+static inline void Dirty_0201399c(void)
+{
+    if (!data_027e0064->f1410) {
+        data_027e0064->f8->Refresh();
+    }
+}
+
+static inline BOOL IsSet_0201399c(Save_0201399c *o, s32 i)
+{
+    if (i < 50) {
+        if ((u8)((o->bits[(u32)i >> 3] >> (i & 7)) & 1)) {
+            return TRUE;
+        } else {
+            return FALSE;
+        }
+    }
+    return FALSE;
+}
+
+static inline s32 Count_0201399c(Save_0201399c *o)
+{
+    s32 n = 0;
+    s32 i;
+    for (i = 0; i < 50; i++) {
+        if (IsSet_0201399c(o, i)) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static inline s32 CountB_0201399c(Save_0201399c *o)
+{
+    s32 i;
+    s32 n = 0;
+    for (i = 0; i < 50; i++) {
+        if (IsSet_0201399c(o, i)) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static inline void Check3_0201399c(Save_0201399c *o)
+{
+    if (CountB_0201399c(o) == 49 && data_027e0064->fb08 != 0x10 && !(u8)((o->bits[5] >> 7) & 1)) {
+        data_0211498c[5] |= 1;
+        o->bits[5] |= 0x80;
+        Dirty_0201399c();
+        func_02014e64(o);
+    }
+}
+
+static inline void Check2_0201399c(Save_0201399c *o)
+{
+    if (CountB_0201399c(o) == 49 && data_027e0064->fb08 != 0x10 && !(u8)((o->bits[5] >> 7) & 1)) {
+        data_0211498c[5] |= 1;
+        o->bits[5] |= 0x80;
+        Dirty_0201399c();
+        Check3_0201399c(o);
+    }
+}
+
+static inline void Check1_0201399c(Save_0201399c *o)
+{
+    if (Count_0201399c(o) == 49 && data_027e0064->fb08 != 0x10 && !(u8)((o->bits[5] >> 7) & 1)) {
+        data_0211498c[5] |= 1;
+        o->bits[5] |= 0x80;
+        Dirty_0201399c();
+        Check2_0201399c(o);
+    }
+}
+
+static inline u32 Get_0201399c(Save_0201399c *o, s32 i)
+{
+    if (i < 6) {
+        return (u8)((o->f0[i] & 0xfc) >> 3);
+    }
+    return 0;
+}
+
+#pragma thumb on
+
+void func_0201399c(Save_0201399c *o, s32 idx, u32 val)
+{
+    u8 n;
+    u32 i;
+    u8 old;
+
+    if (idx >= 6 || val >= (u8)((o->f0[idx] & 0xfc) >> 3)) {
+        return;
+    }
+    old = o->f0[idx];
+    o->f0[idx] = (u8)((val << 3) | (old & ~0xfc));
+    if (old != *(volatile u8 *)&o->f0[idx]) {
+        Dirty_0201399c();
+    }
+    if (idx == 0 && val == 0 && data_027e0064->fb08 != 0x10 && !(u8)((o->bits[0] >> 6) & 1)) {
+        data_0211498c[0] |= 2;
+        o->bits[0] |= 0x40;
+        Dirty_0201399c();
+        Check1_0201399c(o);
+    }
+    n = 0;
+    for (i = 0; i < 6; i++) {
+        if ((u8)((o->f0[i] & 0xfc) >> 3) != 0) {
+            break;
+        }
+        n++;
+    }
+    if (n == 6 && data_027e0064->fb08 != 0x10 && !(u8)(o->bits[1] & 1)) {
+        data_0211498c[1] |= 0x80;
+        o->bits[1] |= 1;
+        Dirty_0201399c();
+        Check1_0201399c(o);
+    }
+}
+
+#pragma thumb reset
