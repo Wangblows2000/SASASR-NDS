@@ -27663,3 +27663,35 @@ src/w84/func_0204a880.c:
 src/w84/func_0204afd8.c:
     complete
     .text       start:0x0204afd8 end:0x0204b1a8
+
+src/w84/func_0204bbf8.c:
+    complete
+    .text       start:0x0204bbf8 end:0x0204bde8
+
+src/w84/func_0204bde8.c:
+    complete
+    .text       start:0x0204bde8 end:0x0204bfd8
+
+src/w84/func_0204bfd8.c:
+    complete
+    .text       start:0x0204bfd8 end:0x0204c1c8
+
+src/w84/func_0204c1c8.c:
+    complete
+    .text       start:0x0204c1c8 end:0x0204c3b8
+
+src/w84/func_0204c3b8.c:
+    complete
+    .text       start:0x0204c3b8 end:0x0204c5cc
+
+src/w84/func_0204cdc0.c:
+    complete
+    .text       start:0x0204cdc0 end:0x0204cf88
+
+src/w85/func_0204df6c.c:
+    complete
+    .text       start:0x0204df6c end:0x0204e1a4
+
+src/w86/func_02057414.c:
+    complete
+    .text       start:0x02057414 end:0x020575d8
