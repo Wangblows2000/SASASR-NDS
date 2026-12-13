@@ -68,6 +68,7 @@ void func_02060ae8(u32, u32);
 void func_0203cb18(void *);
 void func_0203830c(void);
 void func_02038c74(void *);
+extern void *data_027e0098;
 
 void func_0203c948(void *arg, u8 mode) {
     Hash_0203c948 h;
@@ -134,7 +135,7 @@ void func_0203c948(void *arg, u8 mode) {
     func_0203c2bc(data_021151c4, 0x7fff, 0x1f);
     data_02114f5d = 0;
     func_0203830c();
-    func_02038c74(*(void **)0x027e0098);
+    func_02038c74(data_027e0098);
 }
 }
 
