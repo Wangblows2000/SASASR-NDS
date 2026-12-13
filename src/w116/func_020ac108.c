@@ -20,8 +20,8 @@ void *func_020ac108(W36VarMgr *m, const char *name, void *val) {
     if (v->type == 1) {
         double *cur = func_020ac228(v);
         s32 n = ++v->f8;
-        double sum = _dadd(*(const double *)val, _dmul(func_020e7668(n), *cur));
-        return func_020ac1e0(v, func_020ac1a8(_ddiv(sum, func_020e7668(n))));
+        double sum = _dadd(*(const double *)val, _dmul(_dflt(n), *cur));
+        return func_020ac1e0(v, func_020ac1a8(_ddiv(sum, _dflt(n))));
     }
     return func_020ac228(v);
 }

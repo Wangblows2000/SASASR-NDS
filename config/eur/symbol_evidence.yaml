@@ -25,3 +25,6 @@ _dneq: {confidence: likely, evidence: "ARM soft-float double compare at 0x020e79
 _ull_mod: {confidence: likely, evidence: "second entry of _ll_udiv at 0x020e7f00: identical prologue but sets r4=1 and returns the remainder (CW runtime shared udiv/umod body); called by u64 printf formatter func_020e18b0"}
 _ll_sdiv: {confidence: confirmed, evidence: "compiler-generated s64/s64 divide from byte-matched func_020cd6d4 resolves to 0x020e7d44 (second entry of the shared div/mod body at 0x020e7d34; sign = xor of operand signs)"}
 _fdiv: {confidence: confirmed, evidence: "compiler-generated float division from byte-matched func_02055600 (C `/` on float) resolves to 0x020e8c7c in the ROM"}
+_dflt: {confidence: likely, evidence: "0x020e7668 byte-matched as MSL int->double (sign strip, clz normalise, exponent 0x41e); byte-matched func_020ac108 uses it to convert an int count before _dmul/_ddiv"}
+_dfltu: {confidence: likely, evidence: "0x020e76a8 byte-matched as the unsigned twin of _dflt (same normalisation, no sign handling)"}
+_f2d: {confidence: likely, evidence: "0x020e7c20 byte-matched as float->double (rebias +0x380, clz denormal path, inf/NaN path); byte-matched func_0206a738 passes its result to a printf-style call"}

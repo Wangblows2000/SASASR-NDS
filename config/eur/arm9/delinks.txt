@@ -28961,3 +28961,39 @@ src/w143/func_020b4764.c:
 src/w144/func_02027394.c:
     complete
     .text       start:0x02027394 end:0x02027664
+
+src/asm/_dflt.c:
+    complete
+    .text       start:0x020e7668 end:0x020e76a8
+
+src/asm/_dfltu.c:
+    complete
+    .text       start:0x020e76a8 end:0x020e76e4
+
+src/asm/_f2d.c:
+    complete
+    .text       start:0x020e7c20 end:0x020e7ca4
+
+src/asm/_fdiv.c:
+    complete
+    .text       start:0x020e8c7c end:0x020e9034
+
+src/asm/func_020d5368.c:
+    complete
+    .text       start:0x020d5368 end:0x020d5658
+
+src/asm/func_020d5658.c:
+    complete
+    .text       start:0x020d5658 end:0x020d596c
+
+src/w144/func_02007f98.c:
+    complete
+    .text       start:0x02007f98 end:0x02008274
+
+src/w144/func_02008334.c:
+    complete
+    .text       start:0x02008334 end:0x02008648
+
+src/w146/func_02066408.c:
+    complete
+    .text       start:0x02066408 end:0x02066554

@@ -4,10 +4,10 @@
 #pragma thumb on
 
 extern u8 data_02113e00[];
-s32 func_020e7c20();
+s32 _f2d();
 
 void func_020e0724(void) {
-    func_020e7c20(*(u32 *)data_02113e00);
+    _f2d(*(u32 *)data_02113e00);
 }
 
 #pragma thumb reset

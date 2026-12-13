@@ -36,7 +36,7 @@ double *func_020ac1a8(double v);
 void *func_020ac0b8(W36VarMgr *m, const char *name, const void *val);
 
 /* unnamed double soft-float helpers (draft with native double in scratch) */
-double func_020e7668(s32 a); /* _dflt */
+double _dflt(s32 a); /* _dflt */
 
 #ifdef __cplusplus
 }

@@ -17,7 +17,7 @@ struct UnkHandler_0206a738 {
 extern "C" UnkHandler_0206a738 *func_02069ba4(u32 type);
 extern "C" void func_0206ca10(UnkStr_0206a738 *out, const char *s);
 extern "C" s32 func_020d680c(char *buf, const char *fmt, ...);
-extern "C" double func_020e7c20(u32 f);
+extern "C" double _f2d(u32 f);
 extern char data_0210bf0c[];
 extern char data_0210bf04[];
 extern char data_0210bf08[];
@@ -28,7 +28,7 @@ extern "C" void func_0206a738(UnkStr_0206a738 *out, UnkVal_0206a738 *v) {
     switch (v->type) {
     case 1: {
         char buf[0x40];
-        func_020d680c(buf, data_0210bf0c, func_020e7c20(v->v));
+        func_020d680c(buf, data_0210bf0c, _f2d(v->v));
         func_0206ca10(out, buf);
         return;
     }
