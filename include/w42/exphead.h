@@ -33,7 +33,7 @@ typedef struct {
     } attr;
 } W42ExpHead;
 
-void *func_020c0490(W42ExpHead *e, W42MemBlk *blk, void *addr, s32 dir);
+void *func_020c0490(W42ExpHead *e, W42MemBlk *blk, void *addr, u32 size, s32 dir);
 
 #ifdef __cplusplus
 }

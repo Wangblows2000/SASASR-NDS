@@ -29,7 +29,7 @@ void *func_020c060c(W42ExpHead *e, u32 size, s32 align) {
         }
     }
     if (found != NULL)
-        return ((void *(*)(W42ExpHead *, W42MemBlk *, void *, u32, s32))func_020c0490)(e, found, bestAddr, size, 1);
+        return func_020c0490(e, found, bestAddr, size, 1);
     return NULL;
 }
 #pragma thumb reset

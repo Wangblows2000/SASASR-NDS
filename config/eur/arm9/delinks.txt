@@ -28901,3 +28901,27 @@ src/w139/func_020aea58.c:
 src/w140/func_02016044.c:
     complete
     .text       start:0x02016044 end:0x02016180
+
+src/w139/func_02015f1c.c:
+    complete
+    .text       start:0x02015f1c end:0x02016044
+
+src/w139/func_02053538.c:
+    complete
+    .text       start:0x02053538 end:0x020535ec
+
+src/w139/func_0205372c.c:
+    complete
+    .text       start:0x0205372c end:0x020537ec
+
+src/w141/func_02033e9c.c:
+    complete
+    .text       start:0x02033e9c end:0x020341f8
+
+src/w142/func_0202912c.c:
+    complete
+    .text       start:0x0202912c end:0x02029364
+
+src/w143/func_020bcc2c.c:
+    complete
+    .text       start:0x020bcc2c end:0x020bcf6c
