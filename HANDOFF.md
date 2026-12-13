@@ -6,8 +6,8 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 6,937 functions / 55.41 % (STATUS.md). Sources: generated tiers
-  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w124`, `src/d1`,
+- Matched: 7,030 functions / 57.71 % (STATUS.md). Sources: generated tiers
+  (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w154`, `src/d1`,
   `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
 - Session ended on a usage limit with workers w51–w53 stopped mid-list. Their
   matched files are integrated; unfinished drafts are in
@@ -78,3 +78,9 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
   Only the ROM SHA-1 catches it (example: `data_0211395c` vs `data_0211395d`).
 - `__sinit_*` functions are in `.init`. `match.py --promote` refuses them; they
   need C++ static-initialiser TUs.
+- Byte-exact but blocked: func_02089994 needs one TU with func_02089a94/func_02089abc (shared
+  defined global data_02120374); func_020159d0 is a C++ ctor that matches only under its mangled
+  name; func_0201ac04 and func_020c2e50 match bytes but not literal-pool order. Drafts are kept
+  out of src.
+- Near-miss queue: rebuild from `python3 tools/matching/nearmiss.py list` (closest first),
+  excluding functions registered in delinks.txt.

@@ -94,3 +94,5 @@ match.py masks relocated words, so two different globals in the literal pool
 can come out swapped and still print OK; only the ROM SHA-1 catches it
 (func_02040eb4, w55). The pool follows the order of first use in the source:
 reorder statements or declarations until the pool matches the target.
+
+- `__clear(ptr, size)` is a CodeWarrior intrinsic: it emits the inline zero-fill (`movs r0,#0; adds r1-r3,r0; stmia rX!,{r0-r3}`, or paired `str` for 8-byte locals) straight into the destination with no stack temporary. `T z={0}; g=z;`, `memset` and C++ `T()` do not.

@@ -7,12 +7,12 @@ Source: `ninja` (SHA-1 gate), `ninja verify`, `ninja report`, `python3 tools/pro
 | ROM SHA-1 rebuild | identical (`8e89863a…`) |
 | GNU-ld relink | all sections match |
 | Functions (dsd) | 8,493 (main 8,466, ITCM 27) |
-| Code bytes | 983,952 |
-| Functions matched (objdiff 100 %, registered TU) | 6,937 |
-| Code bytes matched | 545,234 (55.41 %; C 536,690, asm 8,252, asm_fallback 292) |
+| Code bytes | 985,142 |
+| Functions matched (objdiff 100 %, registered TU) | 7,030 |
+| Code bytes matched | 568,520 (57.71 %; C 558,180, asm 10,048, asm_fallback 292) |
 | Functions in C but unmatched | 0 tracked (near-misses: build/eur/reports/templates_nearmiss.jsonl) |
 | Functions still original bytes (asm gaps) | 1,665 |
-| Named functions | 28 (incl. 6 CW runtime helpers, confirmed by name_intrinsics.py) |
+| Named functions | 50 (29 with evidence entries in symbol_evidence.yaml) |
 | Data recovered | none yet (all .rodata/.data/.bss in gap objects) |
 | Overlays | none in this ROM |
 | Compiler | dsi/1.1 default (verified); 2.0/sp2p3 for library clusters via `// cc:` (research 0003) |
@@ -20,3 +20,6 @@ Source: `ninja` (SHA-1 gate), `ninja verify`, `ninja report`, `python3 tools/pro
 Matches come from generated tiers (`src/auto`, `src/clones`) and agent workers (`src/w*`) (generated tier,
 `src/auto/`). Six `__sinit_*` lifts were rejected: they live in `.init` and
 need C++ static-initialiser TUs (build/agents/rejected/).
+
+Undercount: objdiff scores some ROM-verified functions below 100 % (e.g. Thumb `bl` to ARM
+routines that the linker turns into `blx`, and `_fdiv` with its in-code table), so they are not counted.
