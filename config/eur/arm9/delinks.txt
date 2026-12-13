@@ -28160,3 +28160,31 @@ src/w99/func_020b6488.c:
 src/w99/func_020b6a0c.c:
     complete
     .text       start:0x020b6a0c end:0x020b6bfc
+
+src/w100/func_020ba9cc.c:
+    complete
+    .text       start:0x020ba9cc end:0x020bad58
+
+src/w100/func_020bb010.c:
+    complete
+    .text       start:0x020bb010 end:0x020bb1e4
+
+src/w100/func_020bc184.c:
+    complete
+    .text       start:0x020bc184 end:0x020bc3b8
+
+src/w101/func_020bfbf0.c:
+    complete
+    .text       start:0x020bfbf0 end:0x020bfda0
+
+src/w101/func_020c2338.c:
+    complete
+    .text       start:0x020c2338 end:0x020c260c
+
+src/w102/func_020c85cc.c:
+    complete
+    .text       start:0x020c85cc end:0x020c87cc
+
+src/w99/func_020b1890.c:
+    complete
+    .text       start:0x020b1890 end:0x020b1c1c
