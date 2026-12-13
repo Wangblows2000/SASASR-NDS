@@ -24,3 +24,4 @@ _deq: {confidence: likely, evidence: "ARM soft-float double compare at 0x020e78b
 _dneq: {confidence: likely, evidence: "ARM soft-float double compare at 0x020e7948: mirror of _deq, returns 1 iff not equal (NaN -> 1); called by double->hex formatter func_020e1abc"}
 _ull_mod: {confidence: likely, evidence: "second entry of _ll_udiv at 0x020e7f00: identical prologue but sets r4=1 and returns the remainder (CW runtime shared udiv/umod body); called by u64 printf formatter func_020e18b0"}
 _ll_sdiv: {confidence: confirmed, evidence: "compiler-generated s64/s64 divide from byte-matched func_020cd6d4 resolves to 0x020e7d44 (second entry of the shared div/mod body at 0x020e7d34; sign = xor of operand signs)"}
+_fdiv: {confidence: confirmed, evidence: "compiler-generated float division from byte-matched func_02055600 (C `/` on float) resolves to 0x020e8c7c in the ROM"}
