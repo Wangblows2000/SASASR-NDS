@@ -28689,3 +28689,27 @@ src/w127/func_02055860.c:
 src/w127/func_020dde40.c:
     complete
     .text       start:0x020dde40 end:0x020ddf50
+
+src/w126/func_02063a88.c:
+    complete
+    .text       start:0x02063a88 end:0x02063ad0
+
+src/w128/func_02033264.c:
+    complete
+    .text       start:0x02033264 end:0x02033668
+
+src/w129/func_020e1038.c:
+    complete
+    .text       start:0x020e1038 end:0x020e10fc
+
+src/w130/func_02040e18.c:
+    complete
+    .text       start:0x02040e18 end:0x02040eb4
+
+src/w130/func_0208ce9c.c:
+    complete
+    .text       start:0x0208ce9c end:0x0208cf2c
+
+src/w130/func_020e97bc.c:
+    complete
+    .text       start:0x020e97bc end:0x020e9980
