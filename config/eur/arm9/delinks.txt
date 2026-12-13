@@ -28116,3 +28116,47 @@ src/w99/func_020b3cac.c:
 src/w99/func_020b40f8.c:
     complete
     .text       start:0x020b40f8 end:0x020b4300
+
+src/w101/func_020be5c4.c:
+    complete
+    .text       start:0x020be5c4 end:0x020be794
+
+src/w101/func_020bece4.c:
+    complete
+    .text       start:0x020bece4 end:0x020bf01c
+
+src/w96/func_020a368c.c:
+    complete
+    .text       start:0x020a368c end:0x020a384c
+
+src/w98/func_020b013c.c:
+    complete
+    .text       start:0x020b013c end:0x020b0348
+
+src/w98/func_020b0784.c:
+    complete
+    .text       start:0x020b0784 end:0x020b0950
+
+src/w98/func_020b1064.c:
+    complete
+    .text       start:0x020b1064 end:0x020b1204
+
+src/w98/func_020b123c.c:
+    complete
+    .text       start:0x020b123c end:0x020b1444
+
+src/w99/func_020b1c98.c:
+    complete
+    .text       start:0x020b1c98 end:0x020b1eb8
+
+src/w99/func_020b62a8.c:
+    complete
+    .text       start:0x020b62a8 end:0x020b6488
+
+src/w99/func_020b6488.c:
+    complete
+    .text       start:0x020b6488 end:0x020b6638
+
+src/w99/func_020b6a0c.c:
+    complete
+    .text       start:0x020b6a0c end:0x020b6bfc
