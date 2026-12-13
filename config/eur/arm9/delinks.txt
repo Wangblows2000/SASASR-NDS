@@ -29161,3 +29161,7 @@ src/w164/func_02050818.c:
 src/w164/func_020723d4.c:
     complete
     .text       start:0x020723d4 end:0x02072610
+
+src/w161/func_020472b8.c:
+    complete
+    .text       start:0x020472b8 end:0x02047694
