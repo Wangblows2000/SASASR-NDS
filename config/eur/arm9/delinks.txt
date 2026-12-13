@@ -28713,3 +28713,27 @@ src/w130/func_0208ce9c.c:
 src/w130/func_020e97bc.c:
     complete
     .text       start:0x020e97bc end:0x020e9980
+
+src/w129/func_020c39ac.c:
+    complete
+    .text       start:0x020c39ac end:0x020c3a08
+
+src/w129/func_020d05cc.c:
+    complete
+    .text       start:0x020d05cc end:0x020d0660
+
+src/w130/func_020cf010.c:
+    complete
+    .text       start:0x020cf010 end:0x020cf04c
+
+src/w131/func_0204e510.c:
+    complete
+    .text       start:0x0204e510 end:0x0204e62c
+
+src/w131/func_02056768.c:
+    complete
+    .text       start:0x02056768 end:0x020567ac
+
+src/w131/func_02087184.c:
+    complete
+    .text       start:0x02087184 end:0x02087230
