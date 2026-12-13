@@ -27775,3 +27775,27 @@ src/w87/func_0205cd90.c:
 src/w87/func_0205d940.c:
     complete
     .text       start:0x0205d940 end:0x0205db00
+
+src/w87/func_0205df18.c:
+    complete
+    .text       start:0x0205df18 end:0x0205e0b4
+
+src/w88/func_02065868.c:
+    complete
+    .text       start:0x02065868 end:0x02065a40
+
+src/w89/func_02071c70.c:
+    complete
+    .text       start:0x02071c70 end:0x02071e30
+
+src/w89/func_02071e30.c:
+    complete
+    .text       start:0x02071e30 end:0x02072094
+
+src/w90/func_02078370.c:
+    complete
+    .text       start:0x02078370 end:0x02078628
+
+src/w90/func_020789cc.c:
+    complete
+    .text       start:0x020789cc end:0x02078cd8
