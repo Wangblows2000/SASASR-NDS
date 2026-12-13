@@ -28321,3 +28321,19 @@ src/w109/func_020c7cd0.c:
 src/w109/func_020e2a58.c:
     complete
     .text       start:0x020e2a58 end:0x020e2b34
+
+src/w108/func_02013504.c:
+    complete
+    .text       start:0x02013504 end:0x0201399c
+
+src/w109/func_020bd168.c:
+    complete
+    .text       start:0x020bd168 end:0x020bd1b0
+
+src/w110/func_020214dc.c:
+    complete
+    .text       start:0x020214dc end:0x02021518
+
+src/w110/func_0204b5c4.c:
+    complete
+    .text       start:0x0204b5c4 end:0x0204b6a0

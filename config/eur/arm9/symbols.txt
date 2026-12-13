@@ -6691,7 +6691,7 @@ func_020bcc2c kind:function(thumb,size=0x340) addr:0x020bcc2c
 func_020bcf6c kind:function(thumb,size=0x124) addr:0x020bcf6c
 func_020bd090 kind:function(thumb,size=0xc0) addr:0x020bd090
 func_020bd150 kind:function(thumb,size=0x16) addr:0x020bd150
-func_020bd168 kind:function(thumb,size=0x46) addr:0x020bd168
+func_020bd168 kind:function(thumb,size=0x48) addr:0x020bd168
 func_020bd1b0 kind:function(thumb,size=0x20c) addr:0x020bd1b0
 func_020bd3bc kind:function(thumb,size=0x94) addr:0x020bd3bc
 func_020bd450 kind:function(thumb,size=0x32) addr:0x020bd450
@@ -8377,8 +8377,8 @@ func_020e76a8 kind:function(arm,size=0x3c) addr:0x020e76a8
 func_020e76e4 kind:function(arm,size=0x98) addr:0x020e76e4
 func_020e777c kind:function(arm,size=0xa4) addr:0x020e777c
 func_020e7820 kind:function(arm,size=0x9c) addr:0x020e7820
-func_020e78bc kind:function(arm,size=0x8c) addr:0x020e78bc
-func_020e7948 kind:function(arm,size=0x8c) addr:0x020e7948
+_deq kind:function(arm,size=0x8c) addr:0x020e78bc
+_dneq kind:function(arm,size=0x8c) addr:0x020e7948
 _fgeq kind:function(arm,size=0x5c) addr:0x020e79d4
 _fgr kind:function(arm,size=0x5c) addr:0x020e7a30
 _fleq kind:function(arm,size=0x68) addr:0x020e7a8c
@@ -8391,7 +8391,7 @@ _ffltu kind:function(arm,size=0x48) addr:0x020e7cec
 func_020e7d34 kind:function(arm,size=0x1c0) addr:0x020e7d34
 .L_020e7d44 kind:label(arm) addr:0x020e7d44
 _ll_udiv kind:function(arm,size=0x48) addr:0x020e7ef4
-.L_020e7f00 kind:label(arm) addr:0x020e7f00
+_ull_mod kind:label(arm) addr:0x020e7f00
 _ull_mul kind:function(arm,size=0x20) addr:0x020e7f3c
 _s32_div_f kind:function(arm,size=0x20c) addr:0x020e7f5c
 _u32_div_f kind:function(arm,size=0x1e4) addr:0x020e8168

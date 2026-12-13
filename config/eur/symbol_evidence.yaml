@@ -20,3 +20,6 @@ _dsub: {confidence: confirmed, evidence: "compiler-generated double op from byte
 _dmul: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020ac004 resolves to 0x020e7200 in the ROM"}
 _ddiv: {confidence: confirmed, evidence: "compiler-generated double op from byte-matched func_020ac05c resolves to 0x020e904c in the ROM"}
 _d2f: {confidence: confirmed, evidence: "compiler-generated double->float conversion from byte-matched func_020b3420 resolves to 0x020e7564 in the ROM"}
+_deq: {confidence: likely, evidence: "ARM soft-float double compare at 0x020e78bc: NaN check via cmn 0x200000,hi<<1, returns 1 iff equal (+0/-0 equal); called by scalbn-like func_020e6920"}
+_dneq: {confidence: likely, evidence: "ARM soft-float double compare at 0x020e7948: mirror of _deq, returns 1 iff not equal (NaN -> 1); called by double->hex formatter func_020e1abc"}
+_ull_mod: {confidence: likely, evidence: "second entry of _ll_udiv at 0x020e7f00: identical prologue but sets r4=1 and returns the remainder (CW runtime shared udiv/umod body); called by u64 printf formatter func_020e18b0"}
