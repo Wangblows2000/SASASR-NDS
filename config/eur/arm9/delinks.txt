@@ -31731,3 +31731,39 @@ src/w200/func_020bd7e4.c:
 src/w201/func_020e6920.c:
     complete
     .text       start:0x020e6920 end:0x020e6aa8
+
+src/asm/_fadd.c:
+    complete
+    .text       start:0x020e87c8 end:0x020e89e4
+
+src/asm/_fsub.c:
+    complete
+    .text       start:0x020e89f8 end:0x020e8c70
+
+src/asm/func_020e844c.c:
+    complete
+    .text       start:0x020e844c end:0x020e85e8
+
+src/w197/func_02036788.c:
+    complete
+    .text       start:0x02036788 end:0x020368b8
+
+src/w198/func_02036e98.c:
+    complete
+    .text       start:0x02036e98 end:0x02036fdc
+
+src/w198/func_020e5b80.c:
+    complete
+    .text       start:0x020e5b80 end:0x020e5cc4
+
+src/w201/func_0202d830.c:
+    complete
+    .text       start:0x0202d830 end:0x0202d9c8
+
+src/w201/func_020d2e1c.c:
+    complete
+    .text       start:0x020d2e1c end:0x020d2fc4
+
+src/w204/func_020bbbcc.c:
+    complete
+    .text       start:0x020bbbcc end:0x020bbe74
