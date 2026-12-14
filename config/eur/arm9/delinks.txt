@@ -32055,3 +32055,23 @@ src/w231/func_020e4edc.c:
 src/w232/func_020e4f6c.c:
     complete
     .text       start:0x020e4f6c end:0x020e5000
+
+src/w232/func_02006b80.c:
+    complete
+    .text       start:0x02006b80 end:0x02006bb4
+
+src/w232/func_020118d0.c:
+    complete
+    .text       start:0x020118d0 end:0x02011a30
+
+src/w232/func_02023614.c:
+    complete
+    .text       start:0x02023614 end:0x020239a0
+
+src/w232/func_02043be4.c:
+    complete
+    .text       start:0x02043be4 end:0x02043fb8
+
+src/w233/func_02075c54.c:
+    complete
+    .text       start:0x02075c54 end:0x0207666c
