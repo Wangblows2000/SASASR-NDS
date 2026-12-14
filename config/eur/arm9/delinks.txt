@@ -31851,3 +31851,19 @@ src/w209/func_020a4abc.c:
 src/w209/func_020a7dc4.c:
     complete
     .text       start:0x020a7dc4 end:0x020a831c
+
+src/w210/func_020200d4.c:
+    complete
+    .text       start:0x020200d4 end:0x0202069c
+
+src/w212/func_0207b620.c:
+    complete
+    .text       start:0x0207b620 end:0x0207be68
+
+src/w212/func_0209b3c4.c:
+    complete
+    .text       start:0x0209b3c4 end:0x0209bc0c
+
+src/w213/func_02051b28.c:
+    complete
+    .text       start:0x02051b28 end:0x02052588
