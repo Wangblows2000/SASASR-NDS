@@ -31767,3 +31767,35 @@ src/w201/func_020d2e1c.c:
 src/w204/func_020bbbcc.c:
     complete
     .text       start:0x020bbbcc end:0x020bbe74
+
+src/asm/_dadd.c:
+    complete
+    .text       start:0x020e6b1c end:0x020e6e34
+
+src/asm/_dsub.c:
+    complete
+    .text       start:0x020e6e4c end:0x020e7200
+
+src/w202/func_0201cccc.c:
+    complete
+    .text       start:0x0201cccc end:0x0201cec4
+
+src/w204/func_02037b40.c:
+    complete
+    .text       start:0x02037b40 end:0x02037e04
+
+src/w204/func_020e2b68.c:
+    complete
+    .text       start:0x020e2b68 end:0x020e2e74
+
+src/w205/func_020dca88.c:
+    complete
+    .text       start:0x020dca88 end:0x020dcd94
+
+src/w206/func_0202ca2c.c:
+    complete
+    .text       start:0x0202ca2c end:0x0202cdd0
+
+src/w207/func_0204d38c.c:
+    complete
+    .text       start:0x0204d38c end:0x0204d79c
