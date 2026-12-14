@@ -6,7 +6,7 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 7,030 functions / 57.71 % (STATUS.md). Sources: generated tiers
+- Matched: 7,707 functions / 64.23 % (STATUS.md). Sources: generated tiers
   (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w154`, `src/d1`,
   `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
 - Session ended on a usage limit with workers w51–w53 stopped mid-list. Their
@@ -84,3 +84,13 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
   out of src.
 - Near-miss queue: rebuild from `python3 tools/matching/nearmiss.py list` (closest first),
   excluding functions registered in delinks.txt.
+
+## Known non-shiftable asm (fix before any shiftable build)
+- src/asm/_fadd.c, _fsub.c, _dadd.c, _dsub.c: each has one branch into the middle of
+  its partner routine, encoded as a raw `dcd` word because CW inline asm cannot name
+  another function's internal label. Bytes are exact (ROM SHA-1 + relink pass), but
+  the words are position-dependent. Fix: add label symbols at the branch targets or
+  emit the pair as one TU. Same blocker: _ll_sdiv (inside func_020e7d34) and _ll_udiv.
+- Exception-runtime helpers func_020ea43c/474/508/574 match only with
+  `-Cpp_exceptions on`; blocked on naming __end__catch (func_020ea288) /
+  __rethrow (func_020ea6dc) and on the extra .exceptix sections.

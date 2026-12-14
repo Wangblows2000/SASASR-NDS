@@ -116,3 +116,20 @@ reorder statements or declarations until the pool matches the target.
 - Reading the current thread via a static inline returning the pointer (`Thread()->cur`) gives an interleaved load order that the direct global access does not (w193).
 - A constant `0xffffffff` may be derived from a nearby constant; `v = (u32)-1;` in if/else gives a separate `movs #0; mvns` (w193).
 - A constant base built with movs/lsls + `adds #off` needs a pointer local for the base (w191).
+- In-source `#pragma opt_rotateloops off` under -O4,p gives top-tested loops (`b` to the test) while keeping other -O4 behaviour; `#pragma opt_common_subs off` changes constant/register reuse (w199).
+- `(s64)(n << 1) * f` gives a different smull operand order than `n * 2` (w199).
+- C++ non-POD temporaries (`T cp(0,0,0)`) stay in memory; group scalars in a small struct to control frame placement (w196).
+- A switch with sparse fall-to-default cases emits a jump table only when every case label (including empty ones) is written out (w197).
+- A loop-invariant pointer like `buf + 8` is hoisted into a register only when declared as a local in the inner block (w197).
+- `x <= 0 ? 0 : ...` and `x > 0 ? ... : 0` produce inverted branch layouts (w197).
+- A pad stack word (push {r3,...} + unused slot) can come from a local passed as `(u32*)&v` into a static inline (w198).
+- Soft-double libm functions match as plain C with decimal double literals; read high/low words via `*(1+(s32*)&x)` (w198).
+- `ldr rX,=0` between `subs` and `bmi` keeps flags: write `hi = n - 1;` before `lo = 0;` (w198).
+- `#pragma opt_propagation off` (2.0/sp2p3 -O2,p) keeps an always-zero variable in a register (w202).
+- `neg = cond ? TRUE : FALSE;` vs `neg = FALSE; if (cond) neg = TRUE;` give different branch shapes (w202).
+- A file defining a global should define only that one global (`// bss:` up to the next symbol); a multi-global range lets CW reorder the layout (w202).
+- A parameter register later reused for a local means the source assigned to the parameter itself (`arg = get(...)`) (w209).
+- In `((t1|t2)|t3)|t4` with call terms, CW calls t4, t3, t1, t2 (w209).
+- `x = 0; x += 4;` reproduces a constant derived from a zero register (w205).
+- Force a reload after a join with `w = *(T * volatile *)&g.field;` (w208).
+- A constant derived from an earlier one gets its own literal if the second test is a join point (`if (x == A && c) ... else if (x == B ...)`) (w208).
