@@ -31643,3 +31643,91 @@ src/w199/func_0208010c.c:
 src/w199/func_020cd588.c:
     complete
     .text       start:0x020cd588 end:0x020cd6d4
+
+src/w193/func_020e5184.c:
+    complete
+    .text       start:0x020e5184 end:0x020e5280
+
+src/w193/func_020e5280.c:
+    complete
+    .text       start:0x020e5280 end:0x020e52e4
+
+src/w193/func_020e56c0.c:
+    complete
+    .text       start:0x020e56c0 end:0x020e56dc
+
+src/w196/func_0202677c.c:
+    complete
+    .text       start:0x0202677c end:0x0202688c
+
+src/w196/func_02031398.c:
+    complete
+    .text       start:0x02031398 end:0x020314a8
+
+src/w196/func_02036000.c:
+    complete
+    .text       start:0x02036000 end:0x02036104
+
+src/w196/func_0205ec2c.c:
+    complete
+    .text       start:0x0205ec2c end:0x0205ed30
+
+src/w196/func_020ea0a8.c:
+    complete
+    .text       start:0x020ea0a8 end:0x020ea1b8
+
+src/w197/func_0202d678.c:
+    complete
+    .text       start:0x0202d678 end:0x0202d7a4
+
+src/w197/func_020dc0a0.c:
+    complete
+    .text       start:0x020dc0a0 end:0x020dc1c8
+
+src/w197/func_020ea31c.c:
+    complete
+    .text       start:0x020ea31c end:0x020ea43c
+
+src/w198/func_02090768.c:
+    complete
+    .text       start:0x02090768 end:0x020908a0
+
+src/w199/func_02040eb4.c:
+    complete
+    .text       start:0x02040eb4 end:0x02041008
+
+src/w199/func_020b9a94.c:
+    complete
+    .text       start:0x020b9a94 end:0x020b9bec
+
+src/w200/func_0202f0ac.c:
+    complete
+    .text       start:0x0202f0ac end:0x0202f218
+
+src/w200/func_0202f218.c:
+    complete
+    .text       start:0x0202f218 end:0x0202f380
+
+src/w200/func_02032088.c:
+    complete
+    .text       start:0x02032088 end:0x020321ec
+
+src/w200/func_020353c0.c:
+    complete
+    .text       start:0x020353c0 end:0x02035530
+
+src/w200/func_0206a50c.c:
+    complete
+    .text       start:0x0206a50c end:0x0206a678
+
+src/w200/func_0206e614.c:
+    complete
+    .text       start:0x0206e614 end:0x0206e780
+
+src/w200/func_020bd7e4.c:
+    complete
+    .text       start:0x020bd7e4 end:0x020bd958
+
+src/w201/func_020e6920.c:
+    complete
+    .text       start:0x020e6920 end:0x020e6aa8

@@ -1,0 +1,89 @@
+#include <nitro/types.h>
+
+typedef struct {
+    u8 master[0x30];
+    u16 f30;
+    u16 cipher;
+    u8 crand[0x20];
+    u8 srand[0x20];
+    u8 keys[0x48];
+    u8 *wmac;
+    u8 *wkey;
+    u8 padc4[4];
+    u8 wrc4[0x1d4 - 0xc8];
+    u8 *rmac;
+    u8 *rkey;
+    u8 pad1dc[4];
+    u8 rrc4[0x348 - 0x1e0];
+    u8 sha[0x3fc - 0x348];
+    u8 md5[0x454 - 0x3fc];
+    u8 side;
+} UnkSsl_020bd7e4;
+
+void func_020bf6c8(void *h);
+void func_020bf700(void *h, const void *data, u32 n);
+void func_020bf780(void *h, void *out);
+void func_020bf01c(void *h);
+void func_020bf04c(void *h, const void *data, u32 n);
+void func_020bf0cc(void *h, void *out);
+void func_020bf7e8(void *rc4, const void *key, u32 n);
+
+#pragma thumb on
+void func_020bd7e4(UnkSsl_020bd7e4 *c) {
+    u8 buf[0x18];
+    int i;
+    int maclen;
+    int keylen;
+    int total;
+    int ivlen;
+    int j;
+    int n;
+    u8 *sha;
+    switch (c->cipher) {
+    case 4:
+        maclen = 0x10;
+        keylen = 0x10;
+        ivlen = 0;
+        break;
+    case 5:
+        maclen = 0x14;
+        keylen = 0x10;
+        ivlen = 0;
+        break;
+    }
+    total = (maclen + keylen + ivlen) * 2;
+    i = 0;
+    if (i * 16 < total) {
+        do {
+            sha = c->sha;
+            func_020bf6c8(sha);
+            buf[0] = 'A' + i;
+            n = i + 1;
+            for (j = 0; j < n; j++)
+                func_020bf700(sha, buf, 1);
+            func_020bf700(sha, c->master, 0x30);
+            func_020bf700(sha, c->srand, 0x20);
+            func_020bf700(sha, c->crand, 0x20);
+            func_020bf780(sha, buf + 1);
+            sha = c->md5;
+            func_020bf01c(sha);
+            func_020bf04c(sha, c->master, 0x30);
+            func_020bf04c(sha, buf + 1, 0x14);
+            func_020bf0cc(sha, c->keys + i * 16);
+        } while (++i * 16 < total);
+    }
+    if (c->side) {
+        c->rmac = c->keys;
+        c->rkey = c->keys + maclen * 2;
+        c->wmac = c->keys + maclen;
+        c->wkey = c->wmac + maclen + keylen;
+    } else {
+        c->wmac = c->keys;
+        c->wkey = c->keys + maclen * 2;
+        c->rmac = c->keys + maclen;
+        c->rkey = c->rmac + maclen + keylen;
+    }
+    func_020bf7e8(c->rrc4, c->rkey, 0x10);
+    func_020bf7e8(c->wrc4, c->wkey, 0x10);
+}
+#pragma thumb reset
