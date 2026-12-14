@@ -96,3 +96,23 @@ can come out swapped and still print OK; only the ROM SHA-1 catches it
 reorder statements or declarations until the pool matches the target.
 
 - `__clear(ptr, size)` is a CodeWarrior intrinsic: it emits the inline zero-fill (`movs r0,#0; adds r1-r3,r0; stmia rX!,{r0-r3}`, or paired `str` for 8-byte locals) straight into the destination with no stack temporary. `T z={0}; g=z;`, `memset` and C++ `T()` do not.
+
+- FX_Mul pool zero (`adds; ldr rZ,=0; adcs`) is normal CW output for the standard inline `(fx32)(((u64)(s64)a*(u64)(s64)b+0x800ULL)>>12)` under register pressure; no special form is needed (w182).
+- dsi/1.x derives a constant from another one in the same basic block (e.g. 0x800 from 0x2000 via `lsrs #2`); no source spelling or pragma prevents it, only a branch between the two (w182).
+- Flag chains that zero all flags up front and are not jump-threaded match with a local array (`BOOL f[3]`), not separate scalars (w185).
+- Varargs prologue `push {r0-r3}; add rX,sp,#N; bics rX,#3; adds rX,#4` = `ap = (char*)(((u32)&last & ~3) + 4)` (no stdarg header).
+- Constant address + large field offset: assign the base to a local first to keep a separate base pool word (w186).
+- Target re-reading `*h` before every use: declare the param `T * volatile *h` (w183).
+- `int` vs `s32` differ: s32 is `signed long`. An s32 index may be strength-reduced (`idx*8` folded); `int` keeps `idx<<3` recomputed (w187).
+- `data_X[(u32)(expr + K)]` stops K being folded into the pool address (w187).
+- `T z; z.a = 0; z.b = 0; *p = z;` reproduces a dead stack zero-fill + copy; `T z = {0}` does not (w187).
+- Compare-chain switches: CW sorts case tests ascending but lays out bodies in source order and merges identical bodies; write cases in body order and duplicate bodies to match a differing block order (w188).
+- `(u16)(u8)x` folds the extension; `(u16)(x & 0xff)` gives the doubled lsls/lsrs #24 then #16 (w188).
+- BOOL inline tested in an `if` keeps `movs r0,#1/#0; cmp r0,#0` only as `return (BOOL)((x & 2) ? 1 : 0);` (w190).
+- One-bit flag tested with `lsls #31; lsrs #31` needs a `u32 f : 1` bitfield, not `& 1` (w190).
+- va_arg = `*(u32*)((ap += 4) - 4)` (w190).
+- `*((u32 *)d)++ = v;` (CW cast-lvalue extension) reproduces post-increment stores / `stm r0!` in copy loops (w192).
+- Loops over a pointer known non-null at entry (e.g. std FILEs) match as `do { } while (p)` (w192).
+- Reading the current thread via a static inline returning the pointer (`Thread()->cur`) gives an interleaved load order that the direct global access does not (w193).
+- A constant `0xffffffff` may be derived from a nearby constant; `v = (u32)-1;` in if/else gives a separate `movs #0; mvns` (w193).
+- A constant base built with movs/lsls + `adds #off` needs a pointer local for the base (w191).
