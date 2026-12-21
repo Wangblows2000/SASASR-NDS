@@ -32075,3 +32075,7 @@ src/w232/func_02043be4.c:
 src/w233/func_02075c54.c:
     complete
     .text       start:0x02075c54 end:0x0207666c
+
+src/w234/func_02034340.c:
+    complete
+    .text       start:0x02034340 end:0x020343c8
