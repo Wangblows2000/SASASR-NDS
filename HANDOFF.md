@@ -6,7 +6,17 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 7,707 functions / 64.23 % (STATUS.md). Sources: generated tiers
+- Matched: 7,767 functions / 65.94 % code bytes (STATUS.md; commit 9acc7d5).
+- Halted cleanly 2026-12-21. The tail workflow (chunks w240–w336, todo files
+  in build/agents/) was stopped part-way. Every uncommitted src file was re-run
+  through match.py and poolchk2: 39 passed and 9 failing drafts were moved out
+  of src/. The 18 that integrate.py accepted are committed.
+- Passing but not integrated: 18 BIOS SWI wrappers (src/asm/Halt.c, Sqrt.c,
+  CpuSet.c, …; symbols at 0x02000080+) and 3 `__sinit_*` files (src/w105,
+  src/w106). integrate.py does not register them yet; look at why next session.
+  They are untracked.
+- symbols.txt: func_0202399c (4-byte dead epilogue) was merged into
+  func_02023614 (size 0x38c). Sources: generated tiers
   (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w154`, `src/d1`,
   `src/r1`, hand asm in `src/asm/` and `src/asm_fallback/`.
 - Session ended on a usage limit with workers w51–w53 stopped mid-list. Their

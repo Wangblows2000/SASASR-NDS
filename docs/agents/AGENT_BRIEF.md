@@ -133,3 +133,37 @@ reorder statements or declarations until the pool matches the target.
 - `x = 0; x += 4;` reproduces a constant derived from a zero register (w205).
 - Force a reload after a join with `w = *(T * volatile *)&g.field;` (w208).
 - A constant derived from an earlier one gets its own literal if the second test is a join point (`if (x == A && c) ... else if (x == B ...)`) (w208).
+- If a large function in the 2.0/sp2p3 library cluster differs only in where a mid-function pool island sits, try `// cc: 2.0/sp2` (w212).
+- `#pragma opt_propagation off` (or `opt_dead_assignments off`) in-source under default flags fixed wrong load order / base-index register swaps (w217).
+- `#pragma opt_propagation off` can move a pointer local from r0 to a higher register (w218).
+- Increments in the for-header (`i++, src += 6, dst += 8`) give different register assignment than in the body (w219).
+- `const` on the function's own pointer param can hoist its loads above stores; drop it if the target keeps source order (w219).
+- A void callee prototype that should take an arg changes the switch scratch register; verify callee signatures (w219).
+- Align-1 struct copy byte loop with the source in the lower register: `__memcpy(&dst, src, sizeof dst)` (declare `void *__memcpy(void *, const void *, unsigned long);`); plain struct assignment puts dst lower (w220).
+- A loop-invariant field reloaded every iteration: in-source `#pragma opt_loop_invariants off` (w220).
+- Keep a struct in memory but accessed sp-relative: direct field ops plus one `*(Vec *)&pos = *src;` copy (w221).
+- Member-wise per-word struct copies: give the class a user `operator=` and use default assignment (w221).
+- Base/index register swap: try the address operand order, e.g. `buf + 0xfe + i * 0x100` vs `buf + i * 0x100 + 0xfe` (w223).
+- `#pragma opt_strength_reduction off` fixed reloads of a global pointer table (w224). Check pragmas used by matched siblings that touch the same global.
+- Statement order of independent loads can fix register swaps that no declaration permutation fixes (w225).
+- A never-taken `movs rX,#K; beq` is `code = K; ... if (code != 0)` under `#pragma opt_propagation off` (w225).
+- Reading a bitfield word once into a local and extracting with shifts reproduces grouped loads (w225).
+- `const` on an extern data array can change argument-setup scheduling before a call (w226).
+- Entry-hoisted loop-invariant constants in the wrong order/slots: `#pragma opt_loop_invariants off` (w222).
+- A real `_ull_mul(x, 64)` call must be written explicitly (declare `u64 _ull_mul(u64,u64)`); any `*64` becomes shifts (w222).
+- Per-field Vec copies need C++ plus `extern "C"`; in C a 12-byte struct assignment is ldm/stm (w222).
+- Dead stack-temp stores scheduled late: one plain field store plus one `*(volatile s32 *)&tmp.z = 0;` (w228).
+- `extern const` on read-only global tables lets their loads schedule ahead of outgoing stack-arg stores (w229).
+- Try toggling `const` on params in both directions; it can move argument loads relative to stack-arg stores (w232, 3 matches).
+- A size-4 symbol right after a function that ends in a `for(;;){...return;}` loop can be that function's dead epilogue. If a draft is exactly 4 bytes too long with 0 differ, merge the symbols (done for func_02023614 / func_0202399c).
+- Stack slots (w227):
+  - Order: address-taken named locals first (first declared highest), then the locals of inlined functions in inlining order, then spilled scalars in declaration order.
+  - Passing `(s32*)&vec` to an inline keeps the struct in memory; passing a plain `Vec*` lets it go into registers.
+- To stop the field offset folding into address constants, use `(*(T*)((u32)&tbl[i])).f`, or array members such as `s32 f8[2]` / `fx32 m[3][3]`.
+- Write `x << 12` or `steer - 1` instead of a literal when the target rebuilds a constant from a variable that holds it.
+- Field reloads (w231):
+  - `*(volatile u8*)&a->len` in a loop condition reproduces a reload on every pass; `opt_loop_invariants off` does not.
+  - Run similar.py first, because siblings often share their shape.
+- 0x0207xxxx network library (w233): it is not all sp2p3. func_02075c54 needs `// cc: 2.0/sp2` plus `#pragma opt_loop_invariants off`.
+- `if (r == 0) if (r != 0 || x == 1) break;` reproduces a doubled conditional branch that reuses the flags.
+- A local struct initialised from a .rodata template: `T p = data_X;` with `extern const T data_X`. A literal initializer creates a new .rodata, which is POOL BAD.
