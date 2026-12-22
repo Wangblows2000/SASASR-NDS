@@ -35,7 +35,7 @@ def main() -> int:
     pruned = 0
     for dl in (ROOT / "config").rglob("delinks.txt"):
         t = dl.read_text()
-        for f in _re.findall(r"^(src/\S+\.c):$", t, _re.M):
+        for f in _re.findall(r"^(src/\S+\.(?:c|cpp|s)):$", t, _re.M):
             if not (ROOT / f).exists():
                 t = _re.sub(rf"\n*^{_re.escape(f)}:\n(?:    .*\n?)*", "\n", t, flags=_re.M)
                 pruned += 1
@@ -43,7 +43,7 @@ def main() -> int:
     if pruned:
         print(f"pruned {pruned} TU entries whose files no longer exist")
     have = listed()
-    new = [p for p in sorted((ROOT / "src").rglob("*.c")) if p.relative_to(ROOT).as_posix() not in have]
+    new = [p for p in sorted((ROOT / "src").rglob("*")) if p.suffix in (".c", ".cpp", ".s") and p.relative_to(ROOT).as_posix() not in have]
     ok, bad = 0, []
     for p in new:
         r = subprocess.run([sys.executable, str(ROOT / "tools/matching/match.py"), str(p), "--promote"],
@@ -74,7 +74,7 @@ def main() -> int:
             addr = int(la.group(1), 16)
             f = None
             for dl in (ROOT / "config").rglob("delinks.txt"):
-                for tu, a, b in re.findall(r"^(src/\S+\.c):\n    complete\n    \.text\s+start:0x([0-9a-f]+) end:0x([0-9a-f]+)",
+                for tu, a, b in re.findall(r"^(src/\S+\.(?:c|cpp|s)):\n    complete\n    \.text\s+start:0x([0-9a-f]+) end:0x([0-9a-f]+)",
                                            dl.read_text(), re.M):
                     if int(a, 16) <= addr < int(b, 16):
                         f = tu

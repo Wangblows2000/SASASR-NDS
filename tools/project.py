@@ -40,7 +40,7 @@ from ndslib.rom import Rom  # noqa: E402
 SYM_RE = re.compile(
     r"^(?P<name>\S+) kind:(?P<kind>\w+)(?:\((?P<args>[^)]*)\))? addr:0x(?P<addr>[0-9a-f]+)")
 SEC_RE = re.compile(r"^\s+(\.\w+)\s+start:0x([0-9a-f]+)\s+end:0x([0-9a-f]+)\s+kind:(\w+)")
-DEFAULT_NAME_RE = re.compile(r"^(func|data|bss|__sinit)_(ov\d{3}_)?[0-9a-f]{8}$|^\.L_")
+DEFAULT_NAME_RE = re.compile(r"^(func|data|bss|__sinit)_(ov\d{3}_)?[0-9a-f]{8}(\.cpp)?$|^\.L_")
 
 
 # --------------------------------------------------------------------------

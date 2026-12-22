@@ -96,7 +96,7 @@ def main() -> int:
         # prune TUs whose source vanished (agents may delete their own files)
         t0 = dl.read_text()
         t1 = t0
-        for f in _re0.findall(r"^(src/\S+\.(?:c|s)):$", t0, _re0.M):
+        for f in _re0.findall(r"^(src/\S+\.(?:c|cpp|s)):$", t0, _re0.M):
             if not (ROOT / f).exists():
                 t1 = _re0.sub(rf"\n*^{_re0.escape(f)}:\n(?:    .*\n?)*", "\n", t1, flags=_re0.M)
                 print(f"pruned missing TU {f}", file=sys.stderr)
@@ -154,9 +154,11 @@ def main() -> int:
         n.rule("mwld", f'{wine} "$ld" $ldflags @$objects $lcf -o $out', description="MWLD $out")
         # Assembly TUs (.s) that need exact sub-word layout inside one section, e.g. the
         # secure area: GNU as, `.incbin` of the user's extracted binary for bytes that
-        # are not ours to commit (see src/secure/secure_area.s).
+        # are not ours to commit (see src/secure/secure_area.s); hand-written runtime routines
+        # that branch into each other (src/asm/*.s). -meabi=gnu: mwldarm only knows the old
+        # R_ARM_PC24 call relocation, not EABI v5's R_ARM_CALL.
         gas = find("arm-none-eabi-as")
-        n.rule("gas", f"{gas} -mcpu=arm946e-s -I . $in -o $out", description="GAS $in")
+        n.rule("gas", f"{gas} -mcpu=arm946e-s -meabi=gnu -I . $in -o $out", description="GAS $in")
         n.rule("rom_config", f"{dsd} rom config --elf $in --config $config", description="ROM-CONFIG")
         n.rule("rom_build", f"{dsd} rom build --config $in --rom $out && "
                             f"{py} tools/extraction/fix_header.py {ver} $out",
