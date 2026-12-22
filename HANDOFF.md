@@ -6,15 +6,24 @@ Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
 
 - Phase A done. Phase B infrastructure in place (PLAN.md).
 - ROM rebuild identical (SHA-1 `8e89863a…`). GNU relink identical.
-- Matched: 7,767 functions / 65.94 % code bytes (STATUS.md; commit 9acc7d5).
-- Halted cleanly 2026-12-21. The tail workflow (chunks w240–w336, todo files
-  in build/agents/) was stopped part-way. Every uncommitted src file was re-run
-  through match.py and poolchk2: 39 passed and 9 failing drafts were moved out
-  of src/. The 18 that integrate.py accepted are committed.
-- Passing but not integrated: 18 BIOS SWI wrappers (src/asm/Halt.c, Sqrt.c,
-  CpuSet.c, …; symbols at 0x02000080+) and 3 `__sinit_*` files (src/w105,
-  src/w106). integrate.py does not register them yet; look at why next session.
-  They are untracked.
+- Matched: 7,898 functions / 69.93 % code bytes (STATUS.md; commit 9e2548f).
+- Match-100 run (w400–w456, 2026-12-22): 135 functions added (115 C, 20 asm),
+  then stopped at the requested target. objdiff scores 131 of them. Todo chunks
+  from w457 on were not started (`build/agents/wN.todo`); 301 functions remain.
+- Passing but cannot be integrated, so untracked: 18 BIOS SWI wrappers
+  (src/asm/Halt.c, …; the secure area 0x02000000–0x02000800 is kept as original
+  bytes) and 3 `__sinit_*` files (.init needs a C++ static-initialiser TU).
+- Byte-exact but not original source; revisit:
+  - func_02068fc8: unused params plus a dead write, only to get the bytes.
+  - func_02089994: addresses data_02120374 as `&data_02120378[-1]`. Merge the TU
+    with src/w29/func_02089abc.c, which defines that global.
+- Matched but held out:
+  - _u32_div_f (asm): _s32_div_f branches to .L_020e8170 inside it, so mwld adds
+    an 8-byte veneer and shifts the ROM. Put both routines in one TU.
+  - func_020b04d0: only matches in one file after func_020b0424. Replace
+    src/w38/func_020b0424.c with the pair (`nearmiss.py get func_020b04d0`).
+  - main: match.py rejects the `_main`/`__main` references CW always emits.
+  - func_020e4a7c: merge func_020e4ab0 into it in symbols.txt (size 0x36).
 - symbols.txt: func_0202399c (4-byte dead epilogue) was merged into
   func_02023614 (size 0x38c). Sources: generated tiers
   (`src/auto/`, `src/clones/`), agent workers `src/w1`..`src/w154`, `src/d1`,

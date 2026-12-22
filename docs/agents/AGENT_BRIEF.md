@@ -167,3 +167,31 @@ reorder statements or declarations until the pool matches the target.
 - 0x0207xxxx network library (w233): it is not all sp2p3. func_02075c54 needs `// cc: 2.0/sp2` plus `#pragma opt_loop_invariants off`.
 - `if (r == 0) if (r != 0 || x == 1) break;` reproduces a doubled conditional branch that reuses the flags.
 - A local struct initialised from a .rodata template: `T p = data_X;` with `extern const T data_X`. A literal initializer creates a new .rodata, which is POOL BAD.
+
+### Findings from the match-100 run (w400–w456)
+
+Compiler / level
+- 0x0207xxxx cluster: if sp2p3 leaves only a register swap, try `// cc: 2.0/sp1p5` (base..sp1p5 allocate differently from sp1p6+).
+- `-O3,p` or in-source `#pragma optimization_level 2|3`: when the target recomputes `asrs #31` high words or reloads fields per block that -O4 shares.
+- dsi/1.1 output can depend on the function compiled just before it in the same file (func_020b04d0 needs func_020b0424 ahead of it).
+
+Pools / names
+- A diff-0 draft with a poolchk2 MISMATCH usually has wrong extern names, not wrong order (match.py masks relocs). Map each slot to its load.
+- Several small .data scalars defined in one TU share one pool word and schedule as separate objects.
+
+Types and signatures
+- Param width (u8/u16 vs s32) moves its entry spill store; so does the width of stack-held locals.
+- An unexplained live register at a call is a hidden extra argument or printf vararg. Check the callee's matched signature and the format string first.
+- `const T &` params: loads survive stores through other pointers. `const` on a struct pointer param shares one field load across a store.
+
+Shapes
+- `switch (v) { default: m = 0; break; case 0: m = 1; break; }` gives the inverted ternary layout.
+- Jump-table entry landing on a lone `b end`: dead store as the case body plus `opt_dead_assignments off`.
+- Constant set before an unrelated call plus a dead stack slot: `s32 id; *(s32 *)&id = -1;`.
+- `char buf[N] = {0};` in an inner block emits the inline byte-clear loop.
+- Interleaved ldr/str struct copy: read each field through a volatile cast of the temp.
+- Swapped base/index in a search loop: `(T *)((u32)p + off + i * sizeof(T))`, or re-read the field just stored.
+- Derived constructor: vtable store after the base-class field initialisers.
+- An address hoisted too early: move a hand-written pre-loop flag test into the loop.
+- By-value 4-byte hash with a store/reload: an inline returning the struct. Count dead slots to pick between inline forms.
+- Reusing an already dead local of the same type changes register priority; permuting declarations does not.
