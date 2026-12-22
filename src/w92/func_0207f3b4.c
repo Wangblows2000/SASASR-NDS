@@ -32,7 +32,7 @@ void func_0207f3b4(void *task) {
     }
     func_0208bd3c(&st[1], &st[0]);
     switch (st[1]) {
-    case 4: case 6: case 7:
+    case 1: case 2: case 3: case 4:
         break;
     case 5:
         if (st[0]) {

@@ -26942,10 +26942,6 @@ src/w67/func_020b004c.c:
     complete
     .text       start:0x020b004c end:0x020b0118
 
-src/w67/func_020b0594.c:
-    complete
-    .text       start:0x020b0594 end:0x020b0688
-
 src/w67/func_020b0a9c.c:
     complete
     .text       start:0x020b0a9c end:0x020b0b84
@@ -31188,15 +31184,15 @@ src/asm/func_020dfe6c.c:
     complete
     .text       start:0x020dfe6c end:0x020dfee4
 
-src/asm/func_020e76e4.c:
+src/asm/_dgr.c:
     complete
     .text       start:0x020e76e4 end:0x020e777c
 
-src/asm/func_020e777c.c:
+src/asm/_dleq.c:
     complete
     .text       start:0x020e777c end:0x020e7820
 
-src/asm/func_020e7820.c:
+src/asm/_dls.c:
     complete
     .text       start:0x020e7820 end:0x020e78bc
 
@@ -33350,3 +33346,40 @@ src/w657/func_0202bed8.c:
 src/w658/func_02027664.c:
     complete
     .text       start:0x02027664 end:0x02027f0c
+
+src/w605/func_020e2334.c:
+    complete
+    .text       start:0x020e2334 end:0x020e28f4
+
+src/w616/func_020e3a6c.c:
+    complete
+    .text       start:0x020e3a6c end:0x020e43f0
+
+src/w623/func_020e5cc4.c:
+    complete
+    .text       start:0x020e5cc4 end:0x020e6868
+
+src/w629/func_02008648.c:
+    complete
+    .text       start:0x02008648 end:0x02008bfc
+
+src/w649/func_02034a88.c:
+    complete
+    .text       start:0x02034a88 end:0x0203504c
+    .data       start:0x021074c8 end:0x021074d0
+
+src/w662/func_0202e41c.c:
+    complete
+    .text       start:0x0202e41c end:0x0202ee30
+
+src/w664/func_0202999c.c:
+    complete
+    .text       start:0x0202999c end:0x0202a7d4
+
+src/w665/func_02095110.c:
+    complete
+    .text       start:0x02095110 end:0x02095e3c
+
+src/w67/func_020b0688.c:
+    complete
+    .text       start:0x020b0594 end:0x020b0784
