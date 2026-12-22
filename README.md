@@ -10,7 +10,7 @@ no assets and no proprietary tools.
 | | |
 | - | - |
 | ROM SHA-1 | `8e89863a57e67aedb4cdfa637bc703adfae170ea` |
-| Toolchain | ds-decomp (dsd) 0.12.1, objdiff 3.8.3, wibo 1.2.0, Metrowerks CodeWarrior for NDS |
+| Toolchain | ds-decomp (dsd) 0.12.1, objdiff 3.8.3, wibo 1.2.0 (run with 53-bit x87 precision, see tools/utilities/wibo_fpu53.py), Metrowerks CodeWarrior for NDS |
 | Progress | see [STATUS.md](STATUS.md) |
 
 Setup: [INSTALL.md](INSTALL.md). Workflow and rules: [AGENTS.md](AGENTS.md).

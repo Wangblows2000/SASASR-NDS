@@ -33,6 +33,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import ninja_syntax  # noqa: E402
+from utilities import wibo_fpu53  # noqa: E402
 
 
 def find(name: str, explicit: str | None = None) -> str:
@@ -70,6 +71,8 @@ def main() -> int:
     cc_cfg = yaml.safe_load((ROOT / f"config/{ver}/compilers.yaml").read_text())
     dsd = find("dsd", args.dsd)
     objdiff = find("objdiff-cli", args.objdiff)
+    if not args.wibo:
+        wibo_fpu53.install()  # Windows x87 precision; mwccarm's switch-table choice depends on it
     wine = "" if sys.platform == "win32" else find("wibo", args.wibo)
     py = sys.executable
     cfg = f"config/{ver}/arm9/config.yaml"
