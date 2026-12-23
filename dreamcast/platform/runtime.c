@@ -37,10 +37,10 @@ int main(int argc, char **argv)
     gfx3d_init();
     gfx2d_init();
     input_init();
-    vmu_screen_init();
     NitroStartUp();
     snd_init_dc();
     FS_Init(0);
+    vmu_screen_init();
     save_init();
     notice_init();
     notice_at_start();

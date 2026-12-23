@@ -80,7 +80,8 @@ void vmu_screen_init(void);          /* vmu.c; KallistiOS itself has a function 
 void vmu_frame(void);
 
 /* --- save data on the memory card (save.c) -------------------------------------------------------- */
-enum { SAVE_OK, SAVE_WRITING, SAVE_NO_CARD, SAVE_FULL, SAVE_OTHER, SAVE_DAMAGED, SAVE_ERROR };
+enum { SAVE_OK, SAVE_WRITING, SAVE_NO_CARD, SAVE_FULL, SAVE_OTHER, SAVE_DAMAGED, SAVE_UNFORMATTED,
+       SAVE_ERROR };
 void save_init(void);                /* loads the save; before the game starts, after the file system */
 void save_load(void);                /* again, when a card has come before the start */
 int save_status(void);

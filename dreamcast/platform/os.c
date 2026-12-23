@@ -18,6 +18,8 @@
 #include <kos/genwait.h>
 #include <dc/flashrom.h>
 #include <dc/vblank.h>
+#include <dc/sound/sound.h>
+#include <unistd.h>
 #include "dc_notice.h"
 
 /* The game's heaps take 0x2b2c00 bytes of the main arena, whatever its size is. */
@@ -610,8 +612,21 @@ static void on_vblank(uint32_t code, void *data)
 
 /* Runs the game's vblank handler, shows the picture and does the work of one frame. The handler comes
  * first: it uploads the sprites, palettes and screens that belong to this picture. */
+/* For tests: set the variable (play.py: poke) and the free memory goes to the console. */
+vu32 dc_memory_report;
+
+static void report_memory(void)
+{
+    dc_memory_report = 0;
+    struct mallinfo m = mallinfo();
+    u32 unused = _arch_mem_top - 65536 - (u32)sbrk(0);
+    dbglog(DBG_INFO, "free: main %lu KB + %u KB in pieces, video %lu KB, sound %lu KB\n", unused / 1024, m.fordblks / 1024,
+           (u32)pvr_mem_available() / 1024, (u32)snd_mem_available() / 1024);
+}
+
 static void service_vblank(void)
 {
+    if (dc_memory_report) report_memory();
     if (sInService) return;
     sInService = true;
     u32 old = irq_disable();    /* the caller may hold the interrupt lock */

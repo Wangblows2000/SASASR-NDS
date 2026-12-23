@@ -19,7 +19,7 @@
 #define IMAGE_SIZE 0x10000
 #define SETTLE_MS 1000                          /* wait for more changes before writing */
 #define SETTLE_MAX_MS 5000
-#define START_BLOCKS 6                          /* free blocks that a new save needs */
+#define START_BLOCKS 17                         /* free blocks that a new save needs */
 #define RETRY_MS 2000                           /* after a failed write to a card that is still there */
 
 /* KallistiOS changes threads only every 10 ms, so the save thread computes in short pieces and the
@@ -218,16 +218,30 @@ static int read_file(maple_device_t *dev, const char *name, SaveHeader *h, u8 *i
 typedef struct {
     int newest;                                 /* index in kFile, -1 = no valid save */
     int found;                                  /* bit per file that exists, valid or not */
-    bool unreadable;                            /* no card format, or it is gone */
+    bool unreadable;
+    bool unformatted;
     SaveHeader header;                          /* of the newest */
 } CardState;
+
+/* The functions of KallistiOS trust the sizes in the root block of the card: look first. */
+static bool formatted(const vmu_root_t *root)
+{
+    for (int i = 0; i < 16; i++) {
+        if (root->magic[i] != 0x55) return false;
+    }
+    return root->fat_size == 1 && root->fat_loc < 256 && root->dir_loc < 256 && root->dir_size >= 1 && root->dir_size <= 32
+        && root->dir_size <= root->dir_loc + 1 && root->blk_cnt >= 1 && root->blk_cnt <= 241;
+}
 
 /* image receives the newest save, scratch is overwritten. */
 static void examine(maple_device_t *dev, CardState *s, u8 *image, u8 *scratch)
 {
     s->newest = -1;
     s->found = 0;
-    s->unreadable = false;
+    vmu_root_t *root = (vmu_root_t *)scratch;
+    s->unreadable = vmufs_root_read(dev, root) < 0;
+    s->unformatted = !s->unreadable && !formatted(root);
+    if (s->unreadable || s->unformatted) return;
     for (int i = 0; i < 2; i++) {
         SaveHeader h;
         int r = read_file(dev, kFile[i], &h, scratch);
@@ -322,10 +336,12 @@ static int write_any(void)
             free(scratch);
             return write_card(dev, &card);
         }
-        if (card.unreadable) {
+        if (card.unformatted) {
+            if (status == SAVE_NO_CARD || status == SAVE_ERROR) status = SAVE_UNFORMATTED;
+        } else if (card.unreadable) {
             if (status == SAVE_NO_CARD && still_there(dev)) status = SAVE_ERROR;
         } else if (card.newest >= 0) {
-            if (status == SAVE_NO_CARD || status == SAVE_ERROR) status = SAVE_OTHER;
+            status = SAVE_OTHER;
         } else if (card.found != 0 && !sReplaceDamaged) {
             if (status != SAVE_OTHER) status = SAVE_DAMAGED;
         } else if (count < 8) {
@@ -337,7 +353,7 @@ static int write_any(void)
     for (int i = 0; i < count; i++) {
         int r = write_card(usable[i], &state[i]);
         if (r == SAVE_OK) return r;
-        if (r == SAVE_FULL || status == SAVE_NO_CARD) status = r;
+        if (r == SAVE_FULL || status == SAVE_NO_CARD || status == SAVE_UNFORMATTED) status = r;
     }
     return status;
 }
@@ -376,6 +392,7 @@ static void report(int before, int status, bool newChanges)
     static const u8 kEvent[] = {
         [SAVE_OK] = NOTICE_SAVED, [SAVE_NO_CARD] = NOTICE_REMOVED, [SAVE_FULL] = NOTICE_FULL,
         [SAVE_OTHER] = NOTICE_OTHER_SAVE, [SAVE_DAMAGED] = NOTICE_DAMAGED, [SAVE_ERROR] = NOTICE_WRITE_ERROR,
+        [SAVE_UNFORMATTED] = NOTICE_UNFORMATTED,
     };
     if (status != before) {
         if (status != SAVE_OK) dbglog(DBG_WARNING, "save: %s\n", save_status_text(status));
@@ -448,6 +465,7 @@ const char *save_status_text(int status)
     case SAVE_FULL: return "Not enough free blocks on the VMU. Progress has not been saved.";
     case SAVE_OTHER: return "This VMU has a different save, which was not loaded. It is left unchanged.";
     case SAVE_DAMAGED: return "The save on the VMU is damaged and could not be loaded.";
+    case SAVE_UNFORMATTED: return "The VMU is not formatted.";
     case SAVE_ERROR: return "The VMU could not be written.";
     default: return "";
     }
@@ -495,7 +513,7 @@ void save_load(void)
 {
     maple_device_t *dev;
     CardState card;
-    bool loaded = false, damaged = false, unreadable = false;
+    bool loaded = false, damaged = false, unreadable = false, unformatted = false;
     int i = 0, best = 0;
     u8 *work = malloc(2 * IMAGE_SIZE);
     if (work == NULL) arch_panic("save: no memory");
@@ -509,6 +527,8 @@ void save_load(void)
             sSequence = card.header.sequence;
         } else if (card.unreadable) {
             unreadable = true;
+        } else if (card.unformatted) {
+            unformatted = true;
         } else if (card.found != 0) {
             damaged = true;
         } else {
@@ -525,6 +545,7 @@ void save_load(void)
     else if (damaged) sStatus = SAVE_DAMAGED, send_event(NOTICE_DAMAGED);
     else if (best > START_BLOCKS) sStatus = SAVE_OK;
     else if (best > 0) sStatus = SAVE_FULL, send_event(NOTICE_FULL);
+    else if (unformatted) sStatus = SAVE_UNFORMATTED, send_event(NOTICE_UNFORMATTED);
     else if (unreadable) sStatus = SAVE_ERROR, send_event(NOTICE_WRITE_ERROR);
 }
 

@@ -12,6 +12,7 @@ typedef enum {
     NOTICE_DAMAGED,             /* question: replace it? */
     NOTICE_OTHER_SAVE,          /* question: restart with it? */
     NOTICE_WRITE_ERROR,
+    NOTICE_UNFORMATTED,
     NOTICE_REMOVED,             /* the card is gone and there is something to save */
     NOTICE_NOT_SAVED,           /* during a race, before one of the boxes above */
     NOTICE_SAVED,               /* the end of one of the problems above */

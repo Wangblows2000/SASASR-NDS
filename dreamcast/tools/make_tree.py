@@ -3,8 +3,9 @@
 (music, streamed cues, the movie) and files that only network play needed stay out."""
 import os
 import shutil
-import struct
 from pathlib import Path
+
+import vmu_art
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC, DST = ROOT / "extract/eur/files", ROOT / "build/dc/disc/data"
@@ -27,20 +28,5 @@ for d, _, files in os.walk(SRC):
         shutil.copyfile(s, t)
         n += 1
 
-
-def vmu_icon(rom):
-    """The picture of the console's menu (32 x 32, 16 colours) as icon of the save file: palette in
-    ARGB4444, then rows of two pixels per byte, the left one in the high half."""
-    b = struct.unpack_from("<I", rom, 0x68)[0]
-    pal = [(c & 31) >> 1 << 8 | (c >> 5 & 31) >> 1 << 4 | (c >> 10 & 31) >> 1 | 0xF000
-           for c in struct.unpack_from("<16H", rom, b + 0x220)]
-    out = bytearray(512)
-    for i in range(1024):
-        x, y = i % 32, i // 32
-        v = rom[b + 0x20 + (y // 8 * 4 + x // 8) * 32 + y % 8 * 4 + x % 8 // 2] >> (x & 1) * 4 & 15
-        out[i // 2] |= v if x & 1 else v << 4
-    return struct.pack("<16H", 0, *pal[1:]) + out
-
-
-(DST / "vmu_icon.bin").write_bytes(vmu_icon((ROOT / "extract/baserom_sasr_eur.nds").read_bytes()))
+vmu_art.make((ROOT / "extract/baserom_sasr_eur.nds").read_bytes(), SRC / "Sprites/Items", DST)
 print(n, "files copied")

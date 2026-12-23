@@ -1,5 +1,5 @@
 /* Pictures for the screens of the memory cards (48 x 32 dots): race data of the player whose
- * controller holds the card, a moving road in the menus. All values come from the race objects of
+ * controller holds the card, the picture of the DS menu elsewhere. All values come from the race objects of
  * the game. Players take turns, one picture every 6 frames, and only changed pictures are sent.
  * Sending only queues a transfer, so this never waits. */
 #include <string.h>
@@ -141,38 +141,31 @@ static void time_row(int y, const char *label, s32 frames)
     text(W - 27, y, 1, time_text(frames));
 }
 
-/* --- item symbols, 12 x 12 dots, bit 11 = left ---------------------------------------------------------- */
+/* --- pictures of the game in black and white (dreamcast/tools/vmu_art.py) --------------------------------- */
 
-enum { I_BOOST, I_SHIELD, I_HORN, I_BULLET, I_ROCKET, I_GIANT, I_FLIP, I_MORTAR, I_MINE, I_SMOKE, I_STAR, I_COUNT };
+enum { I_BOOST, I_SHIELD, I_HORN, I_BULLET, I_ROCKET, I_GIANT, I_FLIP, I_MORTAR, I_MINE, I_SMOKE, I_STAR, I_DETONATOR,
+       I_COUNT };
+#define ITEM_H 15
 
-static const u16 kIcon[I_COUNT][12] = {
-    [I_BOOST] = { 0x000, 0xc60, 0x630, 0x318, 0x18c, 0x0c6, 0x0c6, 0x18c, 0x318, 0x630, 0xc60, 0x000 },
-    [I_SHIELD] = { 0x060, 0x3fc, 0xf0f, 0x801, 0x861, 0x861, 0x9f9, 0x462, 0x462, 0x204, 0x198, 0x060 },
-    [I_HORN] = { 0x002, 0x00e, 0x03a, 0x0e2, 0xf82, 0x802, 0x802, 0xf82, 0x4e2, 0x4ba, 0x78e, 0x002 },
-    [I_BULLET] = { 0x000, 0x000, 0x000, 0xefc, 0xa06, 0xa03, 0xa03, 0xa06, 0xefc, 0x000, 0x000, 0x000 },
-    [I_ROCKET] = { 0x00f, 0x01b, 0x033, 0x066, 0x3cc, 0x798, 0xcb0, 0x0e0, 0x4c0, 0x2c0, 0x9c0, 0x400 },
-    [I_GIANT] = { 0x03f, 0x07f, 0x0e7, 0x3c7, 0x7ef, 0xfff, 0x9fe, 0x3fc, 0x5f8, 0xaf0, 0x4e0, 0xa40 },
-    [I_FLIP] = { 0x040, 0x0c0, 0x1fc, 0x0c6, 0x042, 0x002, 0x400, 0x420, 0x630, 0x3f8, 0x030, 0x020 },
-    [I_MORTAR] = { 0x005, 0x012, 0x034, 0x048, 0x1f0, 0x3f8, 0x6fc, 0x5fc, 0x7fc, 0x7fc, 0x3f8, 0x1f0 },
-    [I_MINE] = { 0x060, 0x462, 0x2f4, 0x1f8, 0x36c, 0xfff, 0xfff, 0x36c, 0x1f8, 0x2f4, 0x462, 0x060 },
-    [I_SMOKE] = { 0x000, 0x0e0, 0x31c, 0x402, 0x402, 0xc03, 0x801, 0x801, 0x666, 0x198, 0x000, 0x000 },
-    [I_STAR] = { 0x060, 0x060, 0x0f0, 0x0f0, 0xfff, 0x7fe, 0x3fc, 0x1f8, 0x3fc, 0x39c, 0x70e, 0x402 },
-};
+static struct {                                 /* bit 7 of a byte is its left dot */
+    u8 face[32][4];
+    u8 item[I_COUNT][ITEM_H][2];
+} sArt;
+
+static void picture(int x, int y, const u8 *bits, int w, int h)
+{
+    for (int i = 0; i < w * h; i++) {
+        if (bits[i >> 3] << (i & 7) & 0x80) dot(x + i % w, y + i / w);
+    }
+}
 
 /* PickupKind (include/game/Items/Pickup.h) -> symbol, -1 = nothing in hand */
 static int icon_of(s32 kind)
 {
     static const s8 kMap[] = { -1, I_BOOST, I_BOOST, I_SHIELD, I_HORN, I_BULLET, I_BULLET, I_ROCKET, I_ROCKET,
-                               I_GIANT, I_FLIP, I_MORTAR, I_MORTAR, I_MINE, I_MINE, I_SMOKE, -1, -1, I_STAR, I_GIANT };
+                               I_GIANT, I_FLIP, I_MORTAR, I_MORTAR, I_MINE, I_MINE, I_SMOKE, -1, -1, I_STAR, I_DETONATOR };
     if (kind >= 0 && kind < (s32)sizeof kMap) return kMap[kind];
     return kind >= 20 && kind <= 32 ? I_STAR : -1;
-}
-
-static void draw_icon(int x, int y, int icon)
-{
-    for (int i = 0; i < 144; i++) {
-        if (kIcon[icon][i / 12] >> (11 - i % 12) & 1) dot(x + i % 12, y + i / 12);
-    }
 }
 
 /* --- pages ---------------------------------------------------------------------------------------------------- */
@@ -242,16 +235,16 @@ static void draw_race(const u8 *r)
         if (lap > laps) lap = laps;
         put_number(put_number(s, lap, 1) + 1, laps, 1);
         s[1] = '/';
-        text(20, 9, 1, "L");
-        text(24, 9, 1, s);
+        text(11, 9, 1, "L");
+        text(15, 9, 1, s);
     } else {
-        for (s32 i = 0; i < S32(r, RACER_HEALTH) && i < 3; i++) box(20 + i * 4, 10, 3, 3);
+        for (s32 i = 0; i < S32(r, RACER_HEALTH) && i < 3; i++) box(12 + i * 4, 10, 3, 3);
     }
     if (icon >= 0) {
-        draw_icon(36, 0, icon);
+        picture(32, 0, sArt.item[icon][0], 16, ITEM_H);
         if (count > 1 && count < 10) {
             put_number(s, count, 1);
-            text(32, 1, 1, s);
+            text(28, 1, 1, s);
         }
     }
     time_row(16, "LAP", S32(r, RACER_LAP_TIME));
@@ -270,30 +263,19 @@ static void draw_race(const u8 *r)
     box(1, 29, filled > 46 ? 46 : filled, 2);
 }
 
-/* A road to the horizon; the middle line moves. */
+/* Outside a race. */
 static void draw_idle(void)
 {
-    u32 step = sFrame / 6;
+    static const char *const kLine[][2] = {
+        [SAVE_WRITING] = { "SAVE", "" }, [SAVE_NO_CARD] = { "", "" }, [SAVE_FULL] = { "CARD", "FULL" },
+        [SAVE_OTHER] = { "OTHER", "SAVE" }, [SAVE_DAMAGED] = { "SAVE", "BAD" }, [SAVE_UNFORMATTED] = { "BAD", "CARD" },
+        [SAVE_ERROR] = { "SAVE", "ERROR" },
+    };
     int status = save_status();
-    box(0, 13, W, 1);
-    for (int y = 14; y < H; y++) {
-        int half = 1 + (y - 13);
-        int depth = 320 / (y - 12);             /* distance of this row */
-        dot(23 - half, y);
-        dot(24 + half, y);
-        if (((depth + (int)step * 6) / 12 & 1) == 0) box(24 - (y - 13) / 8, y, 1 + (y - 13) / 6, 1);
-    }
-    if (status == SAVE_WRITING) centred(3, 1, "SAVING");
-    else if (status == SAVE_FULL) centred(3, 1, "CARD FULL");
-    else if (status == SAVE_OTHER) centred(3, 1, "OTHER SAVE");
-    else if (status == SAVE_DAMAGED || status == SAVE_ERROR) centred(3, 1, "SAVE ERROR");
-    else {
-        /* hills that pass slowly */
-        for (int x = 0; x < W; x++) {
-            int p = (x + (int)(step / 8)) % 24, h = p < 12 ? p : 24 - p;
-            dot(x, 12 - h * 2 / 3);
-        }
-    }
+    bool message = status != SAVE_OK && status != SAVE_NO_CARD;
+    picture(message ? 16 : 8, 0, sArt.face[0], 32, 32);
+    if (!message) return;
+    for (int i = 0; i < 2; i++) text(0, 1 + 6 * i, 1, kLine[status][i]);
 }
 
 static void draw(Screen *s, const u8 *r)
@@ -339,7 +321,13 @@ static maple_device_t *find_screen(int player)
     return NULL;
 }
 
-void vmu_screen_init(void) { memset(sScreen, 0, sizeof sScreen); }
+/* After the file system. */
+void vmu_screen_init(void)
+{
+    DcFile f;
+    memset(sScreen, 0, sizeof sScreen);
+    if (dc_file_open(&f, "vmu_lcd.bin")) dc_file_read(&f, &sArt, sizeof sArt);
+}
 
 /* Once per frame. */
 void vmu_frame(void)

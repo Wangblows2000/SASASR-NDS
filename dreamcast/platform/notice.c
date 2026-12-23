@@ -266,7 +266,12 @@ static void make(NoticeId id, int a, int b)
         /* the box with its upper edge on both sides */
         for (y = 0; y < h; y++) {
             int from = y < TOP_ROWS ? y : y >= h - TOP_ROWS ? h - 1 - y : TOP_ROWS + (y - TOP_ROWS) * 60 / (h - TOP_ROWS);
+            u16 *d = &sPx[y * TEX_W], inside = y > 0 ? d[w / 2 - TEX_W] : 0;
             box_row(y, from, w);
+            for (int x = 0; x < w; x++) {
+                if (d[x] == 0x8000) d[x] = 0;                       /* the shadow of the large box */
+                else if (y >= h - TOP_ROWS && (d[x] & 0x7c1f) == (sPx[(TOP_ROWS - 1) * TEX_W + w / 2] & 0x7c1f)) d[x] = inside;
+            }
         }
         put_text(MARGIN, 14, text, text + strlen(text));
     } else {
@@ -408,8 +413,9 @@ static bool ask(NoticeId id, int a, int b, bool (*still)(void))
     for (;;) {
         still_frame();
         u16 pressed = input_pressed();
-        if (pressed & (KEY_A | KEY_START)) break;
-        if ((pressed & KEY_B) && kNoticeText[id].buttons == NOTICE_BUTTONS_YES_NO) { yes = false; break; }
+        bool question = kNoticeText[id].buttons == NOTICE_BUTTONS_YES_NO;
+        if ((pressed & KEY_A) || ((pressed & KEY_START) && !question)) break;
+        if ((pressed & KEY_B) && question) { yes = false; break; }
         if (still != NULL && !still()) break;
     }
     show(NOTICE_NONE, 0, 0);
