@@ -195,8 +195,11 @@ def main() -> int:
 
         with obj.open("rb") as fh:  # unwind entries land in the linked image; the ROM's .exceptix is empty
             if any(s.name == ".exceptix" and s["sh_size"] for s in ELFFile(fh).iter_sections()):
-                print("DIFF .exceptix: the object adds an exception-table entry the ROM does not have")
-                all_ok = False
+                if any(line.startswith("// exception-table: not linked") for line in head):
+                    print("NOTE .exceptix: the object has an exception table; the link drops it (tools/utilities/lcf_consts.py)")
+                else:
+                    print("DIFF .exceptix: the object adds an exception-table entry the ROM does not have")
+                    all_ok = False
         ctor = None if is_asm else ctor_entry(obj)
         if ctor and matched:  # compiler-generated static initialiser: its .ctor pointer must be the ROM's
             cname, csize, target = ctor
