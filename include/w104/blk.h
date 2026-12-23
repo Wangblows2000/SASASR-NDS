@@ -29,11 +29,11 @@ typedef struct UnkEnt_020dd104 {
     u32 pad;
 } UnkEnt_020dd104;
 
-void func_020d5208(const void *src, void *dst, u32 n);
-void func_020dc868(void *q, void *node, u16 mask, void *cb);
-void func_020dc988(void *q, u32 a, u32 b);
-u32 func_020dc30c(void *q, u32 a, u32 b, u32 c);
-void func_020dce14(void);
+void MI_CpuCopy8(const void *src, void *dst, u32 n);
+void WBT_PostCommand(void *q, void *node, u16 mask, void *cb);
+void WBT_SetPacketLength(void *q, u32 a, u32 b);
+u32 WBT_CallPacketSendHook(void *q, u32 a, u32 b, u32 c);
+void WFSi_ParentEventCallback(void);
 
 #ifdef __cplusplus
 }

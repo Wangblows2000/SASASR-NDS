@@ -1,7 +1,7 @@
 #ifndef W19_TEXTOBJ_H
 #define W19_TEXTOBJ_H
-/* Text/sprite object family around 0x02061600..0x02061a00 (vtable data_0210a774).
- * Lookup table at +0xd4 searched with func_02062810 / func_02062868. */
+/* Text/sprite object family around 0x02061600..0x02061a00 (vtable UiGouraudRect_vtable).
+ * Lookup table at +0xd4 searched with UiKeyframeTrack_FindGouraudKeyframe / UiKeyframeTrack_FindGouraudKeyframeByFrame. */
 #include <nitro/types.h>
 
 #ifdef __cplusplus
@@ -13,10 +13,10 @@ typedef struct {
     u32 f4;
 } W19TblEnt;
 
-W19TblEnt *func_02062810(void *tbl, u32 key);
-W19TblEnt *func_02062868(void *tbl, u32 key);
-W19TblEnt *func_020627c8(void *tbl, u32 key);
-void func_020628c0(void *tbl, void *a, void *b, u32 c, u32 d, u8 e);
+W19TblEnt *UiKeyframeTrack_FindGouraudKeyframe(void *tbl, u32 key);
+W19TblEnt *UiKeyframeTrack_FindGouraudKeyframeByFrame(void *tbl, u32 key);
+W19TblEnt *UiKeyframeTrack_FindKeyframe(void *tbl, u32 key);
+void UiKeyframeTrack_EvaluateGouraud(void *tbl, void *a, void *b, u32 c, u32 d, u8 e);
 
 #ifdef __cplusplus
 }

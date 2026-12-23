@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* 4 (id, value) pairs + enable flag (used by func_0201f754..func_0201f8dc). */
+/* 4 (id, value) pairs + enable flag (used by RaceResults_AddWinPlayer..RaceResults_AddWin). */
 typedef struct UnkSlot_0201f754 {
     u32 id;
     u32 val;

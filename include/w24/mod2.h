@@ -1,6 +1,6 @@
 #ifndef W24_MOD2_H
 #define W24_MOD2_H
-/* Second module (0x02072dd8..): data_0211dc5c = { 0x1c50-byte session object,
+/* Second module (0x02072dd8..): sNetcheck_dwc_netcheck = { 0x1c50-byte session object,
  * 0x11f4-byte context, ... }. Context holds the allocator config at +0x1108. */
 #include <nitro/types.h>
 
@@ -26,7 +26,7 @@ typedef struct {
     u32 f14;
 } W24Mod2;
 
-extern W24Mod2 data_0211dc5c;
+extern W24Mod2 sNetcheck_dwc_netcheck;
 
 #ifdef __cplusplus
 }

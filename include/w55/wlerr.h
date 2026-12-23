@@ -6,8 +6,8 @@
 extern "C" {
 #endif
 
-void func_02041254(s32 a);
-void func_02040444(u32 q, s32 code);
+void NetErrorScreen_Show(s32 a);
+void NetEventQueue_PushSimple(u32 q, s32 code);
 
 static inline BOOL IsMultiBootChild(void) {
     if (*(vu16 *)0x02fffc40 == 2) {
@@ -34,9 +34,9 @@ static inline void LatchError(UnkStruct_wlchild *p, u32 code) {
             break;
         default:
             if (IsMultiBootChild()) {
-                func_02041254(0);
+                NetErrorScreen_Show(0);
             }
-            func_02040444(p->fc, 0xf);
+            NetEventQueue_PushSimple(p->fc, 0xf);
             p->f31a8 = code;
             break;
         }

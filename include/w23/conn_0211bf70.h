@@ -30,7 +30,7 @@ typedef struct {
     W23Conn *conn;  /* 0x04 */
 } W23ConnHolder;
 
-extern W23ConnHolder data_0211bf70;
+extern W23ConnHolder sInet_dwc_connectinet;
 
 #ifdef __cplusplus
 }

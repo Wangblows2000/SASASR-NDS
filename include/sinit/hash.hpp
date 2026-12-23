@@ -7,12 +7,12 @@
 
 class Hash;
 
-extern "C" u32 func_0203b000(Hash *self, const char *s); /* hash of s */
+extern "C" u32 NameHash_FromString(Hash *self, const char *s); /* hash of s */
 
 class Hash {
 public:
     u32 value;
-    Hash(const char *s) { value = func_0203b000(this, s); }
+    Hash(const char *s) { value = NameHash_FromString(this, s); }
 };
 
 typedef void (*VFunc)(void);

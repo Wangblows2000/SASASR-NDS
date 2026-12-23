@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* context at data_0210e9e4 (layout compatible with src/w31/func_0208e968.c) */
+/* context at sWork_dwc_gamestats2 (layout compatible with src/w31/DWCi_Gamestats2Process.c) */
 typedef struct UnkCtx_0210e9e4 {
     s32 state;          /* 0x00 */
     u32 unk4;           /* 0x04 */
@@ -23,7 +23,7 @@ typedef struct UnkCtx_0210e9e4 {
     BOOL (*unk70)(void *, s32);  /* 0x70 */
 } UnkCtx_0210e9e4;
 
-extern UnkCtx_0210e9e4 data_0210e9e4;
+extern UnkCtx_0210e9e4 sWork_dwc_gamestats2;
 
 typedef struct { char s[17]; } UnkHex_0208e52c;
 typedef struct { char s[20]; } UnkStr20_0208e52c;

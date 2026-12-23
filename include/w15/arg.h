@@ -10,7 +10,7 @@ typedef struct UnkStruct_w15arg {
     u8 pad0[0xc];
     s32 *val;      /* 0x0c */
     s32 mode;      /* 0x10 */
-    u8 f14[4];     /* 0x14: object passed to func_0206c650 */
+    u8 f14[4];     /* 0x14: object passed to ScriptVariant_SetInt */
 } UnkStruct_w15arg;
 
 #ifdef __cplusplus

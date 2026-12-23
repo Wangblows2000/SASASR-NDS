@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* named resource entry (ctor func_02056094; name at +0x10, hash at +0x30) */
+/* named resource entry (ctor iSAudioHeap_ctor; name at +0x10, hash at +0x30) */
 typedef struct UnkRes_w16 {
     void *vtbl;    /* 0x00 */
     s32 f4;        /* 0x04 */
@@ -16,7 +16,7 @@ typedef struct UnkRes_w16 {
     u8 loaded;     /* 0x34 */
 } UnkRes_w16;
 
-/* resource manager at data_02118b2c */
+/* resource manager at gAudioHeapMan */
 typedef struct UnkResMgr_w16 {
     u8 pad0[4];
     UnkRes_w16 *f4;      /* 0x04 */
@@ -26,7 +26,7 @@ typedef struct UnkResMgr_w16 {
     UnkRes_w16 *f14;     /* 0x14 */
 } UnkResMgr_w16;
 
-extern UnkResMgr_w16 data_02118b2c;
+extern UnkResMgr_w16 gAudioHeapMan;
 
 #ifdef __cplusplus
 }

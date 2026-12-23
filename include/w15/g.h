@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* parts of the global state at *data_027e0064 used by the 0205xxxx option menus */
+/* parts of the global state at *gGameData used by the 0205xxxx option menus */
 typedef struct UnkGElem_w15 {
     u8 name[10];
     u8 pad[14];
@@ -18,7 +18,7 @@ typedef struct UnkG_w15 {
     u8 sel;  /* 0x1484 */
 } UnkG_w15;
 
-extern UnkG_w15 *data_027e0064;
+extern UnkG_w15 *gGameData;
 
 #ifdef __cplusplus
 }

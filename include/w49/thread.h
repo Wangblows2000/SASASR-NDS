@@ -47,8 +47,8 @@ extern "C" {
 #endif
 typedef void (*W49SwitchCb)(W49Thread *from, W49Thread *to);
 
-/* data_02129724: thread info; data_02129708 is addressed as the base of the
-   same .bss block, so fields past 0x1c alias data_02129724. */
+/* OSi_ThreadInfo: thread info; OSi_SystemCallbackInSwitchThread is addressed as the base of the
+   same .bss block, so fields past 0x1c alias OSi_ThreadInfo. */
 typedef struct {
     u16 isNeedRescheduling; /* 0x00 */
     u16 irqDepth;           /* 0x02 */
@@ -65,8 +65,8 @@ typedef struct {
     W49ThreadInfo info;         /* 0x1c */
 } W49ThreadSys;
 
-extern W49ThreadSys data_02129708;
-extern W49ThreadInfo data_02129724;
+extern W49ThreadSys OSi_SystemCallbackInSwitchThread;
+extern W49ThreadInfo OSi_ThreadInfo;
 #ifdef __cplusplus
 }
 #endif

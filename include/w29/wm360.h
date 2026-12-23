@@ -28,7 +28,7 @@ typedef struct {
     u8 f1e5c;
 } UnkStruct_02120360;
 
-extern UnkStruct_02120360 *data_02120360;
+extern UnkStruct_02120360 *sWork_util_ap_scan;
 
 #ifdef __cplusplus
 }

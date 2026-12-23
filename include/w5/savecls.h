@@ -13,9 +13,9 @@ struct UnkClass_SaveObj {
     virtual void v5();
     virtual void v6();
 };
-extern UnkStruct_Save *data_027e0064;
+extern UnkStruct_Save *gGameData;
 static inline void SaveObj_Flush(void) {
-    UnkStruct_Save *s = data_027e0064;
+    UnkStruct_Save *s = gGameData;
     if (s->flag == 0) {
         ((UnkClass_SaveObj *)s->obj)->v6();
     }
@@ -26,7 +26,7 @@ static inline void SetBit(u8 *bits, int i, int n) {
     }
     SaveObj_Flush();
 }
-extern "C" void func_02013f18(void *p);
+extern "C" void SaveData_CheckShopChallenges(void *p);
 #ifdef __cplusplus
 }
 #endif

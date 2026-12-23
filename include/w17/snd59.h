@@ -1,6 +1,6 @@
 #ifndef W17_SND59_H
 #define W17_SND59_H
-/* C++ only: object (vtable data_021099a8 family) with a sound handle at 0x210. */
+/* C++ only: object (vtable iSAL1_AudioManager_DS_vtable family) with a sound handle at 0x210. */
 struct SndHandle_w17 {
     void *h;      /* 0x210 */
     void *f4;     /* 0x214 */

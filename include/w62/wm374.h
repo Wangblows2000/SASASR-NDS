@@ -10,7 +10,7 @@ typedef struct {
     u8 f6;
 } W62Peer;
 
-/* view of *data_02120374 (see include/w29/wm374.h) */
+/* view of *sWork_util_usb_search (see include/w29/wm374.h) */
 typedef struct {
     u8 pad0[0xf00];
     u8 ff00[0x400];          /* 0xf00 */
@@ -24,7 +24,7 @@ typedef struct {
     u8 f1b96;
 } W62Wm374;
 
-extern W62Wm374 *data_02120374;
+extern W62Wm374 *sWork_util_usb_search;
 
 typedef struct {
     u8 pad0[4];
@@ -41,9 +41,9 @@ typedef struct {
     W62Bss *bss[0x10];
 } W62ScanMsg;
 
-void func_020d74f4(void *p, u32 n);
-s32 func_020e1324(const void *a, const void *b, u32 n);
-void func_020d5208(const void *src, void *dst, u32 n);
+void DC_InvalidateRange(void *p, u32 n);
+s32 memcmp(const void *a, const void *b, u32 n);
+void MI_CpuCopy8(const void *src, void *dst, u32 n);
 
 #ifdef __cplusplus
 }

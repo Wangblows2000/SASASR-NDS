@@ -11,7 +11,7 @@ typedef struct {
     u32 f0[4];
 } W44Fader;
 
-/* data_02126da0 */
+/* sCapParam */
 typedef struct {
     u32 active;
     u32 mode;
@@ -31,13 +31,13 @@ typedef struct {
     s32 curVol;
 } W44SndOut;
 
-extern W44SndOut data_02126da0;
-extern u8 data_02126d60[];
+extern W44SndOut sCapParam;
+extern u8 sMesgQ[];
 
-void func_020d90d8(u32 chMask, u32 a, u32 alarmMask, u32 b);
-u32 func_020d95f0(void);
-void func_020d94a4(u32 flags);
-void func_020d95ac(u32 old);
+void SND_StopTimer(u32 chMask, u32 a, u32 alarmMask, u32 b);
+u32 SND_GetCurrentCommandTag(void);
+void SND_FlushCommand(u32 flags);
+void SND_WaitForCommandProc(u32 old);
 
 #ifdef __cplusplus
 }

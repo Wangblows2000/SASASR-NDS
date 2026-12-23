@@ -15,9 +15,9 @@ typedef struct {
 #define W49_MUTEX_COUNT(m) ((m)->state & 0x00ffffff)
 #define W49_MUTEX_SET_COUNT(m, c) ((m)->state = W49_MUTEX_TYPE(m) | ((c) & 0x00ffffff))
 
-u32 func_020d83fc(void);
-u32 func_020d8410(u32 e);
-void func_020d6d60(W49ThreadQueue *queue);
+u32 OS_DisableInterrupts(void);
+u32 OS_RestoreInterrupts(u32 e);
+void OS_WakeupThread(W49ThreadQueue *queue);
 #ifdef __cplusplus
 }
 #endif

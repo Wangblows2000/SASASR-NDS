@@ -127,26 +127,26 @@ typedef struct {
 } W121Data;
 
 extern "C" {
-extern u8 *data_027e0070;
-extern W121Data data_02104a24;
+extern u8 *gTrack;
+extern W121Data sProjectileTuning;
 extern W121Fx **data_027e0068;
-extern void *data_02118ba8;
-fx32 func_020cdb88(const W121Vec *v);
-void func_020cdbe8(const W121Vec *a, W121Vec *b);
-void func_020cdb08(const W121Vec *a, const W121Vec *b, W121Vec *out);
-fx32 func_020cdacc(const W121Vec *a, const W121Vec *b);
-fx32 func_020ce1a4(fx32 a, fx32 b);
-BOOL func_01ffe080(u8 *g, const W121Vec *a, const W121Vec *b, s32 f, W121Hit *hit, fx32 r);
-void func_0201d110(W121Fx *fx, void *owner, s32 type, s32 a3, s32 a4, s32 a5, u8 a6, s32 a7);
-void func_0201cccc(W121Fx *fx);
-void func_0205ee18(void *mgr, u32 id, W121Vec *pos);
-void func_0201e234(W121Fx *o);
-void func_0201dd44(W121Fx *o);
-void func_0201e53c(W121Fx *o);
-void func_0201ed20(W121Fx *o, BOOL flag);
-void func_0201f070(W121Fx *o, W121Vec *prev);
-void func_020296b0(void *, s32, s32);
-void func_020395b0(void *);
+extern void *gAudioManager;
+fx32 VEC_Mag(const W121Vec *v);
+void VEC_Normalize(const W121Vec *a, W121Vec *b);
+void VEC_CrossProduct(const W121Vec *a, const W121Vec *b, W121Vec *out);
+fx32 VEC_DotProduct(const W121Vec *a, const W121Vec *b);
+fx32 FX_Mul(fx32 a, fx32 b);
+BOOL Track_Raycast(u8 *g, const W121Vec *a, const W121Vec *b, s32 f, W121Hit *hit, fx32 r);
+void Projectile_Launch(W121Fx *fx, void *owner, s32 type, s32 a3, s32 a4, s32 a5, u8 a6, s32 a7);
+void Projectile_InitModel(W121Fx *fx);
+void AudioManager_PlayEffect3D(void *mgr, u32 id, W121Vec *pos);
+void Projectile_UpdateDropped(W121Fx *o);
+void Projectile_UpdateBullet(W121Fx *o);
+void Projectile_UpdateHoming(W121Fx *o);
+void Projectile_Explode(W121Fx *o, BOOL flag);
+void Projectile_CheckHits(W121Fx *o, W121Vec *prev);
+void Racer_SetPickup(void *, s32, s32);
+void Model_UpdateAnims(void *);
 }
 
 /* Cast-pointer helpers: keep Vec temporaries on the stack. */
@@ -205,8 +205,8 @@ static inline void W121_Spawn(void *owner, s32 type)
     for (i = 0; i < 12; i++) {
         fx = tab[i];
         if (!fx->f49) {
-            func_0201d110(fx, owner, type, 0, 0, 0, *((u8 *)owner + 0xc58), 0);
-            func_0201cccc(fx);
+            Projectile_Launch(fx, owner, type, 0, 0, 0, *((u8 *)owner + 0xc58), 0);
+            Projectile_InitModel(fx);
             fx->Start(1);
             break;
         }

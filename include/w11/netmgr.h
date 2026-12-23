@@ -9,10 +9,10 @@ typedef void (*UnkCb_w11)(void *, void *);
 #ifdef __cplusplus
 extern "C" {
 #endif
-void *func_020404b4(void *q);
-void func_020404c8(void *q, void *m);
-void *func_02043668(void *heap, u32 size, s32 tag);
-void *func_02038334(u32 size, void *mem);
+void *NetEventQueue_Peek(void *q);
+void NetEventQueue_Remove(void *q, void *m);
+void *NetHeap_Alloc(void *heap, u32 size, s32 tag);
+void *_ZnwmPv(u32 size, void *mem);
 #ifdef __cplusplus
 }
 #endif
@@ -48,11 +48,11 @@ struct UnkMgr_w11 {
     inline void flush(void *ctx, UnkCb_w11 cb)
     {
         void *m;
-        while ((m = func_020404b4(q)) != 0) {
+        while ((m = NetEventQueue_Peek(q)) != 0) {
             if (cb != 0) {
                 cb(ctx, m);
             }
-            func_020404c8(q, m);
+            NetEventQueue_Remove(q, m);
         }
     }
 #endif

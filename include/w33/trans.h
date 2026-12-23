@@ -41,7 +41,7 @@ typedef struct W33Trans {
     u32 unk724;         /* 0x724 */
 } W33Trans;
 
-extern W33Trans *data_02120d5c;
+extern W33Trans *sTransWork_dwc_transport;
 
 typedef struct W33Hdr {
     u32 size;

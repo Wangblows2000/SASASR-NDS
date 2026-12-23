@@ -20,7 +20,7 @@ typedef struct W9Dict {
     W9DictEnt first;    /* 0x14 */
 } W9Dict;
 
-BOOL func_0203ab08(const s8 *name, const s8 *str);
+BOOL TexturePack_NameEquals(const s8 *name, const s8 *str);
 
 #ifdef __cplusplus
 }

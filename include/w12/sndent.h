@@ -25,7 +25,7 @@ typedef struct {
     UnkStruct_Handle4 fb8;
 } UnkStruct_sndent;
 
-u32 func_0203b000(UnkStruct_Handle4 *h, const char *s);
+u32 NameHash_FromString(UnkStruct_Handle4 *h, const char *s);
 
 #ifdef __cplusplus
 }

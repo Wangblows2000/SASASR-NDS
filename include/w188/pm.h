@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* power-manager state at data_0212b6e0 */
+/* power-manager state at sWork_pm */
 typedef struct {
     u16 init;                                         /* 0x00 */
     u16 _02;
@@ -19,7 +19,7 @@ typedef struct {
     u16 *data;                                        /* 0x38 */
 } W188PmState;
 
-extern W188PmState data_0212b6e0;
+extern W188PmState sWork_pm;
 
 #ifdef __cplusplus
 }

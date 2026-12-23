@@ -9,7 +9,7 @@ typedef struct {
     BOOL needReset;   /* 0x04 */
     u64 tick;         /* 0x08 */
 } W49TickInfo;
-extern W49TickInfo data_02129a48;
+extern W49TickInfo OSi_UseTick;
 #ifdef __cplusplus
 }
 #endif

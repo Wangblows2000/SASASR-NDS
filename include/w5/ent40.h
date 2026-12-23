@@ -11,7 +11,7 @@ typedef struct {
     u8 pad340[0x358 - 0x340];
     u64 v;
 } UnkStruct_Ent40;
-BOOL func_020751c8(UnkStruct_Ent40_e *e);
+BOOL DWC_IsValidFriendData(UnkStruct_Ent40_e *e);
 #ifdef __cplusplus
 }
 #endif

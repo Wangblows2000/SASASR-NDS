@@ -6,7 +6,7 @@
 extern "C" {
 #endif
 
-/* Layout used by func_0201fc08 / func_02020020 / func_0202069c. */
+/* Layout used by RaceResults_ctor / RaceResults_Reset / RaceResults_NextRace. */
 typedef struct UnkEntry_0201fc08 {
     u32 f0;
     u32 f4;

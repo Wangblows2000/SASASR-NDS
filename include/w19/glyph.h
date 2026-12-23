@@ -29,10 +29,10 @@ typedef struct {
     W19KernEnt *kern;
 } W19GlyphTbl;
 
-W19GlyphEnt *func_020613b4(void *ctx, W19GlyphTbl *t, u16 code);
-W19GlyphEnt *func_020613f4(void *ctx, W19GlyphTbl *t);
-W19GlyphEnt *func_02061430(void *ctx, W19GlyphTbl *t, u16 code);
-s32 func_020614bc(void *ctx, W19GlyphTbl *t, u16 a, u16 b);
+W19GlyphEnt *UiFontList_FindGlyph(void *ctx, W19GlyphTbl *t, u16 code);
+W19GlyphEnt *UiFontList_GetFallbackGlyph(void *ctx, W19GlyphTbl *t);
+W19GlyphEnt *UiFontList_GetGlyph(void *ctx, W19GlyphTbl *t, u16 code);
+s32 UiFontList_GetKerning(void *ctx, W19GlyphTbl *t, u16 a, u16 b);
 
 #ifdef __cplusplus
 }

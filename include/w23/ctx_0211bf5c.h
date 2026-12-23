@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* Object returned by func_0206f1cc(1): allocator callbacks + state. */
+/* Object returned by DWCi_AC_GetMemory(1): allocator callbacks + state. */
 typedef void *(*W23AllocFn)(s32 heap, u32 size);
 typedef void (*W23FreeFn)(s32 heap, void *ptr, u32 size);
 
@@ -19,7 +19,7 @@ typedef struct {
     u8 sub;            /* 0x0a */
 } W23Ctx;
 
-/* data_0211bf5c: block pointers, indexed by func_0206f1cc mask. */
+/* sMemory_ac_main: block pointers, indexed by DWCi_AC_GetMemory mask. */
 typedef struct {
     u8 *blk2;  /* 0x00 mask 2 */
     u8 *blk4;  /* 0x04 mask 4 */
@@ -28,9 +28,9 @@ typedef struct {
     u8 *blk10; /* 0x10 mask 0x10 */
 } W23Blocks;
 
-extern W23Blocks data_0211bf5c;
+extern W23Blocks sMemory_ac_main;
 
-void *func_0206f1cc(s32 mask);
+void *DWCi_AC_GetMemory(s32 mask);
 
 #ifdef __cplusplus
 }

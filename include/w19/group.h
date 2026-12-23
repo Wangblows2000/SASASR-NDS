@@ -2,17 +2,17 @@
 #define W19_GROUP_H
 /* Object owning a list of child objects (0x02061d58..0x02061e70): resource
  * at +0x11c (count +0x1c, keys +0x20), child array at +0x120. Children are
- * looked up in the registry data_02118bec. */
+ * looked up in the registry gUiObjects. */
 #include <nitro/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void *func_02063c1c(void *reg, u32 key);
-void func_02063c8c(void *reg, u32 key, u32 b, s32 mode);
-void func_02063e34(void *reg, u32 key);
-void *func_020627bc(void *tbl, u32 idx);
-extern u8 data_02118bec[];
+void *UiObjectRegistry_Find(void *reg, u32 key);
+void UiObjectRegistry_Create(void *reg, u32 key, u32 b, s32 mode);
+void UiObjectRegistry_Destroy(void *reg, u32 key);
+void *UiKeyframeTrack_GetKeyframe(void *tbl, u32 idx);
+extern u8 gUiObjects[];
 #ifdef __cplusplus
 }
 

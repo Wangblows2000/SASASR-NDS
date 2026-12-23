@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* geometry command buffer state at data_02126368 */
+/* geometry command buffer state at NNS_G3dGeBuffer */
 typedef struct {
     u32 count;
     u32 data[0xc0];
@@ -19,11 +19,11 @@ typedef struct {
     u32 useAsync;
 } W44GeState;
 
-extern W44GeState data_02126368;
+extern W44GeState NNS_G3dGeBuffer;
 
-void func_020c6050(void);
-void func_020c6088(void);
-void func_020c6124(u32 op, const u32 *params, u32 n);
+void NNS_G3dGeFlushBuffer(void);
+void NNS_G3dGeWaitSendDL(void);
+void NNS_G3dGeBufferOP_N(u32 op, const u32 *params, u32 n);
 
 #ifdef __cplusplus
 }

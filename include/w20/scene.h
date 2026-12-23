@@ -1,7 +1,7 @@
 #ifndef W20_SCENE_H
 #define W20_SCENE_H
-/* Object set built from a resource table (ctor func_020645bc): entries of
- * {key pointer, object} looked up in the global registry data_02118bec. */
+/* Object set built from a resource table (ctor UiScene_ctor): entries of
+ * {key pointer, object} looked up in the global registry gUiObjects. */
 #include <nitro/types.h>
 #include <w20/obj.h>
 
@@ -40,9 +40,9 @@ struct W20Registry {
     u32 f0;
     void *f4;
 };
-extern W20Registry data_02118bec;
+extern W20Registry gUiObjects;
 
-extern "C" W20Obj *func_02063c1c(W20Registry *, u32);
+extern "C" W20Obj *UiObjectRegistry_Find(W20Registry *, u32);
 #endif
 
 #endif

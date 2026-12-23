@@ -33,17 +33,17 @@ struct UnkStruct_0201cc14 {
     UnkObj_0201cc14 *f6c;
     u8 f70[4];
 };
-extern "C" u8 data_02104ac4[];
-extern "C" void *data_02114600;
-extern "C" void func_0200ccac(void *, void *);
-extern "C" void func_0200d284(void *);
-extern "C" void func_0200ef00(void *);
-extern "C" void func_02038344(void *);
+extern "C" u8 Projectile_vtable[];
+extern "C" void *gMinimap;
+extern "C" void Minimap_RemoveItem(void *, void *);
+extern "C" void MinimapItem_dtor(void *);
+extern "C" void Entity_dtorBase(void *);
+extern "C" void _ZdlPv(void *);
 
 static inline void Dtor_0201cc14(UnkStruct_0201cc14 *p) {
-    p->vt = data_02104ac4;
-    if (data_02114600 != 0) {
-        func_0200ccac(data_02114600, p->f70);
+    p->vt = Projectile_vtable;
+    if (gMinimap != 0) {
+        Minimap_RemoveItem(gMinimap, p->f70);
     }
     ((UnkClass_0201cc14 *)p)->v14(0);
     if (p->f6c != 0) {
@@ -53,8 +53,8 @@ static inline void Dtor_0201cc14(UnkStruct_0201cc14 *p) {
         p->f40->v1();
     }
     p->f40 = 0;
-    func_0200d284(p->f70);
-    func_0200ef00(p);
+    MinimapItem_dtor(p->f70);
+    Entity_dtorBase(p);
 }
 #ifdef __cplusplus
 }

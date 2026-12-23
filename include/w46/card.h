@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* card/backup command context at data_02128940 */
+/* card/backup command context at cardi_common */
 typedef struct UnkCard_02128940 {
     u32 *cmd;      /* 0x00 */
     u32 flags;     /* 0x04 */
@@ -24,7 +24,7 @@ typedef struct UnkCard_02128940 {
     u8 busyQueue[8];     /* 0x4f4 */
 } UnkCard_02128940;
 
-extern UnkCard_02128940 data_02128940;
+extern UnkCard_02128940 cardi_common;
 
 #ifdef __cplusplus
 }

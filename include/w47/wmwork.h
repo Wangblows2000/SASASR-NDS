@@ -5,12 +5,12 @@
 extern "C" {
 #endif
 
-extern u8 *data_02129600;
+extern u8 *gMBParentWork;
 
-s32 func_020d83fc(void);
-void func_020d8410(s32 e);
-BOOL func_020d1f88(u32 idx);
-void func_020d5208(const void *src, void *dst, u32 size);
+s32 OS_DisableInterrupts(void);
+void OS_RestoreInterrupts(s32 e);
+BOOL IsChildAidValid(u32 idx);
+void MI_CpuCopy8(const void *src, void *dst, u32 size);
 
 #ifdef __cplusplus
 }

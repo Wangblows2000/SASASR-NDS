@@ -26,11 +26,11 @@ typedef struct W9KRoot {
     u32 k18;
 } W9KRoot;
 
-extern u32 func_020e378c(const char *s);
-extern u32 func_02060de8(const char *s, u32 len, u32 poly);
+extern u32 strlen(const char *s);
+extern u32 Hash_Lookup2(const char *s, u32 len, u32 poly);
 
 static inline u32 W9_HashName(const char *s) {
-    return func_02060de8(s, func_020e378c(s), 0x04c11db7);
+    return Hash_Lookup2(s, strlen(s), 0x04c11db7);
 }
 
 #ifdef __cplusplus

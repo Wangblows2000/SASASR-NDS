@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* Simple stack/top allocator around data_02114f5c / data_02114f98 */
+/* Simple stack/top allocator around gHeapState / gHeaps */
 #define W9_HEAP_TOP_MAGIC 0x2b3cea12
 #define W9_HEAP_BLK_MAGIC 0x1ea7beef
 
@@ -39,10 +39,10 @@ typedef struct W9HeapState {
     s32 count;             /* 0x08 */
 } W9HeapState;
 
-extern W9HeapState data_02114f5c;
-extern s32 data_02114f78[];
-extern W9Heap data_02114f98[];
-extern W9Heap data_02114fa8;
+extern W9HeapState gHeapState;
+extern s32 gHeapStack[];
+extern W9Heap gHeaps[];
+extern W9Heap gTempHeap;
 
 #ifdef __cplusplus
 }

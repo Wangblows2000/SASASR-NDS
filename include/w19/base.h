@@ -1,6 +1,6 @@
 #ifndef W19_BASE_H
 #define W19_BASE_H
-/* Base of the object family around 0x02063218 (vtable data_0210aa24).
+/* Base of the object family around 0x02063218 (vtable UiObject_vtable).
  * Only the slots called directly are named; slot N = byte offset N*4. */
 #include <nitro/types.h>
 

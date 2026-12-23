@@ -21,7 +21,7 @@ typedef struct W32Peer {
     u8 pad17[1];
 } W32Peer;
 
-/* object returned by func_020996c0 */
+/* object returned by DWCi_GetMatchCnt */
 typedef struct W32Obj {
     u8 pad0[4];
     u32 *unk4;          /* 0x04 */
@@ -119,7 +119,7 @@ typedef struct W32Obj {
     u32 unk7D0;         /* 0x7d0 */
 } W32Obj;
 
-W32Obj *func_020996c0(void);
+W32Obj *DWCi_GetMatchCnt(void);
 
 #ifdef __cplusplus
 }

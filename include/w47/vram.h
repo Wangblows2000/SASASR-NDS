@@ -14,11 +14,11 @@ typedef struct {
     u32 bank;
 } W47_VramSlot;
 
-extern u32 data_02113a80;
+extern u32 GXi_DmaId;
 
-void func_020d4c0c(u32 dma, const void *src, void *dst, u32 size, void *cb, void *arg, BOOL flag);
-void func_020d4a9c(u32 dma, const void *src, void *dst, u32 size, BOOL flag);
-void func_020d5088(const void *src, void *dst, u32 size);
+void MIi_DmaCopy32Async(u32 dma, const void *src, void *dst, u32 size, void *cb, void *arg, BOOL flag);
+void MIi_DmaCopy32(u32 dma, const void *src, void *dst, u32 size, BOOL flag);
+void MIi_CpuCopy32(const void *src, void *dst, u32 size);
 
 #ifdef __cplusplus
 }

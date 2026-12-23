@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* menu/name-entry context at data_0212030c (0x02084xxx-0x02085xxx) */
+/* menu/name-entry context at sState_util_setting_list (0x02084xxx-0x02085xxx) */
 typedef struct {
     u8 pad0[0x8];
     void *f8;           /* 0x08 */
@@ -31,10 +31,10 @@ typedef struct {
     UnkSub_0212030c *f8; /* 0x08 */
 } UnkObj_0212030c;
 
-extern UnkObj_0212030c data_0212030c;
+extern UnkObj_0212030c sState_util_setting_list;
 
-s32 func_020cda5c(s32 a, s32 b); /* a / b */
-s32 func_020cda84(s32 a, s32 b); /* a % b */
+s32 FX_DivS32(s32 a, s32 b); /* a / b */
+s32 FX_ModS32(s32 a, s32 b); /* a % b */
 
 #ifdef __cplusplus
 }

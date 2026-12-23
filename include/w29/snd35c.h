@@ -24,7 +24,7 @@ typedef struct {
     u8 f1f;
 } UnkStruct_0212035c;
 
-extern UnkStruct_0212035c *data_0212035c;
+extern UnkStruct_0212035c *sScrollBar_util_scroll_bar;
 
 #ifdef __cplusplus
 }

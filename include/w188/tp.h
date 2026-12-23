@@ -22,7 +22,7 @@ typedef struct {
     s32 yDotInv;     /* 0x30 */
 } W188TpCalib;
 
-/* touch-panel state at data_0212b6a4 */
+/* touch-panel state at sWork_tp */
 typedef struct {
     u16 init;                                  /* 0x00 */
     u16 _02;
@@ -40,7 +40,7 @@ typedef struct {
     u16 busy;                                  /* 0x3a */
 } W188TpState;
 
-extern W188TpState data_0212b6a4;
+extern W188TpState sWork_tp;
 
 #ifdef __cplusplus
 }

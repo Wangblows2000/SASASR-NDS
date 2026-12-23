@@ -19,14 +19,14 @@ typedef struct {
     W192ThreadInfo *info;
 } W192Sys;
 
-extern W192Mutex data_0212ca4c[];
-extern W192Sys data_02129724;
-extern u32 data_0212ca04[];
-extern u32 data_0212ca28[];
+extern W192Mutex __cs[];
+extern W192Sys OSi_ThreadInfo;
+extern u32 __cs_id[];
+extern u32 __cs_ref[];
 
-BOOL func_020d7340(W192Mutex *m);
-void func_020d72bc(W192Mutex *m);
-void func_020d72f8(W192Mutex *m);
+BOOL OS_TryLockMutex(W192Mutex *m);
+void OS_LockMutex(W192Mutex *m);
+void OS_UnlockMutex(W192Mutex *m);
 
 typedef struct {
     u32 open_mode : 2;
@@ -68,7 +68,7 @@ typedef struct W192File {
     void *ref_con;           /* 0x48 */
 } W192File;
 
-extern W192File data_02113d18[3];
+extern W192File __files[3];
 
 #ifdef __cplusplus
 }
@@ -76,25 +76,25 @@ extern W192File data_02113d18[3];
 
 #pragma thumb on
 static inline W192ThreadInfo *W192_GetThread(void) {
-    return data_02129724.info;
+    return OSi_ThreadInfo.info;
 }
 
 static inline void W192_Begin(int idx) {
-    if (!func_020d7340(&data_0212ca4c[idx])) {
-        data_0212ca04[idx] = W192_GetThread()->cur;
-        data_0212ca28[idx] = 1;
-    } else if (W192_GetThread()->cur == data_0212ca04[idx]) {
-        data_0212ca28[idx]++;
+    if (!OS_TryLockMutex(&__cs[idx])) {
+        __cs_id[idx] = W192_GetThread()->cur;
+        __cs_ref[idx] = 1;
+    } else if (W192_GetThread()->cur == __cs_id[idx]) {
+        __cs_ref[idx]++;
     } else {
-        func_020d72bc(&data_0212ca4c[idx]);
-        data_0212ca04[idx] = W192_GetThread()->cur;
-        data_0212ca28[idx] = 1;
+        OS_LockMutex(&__cs[idx]);
+        __cs_id[idx] = W192_GetThread()->cur;
+        __cs_ref[idx] = 1;
     }
 }
 
 static inline void W192_End(int idx) {
-    if (--data_0212ca28[idx] == 0) {
-        func_020d72f8(&data_0212ca4c[idx]);
+    if (--__cs_ref[idx] == 0) {
+        OS_UnlockMutex(&__cs[idx]);
     }
 }
 #pragma thumb reset

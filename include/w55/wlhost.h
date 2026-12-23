@@ -1,6 +1,6 @@
 #ifndef W55_WLHOST_H
 #define W55_WLHOST_H
-/* w55: kind-1 wireless object (ctor func_02046f88), singleton data_02117848. */
+/* w55: kind-1 wireless object (ctor WirelessHostLink_ctor), singleton gWirelessHostLink. */
 #include <nitro/types.h>
 #ifdef __cplusplus
 extern "C" {
@@ -38,9 +38,9 @@ typedef struct {
     u32 f31dc;
 } UnkStruct_wlhost;
 
-extern UnkStruct_wlhost *data_02117848;
+extern UnkStruct_wlhost *gWirelessHostLink;
 
-void func_02040444(u32 q, s32 code);
+void NetEventQueue_PushSimple(u32 q, s32 code);
 
 static inline void LatchHostError(UnkStruct_wlhost *p, u32 code) {
     if (p->f31a8 == 0) {
@@ -58,7 +58,7 @@ static inline void LatchHostError(UnkStruct_wlhost *p, u32 code) {
         case 15:
             break;
         default:
-            func_02040444(p->fc, 0xf);
+            NetEventQueue_PushSimple(p->fc, 0xf);
             p->f31a8 = code;
             break;
         }

@@ -5,15 +5,15 @@
 extern "C" {
 #endif
 
-/* 8-byte tagged value {data, type}; func_0206c784 is its destructor,
-   func_0206c61c(dst, src) assigns it into a menu item slot */
+/* 8-byte tagged value {data, type}; ScriptVariant_dtor is its destructor,
+   ScriptVariant_Assign(dst, src) assigns it into a menu item slot */
 typedef struct UnkVar_w15 {
     s32 a;
     s32 b;
 } UnkVar_w15;
 
-void func_0206c61c(void *dst, UnkVar_w15 *src);
-void func_0206c784(UnkVar_w15 *v);
+void ScriptVariant_Assign(void *dst, UnkVar_w15 *src);
+void ScriptVariant_dtor(UnkVar_w15 *v);
 
 #ifdef __cplusplus
 }

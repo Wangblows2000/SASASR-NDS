@@ -52,8 +52,8 @@ typedef struct W34GConn {
     s32 unk19C;         /* 0x19c */
 } W34GConn;
 
-BOOL func_0209ebc0(W34GBuf *b, const char *s, s32 n);
-BOOL func_0209eaa8(W34GBuf *b, s32 grow);
+BOOL ghiAppendDataToBuffer(W34GBuf *b, const char *s, s32 n);
+BOOL ghiResizeBuffer(W34GBuf *b, s32 grow);
 
 #ifdef __cplusplus
 }

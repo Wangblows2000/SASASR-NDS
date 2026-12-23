@@ -25,13 +25,13 @@ typedef struct {
     W49HeapDesc *heapArray; /* 0x10 */
 } W49HeapInfo;
 
-extern W49HeapInfo *data_02129984[];
+extern W49HeapInfo *OSiHeapInfo[];
 
 #define W49_ROUNDUP32(x)   (((u32)(x) + 0x1f) & ~0x1f)
 #define W49_ROUNDDOWN32(x) ((u32)(x) & ~0x1f)
 
-u32 func_020d83fc(void);
-u32 func_020d8410(u32 e);
+u32 OS_DisableInterrupts(void);
+u32 OS_RestoreInterrupts(u32 e);
 #ifdef __cplusplus
 }
 #endif

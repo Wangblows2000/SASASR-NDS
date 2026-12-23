@@ -15,12 +15,12 @@ typedef struct {
     u16 fc;
 } UnkStruct_0212037c;
 
-extern UnkStruct_0212037c *data_0212037c;
+extern UnkStruct_0212037c *sWork_mov_mbp;
 
-s32 func_020d1334(u16 aid, s32 a);
-u32 func_020d83fc(void);
-void func_020d8410(u32 e);
-void func_020d4270(u16 aid);
+s32 MB_CommResponseRequest(u16 aid, s32 a);
+u32 OS_DisableInterrupts(void);
+void OS_RestoreInterrupts(u32 e);
+void MB_DisconnectChild(u16 aid);
 
 #ifdef __cplusplus
 }

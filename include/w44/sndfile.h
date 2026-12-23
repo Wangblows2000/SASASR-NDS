@@ -62,7 +62,7 @@ typedef struct {
     u32 f9c;
 } W44StrmFile;
 
-extern W44StrmFile *data_02126df4;
+extern W44StrmFile *sCurrent;
 
 static inline void *W44_Ofs(const void *base, u32 ofs) {
     if (ofs == 0) {
@@ -71,11 +71,11 @@ static inline void *W44_Ofs(const void *base, u32 ofs) {
     return (u8 *)base + ofs;
 }
 
-BOOL func_020cb2cc(W44FileID *id, const char *path);
-void func_020cb280(void *file);
-BOOL func_020cb33c(void *file, W44FileID id);
-BOOL func_020cb36c(void *file, const char *path, u32 mode);
-BOOL func_020c7328(W44StrmFile *p, u32 a, u32 b);
+BOOL FS_ConvertPathToFileID(W44FileID *id, const char *path);
+void FS_InitFile(void *file);
+BOOL FS_OpenFileFast(void *file, W44FileID id);
+BOOL FS_OpenFileEx(void *file, const char *path, u32 mode);
+BOOL SndArc_ReadHeaders(W44StrmFile *p, u32 a, u32 b);
 
 #ifdef __cplusplus
 }

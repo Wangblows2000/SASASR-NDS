@@ -30,7 +30,7 @@ struct W36HtReq {
     void (*cb4)(W36HtReq *r, s32 a1);
 };
 
-void func_020aeda4(W36HtConn *o);
+void gti2CloseSocket(W36HtConn *o);
 
 #ifdef __cplusplus
 }

@@ -22,9 +22,9 @@ typedef struct {
     W187WaveArcLink link[4];  /* 0x18 */
 } W187Bank;
 
-void func_020d92d8(void);
-void func_020d92e8(void);
-void func_020d7510(void *p, u32 size);
+void SNDi_LockMutex(void);
+void SNDi_UnlockMutex(void);
+void DC_StoreRange(void *p, u32 size);
 
 #ifdef __cplusplus
 }

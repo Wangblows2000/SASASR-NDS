@@ -35,10 +35,10 @@ typedef struct {
     W62Wm380Work *f4;
 } W62Wm380;
 
-extern W62Wm380 data_02120380;
+extern W62Wm380 sState_mov_wh;
 
-void func_0208ad94(s32 err);
-void func_0208ad44(s32 st);
+void DWCi_MOV_WH_SetError(s32 err);
+void DWCi_MOV_WH_ChangeSysState(s32 st);
 
 #ifdef __cplusplus
 }

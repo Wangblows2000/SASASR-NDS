@@ -1,0 +1,16 @@
+/* templates.py: lifted from the ROM instruction stream, verified by match.py. */
+#include <nitro/types.h>
+
+#pragma thumb on
+
+extern u8 gHeapSizes[];
+
+void Heap_SetSize(s32 p0, s32 p1) {
+    s32 v0 = (s32)p1;
+    if ((u32)(s32)p1 < (u32)0x14) {
+        v0 = 0x14;
+    }
+    *(u32 *)((u8 *)gHeapSizes + ((s32)p0 << 2)) = ((v0 + 0x1f) & ~0x1f);
+}
+
+#pragma thumb reset

@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* typed view of the context in include/w31/ctx454.h (data_02120454.p) */
+/* typed view of the context in include/w31/ctx454.h (sWork_dwc_main.p) */
 typedef void (*UnkCb93_02120454)(s32 err, BOOL a, BOOL b, u8 id, s32 c, u32 arg);
 
 typedef struct UnkCtx93_02120454 {
@@ -52,7 +52,7 @@ typedef struct {
     UnkCtx93_02120454 *p; /* 0x04 */
 } UnkStruct93_02120454;
 
-extern UnkStruct93_02120454 data_02120454;
+extern UnkStruct93_02120454 sWork_dwc_main;
 
 #ifdef __cplusplus
 }

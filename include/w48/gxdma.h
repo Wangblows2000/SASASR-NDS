@@ -17,7 +17,7 @@ typedef struct {
     u32 fifoIrq;
     void *handler;
 } GxDmaWork_w48;
-extern GxDmaWork_w48 data_0212967c;
+extern GxDmaWork_w48 sDmaParams_mi_dma_gxcommand;
 
 #ifdef __cplusplus
 }

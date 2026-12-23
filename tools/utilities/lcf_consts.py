@@ -26,7 +26,7 @@ if lines:
     text = text[:m.end()] + "\n" + "\n".join(lines) + text[m.end():]
     lcf.write_text(text)
 # The original link kept no exception tables: the ROM's .exceptix is empty although several C++
-# runtime functions (func_020e9980, func_020ea43c, ...) only match when compiled with exceptions on.
+# runtime functions (Exception_UnwindStack, vec_DestroyRange, ...) only match when compiled with exceptions on.
 # dsd always writes an EXCEPTION directive, which would emit those tables; drop it.
 stripped = re.sub(r"(?m)^[ \t]*EXCEPTION[ \t]*\n", "", text)
 if stripped != text:

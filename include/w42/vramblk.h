@@ -38,7 +38,7 @@ static inline void W42VBlk_Push(W42VBlk **list, W42VBlk *b) {
     *list = b;
 }
 
-BOOL func_020c0aa0(W42VBlk **list, W42VBlk **free, W42VRegion *r);
+BOOL TryToMergeBlockRegion_(W42VBlk **list, W42VBlk **free, W42VRegion *r);
 
 #ifdef __cplusplus
 }

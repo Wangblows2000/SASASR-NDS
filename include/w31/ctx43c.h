@@ -42,7 +42,7 @@ typedef struct {
     UnkCtx_0212043c *ctx; /* 0x0c */
 } UnkStruct_0212043c;
 
-extern UnkStruct_0212043c data_0212043c;
+extern UnkStruct_0212043c sWork_dwc_friend;
 
 #ifdef __cplusplus
 }

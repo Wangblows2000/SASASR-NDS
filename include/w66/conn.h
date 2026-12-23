@@ -70,18 +70,18 @@ typedef struct W66SockAddrIn {
     u32 addr;
 } W66SockAddrIn;
 
-void func_0209c578(s32 type, s32 cat, s32 level, const char *fmt, ...);
-void func_0209ef70(W66Conn *c, s32 a, s32 b);
-s32 func_0209bd00(s32 domain, s32 type, s32 proto);
-s32 func_0209be4c(s32 sock);
-s32 func_0209bef8(s32 s, s32 v);
-BOOL func_0209bf74(s32 s, s32 val);
-s32 func_0209bd68(s32 s, const W66SockAddrIn *addr, s32 len);
-s32 func_0209be58(s32 sock, s32 *rd, s32 *wr, s32 *ex);
-BOOL func_0209ebc0(W66Buf *b, const char *s, s32 n);
-void func_0209ee4c(W66Buf *b);
-BOOL func_0209ee60(W66Conn *c);
-BOOL func_0209efec(W66Conn *c);
+void gsDebugFormat(s32 type, s32 cat, s32 level, const char *fmt, ...);
+void ghiCallProgressCallback(W66Conn *c, s32 a, s32 b);
+s32 socket(s32 domain, s32 type, s32 proto);
+s32 GOAGetLastError(s32 sock);
+s32 SetSockBlocking(s32 s, s32 v);
+BOOL SetReceiveBufferSize(s32 s, s32 val);
+s32 connect(s32 s, const W66SockAddrIn *addr, s32 len);
+s32 GSISocketSelect(s32 sock, s32 *rd, s32 *wr, s32 *ex);
+BOOL ghiAppendDataToBuffer(W66Buf *b, const char *s, s32 n);
+void ghiResetBuffer(W66Buf *b);
+BOOL ghiSendBufferedData(W66Conn *c);
+BOOL ghiDecryptReceivedData(W66Conn *c);
 
 #ifdef __cplusplus
 }

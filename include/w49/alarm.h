@@ -21,14 +21,14 @@ typedef struct {
     W49Alarm *head;    /* 0x04 */
     W49Alarm *tail;    /* 0x08 */
 } W49AlarmQueue;
-extern W49AlarmQueue data_02129a58;
+extern W49AlarmQueue OSi_UseAlarm;
 
-u32 func_020d83fc(void);
-u32 func_020d8410(u32 e);
-void func_020d86f4(void);
-u64 func_020d7dd8(void);
-void func_020d7ef8(W49Alarm *alarm, u64 fire);
-void func_020d7e5c(W49Alarm *alarm);
+u32 OS_DisableInterrupts(void);
+u32 OS_RestoreInterrupts(u32 e);
+void OS_Terminate(void);
+u64 OS_GetTick(void);
+void OSi_InsertAlarm(W49Alarm *alarm, u64 fire);
+void OSi_SetTimer(W49Alarm *alarm);
 #ifdef __cplusplus
 }
 #endif

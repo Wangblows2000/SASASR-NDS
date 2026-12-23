@@ -37,12 +37,12 @@ typedef struct W45Reader {
     u32 pos;
 } W45Reader;
 
-s32 func_020cb77c(W45Reader *r, void *dst, u32 len);
-BOOL func_020caae4(W45File *f, u32 cmd, BOOL block);
-void *func_020cacc4(const char *path, u32 *id, char *buf);
-void func_020cb280(W45File *f);
-BOOL func_020cc2e4(W45File *f, u32 *out);
-BOOL func_020cc30c(W45File *f, u32 *out);
+s32 FSi_ReadTable(W45Reader *r, void *dst, u32 len);
+BOOL FSi_SendCommand(W45File *f, u32 cmd, BOOL block);
+void *FS_NormalizePath(const char *path, u32 *id, char *buf);
+void FS_InitFile(W45File *f);
+BOOL FSi_GetRomFatFileLength(W45File *f, u32 *out);
+BOOL FSi_GetRomFatFilePosition(W45File *f, u32 *out);
 
 #ifdef __cplusplus
 }

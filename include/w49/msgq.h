@@ -13,10 +13,10 @@ typedef struct {
     s32 usedCount;               /* 0x1c */
 } W49MessageQueue;
 
-u32 func_020d83fc(void);
-u32 func_020d8410(u32 e);
-void func_020d6d2c(W49ThreadQueue *queue);
-void func_020d6d60(W49ThreadQueue *queue);
+u32 OS_DisableInterrupts(void);
+u32 OS_RestoreInterrupts(u32 e);
+void OS_SleepThread(W49ThreadQueue *queue);
+void OS_WakeupThread(W49ThreadQueue *queue);
 #ifdef __cplusplus
 }
 #endif

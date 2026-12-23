@@ -34,19 +34,19 @@ struct W87Node {
 };
 
 extern "C" {
-s32 func_02059674(W87Voice *v);
-void func_0205966c(W87Voice *v, s32 mode);
-void func_020595ac(W87Voice *v, s32 x);
+s32 iSAL1_PlaybackItem_GetPlaybackType(W87Voice *v);
+void iSAL1_PlaybackItem_SetPlaybackType(W87Voice *v, s32 mode);
+void iSAL1_PlaybackItem_SetGroup(W87Voice *v, s32 x);
 }
 
 /* Push owner params (f30,f38,f40,f4c,f58,f5c,f60,f6e) to a voice. */
 template <class T> static inline void W87Apply(T *o, W87Voice *s) {
     if (s != NULL) {
-        if (o->f38 != func_02059674(s)) {
+        if (o->f38 != iSAL1_PlaybackItem_GetPlaybackType(s)) {
             if (s->v17() == 1) {
                 s->v0e();
             }
-            func_0205966c(s, o->f38);
+            iSAL1_PlaybackItem_SetPlaybackType(s, o->f38);
         }
         switch (o->f38) {
         case 0: {
@@ -70,7 +70,7 @@ template <class T> static inline void W87Apply(T *o, W87Voice *s) {
         }
         }
         s->v06(o->f6e);
-        func_020595ac(s, o->f30);
+        iSAL1_PlaybackItem_SetGroup(s, o->f30);
     }
 }
 

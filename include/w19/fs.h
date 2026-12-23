@@ -11,11 +11,11 @@ typedef struct {
     u8 pad10[0x38];
 } W19File;
 
-void func_020cb280(W19File *f);                 /* init */
-BOOL func_020cb61c(W19File *f, const char *p);  /* open */
-u32 func_020cb628(W19File *f);                  /* length */
-BOOL func_020cb3b8(W19File *f);                 /* close */
-s32 func_020cb45c(W19File *f, void *dst, s32 n); /* read */
+void FS_InitFile(W19File *f);                 /* init */
+BOOL FS_OpenFile(W19File *f, const char *p);  /* open */
+u32 FS_GetLength(W19File *f);                  /* length */
+BOOL FS_CloseFile(W19File *f);                 /* close */
+s32 FS_ReadFile(W19File *f, void *dst, s32 n); /* read */
 
 #ifdef __cplusplus
 }

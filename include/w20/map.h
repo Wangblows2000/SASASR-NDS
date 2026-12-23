@@ -1,6 +1,6 @@
 #ifndef W20_MAP_H
 #define W20_MAP_H
-/* Binary search tree keyed by u32 (lookup func_02064138); nodes are embedded
+/* Binary search tree keyed by u32 (lookup UiObjectRegistry_FindNode); nodes are embedded
  * at +4 of their owner objects (owner = node - 4). */
 #include <nitro/types.h>
 #include <w20/obj.h>
@@ -18,7 +18,7 @@ struct W20Map {
     W20MapNode *root;
 };
 
-extern "C" W20MapNode *func_02064138(W20Map *t, const u32 *key);
+extern "C" W20MapNode *UiObjectRegistry_FindNode(W20Map *t, const u32 *key);
 
 /* static_cast from the embedded node base (at +4) to the owner */
 struct W20MapBase0 {
@@ -40,7 +40,7 @@ struct W20MapVOwner : W20VBase, W20MapNode {
 
 static inline W20MapVOwner *W20Map_Find(W20Map *m, u32 key) {
     u32 k = key;
-    return static_cast<W20MapVOwner *>(func_02064138(m, &k));
+    return static_cast<W20MapVOwner *>(UiObjectRegistry_FindNode(m, &k));
 }
 #endif
 

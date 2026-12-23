@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* Unwinder context of the CodeWarrior ARM C++ exception runtime
- * (filled by __rethrow, walked by func_020ea1f0). */
+ * (filled by __rethrow, walked by Exception_HandleThrow). */
 typedef struct ExcContext {
     u32 unk0;
     u32 unk4;
@@ -27,7 +27,7 @@ typedef struct ExcContext {
     u8 useR7;      /* 0x6c */
 } ExcContext;
 
-/* Exception-table lookup result (see func_020e9718). */
+/* Exception-table lookup result (see Exception_FindRecord). */
 typedef struct ExcInfo {
     u32 start;
     u32 info;

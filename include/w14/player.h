@@ -1,4 +1,4 @@
-/* w14: per-player record returned by func_0204ac08(data_02118478, idx, 1). */
+/* w14: per-player record returned by FrontEnd_GetPlayerData(gFrontEnd, idx, 1). */
 #ifndef W14_PLAYER_H
 #define W14_PLAYER_H
 
@@ -21,7 +21,7 @@ typedef struct {
     u8 fa_hi : 2;
 } UnkPlayer_w14;
 
-/* 8-byte value object passed to func_0206c61c, destroyed by func_0206c784. */
+/* 8-byte value object passed to ScriptVariant_Assign, destroyed by ScriptVariant_dtor. */
 typedef struct {
     s32 val;
     s32 type;
@@ -39,18 +39,18 @@ typedef struct {
 extern "C" {
 #endif
 extern void *data_027e018c;
-extern void *data_02118478;
-void *func_02043154(void *);
-u32 func_02041f94(void *);
-BOOL func_02041f6c(void *, u32);
-UnkPlayer_w14 *func_0204ac08(void *, u32, s32);
-void func_0206c61c(void *, UnkVal_w14 *);
-void func_0206c650(void *, s32);
-void func_0206c784(UnkVal_w14 *);
-UnkVal_w14 *func_0206cf10(void *, UnkVal_w14 *, s32);
-s32 func_0206a0a0(UnkVal_w14 *);
-void func_0206cf2c(void *, UnkVal_w14 *, s32, UnkVal_w14 *);
-extern u8 data_0210afe0[];
+extern void *gFrontEnd;
+void *NetManager_GetSession(void *);
+u32 NetSession_GetLocalPlayer(void *);
+BOOL NetSession_IsPlayerActive(void *, u32);
+UnkPlayer_w14 *FrontEnd_GetPlayerData(void *, u32, s32);
+void ScriptVariant_Assign(void *, UnkVal_w14 *);
+void ScriptVariant_SetInt(void *, s32);
+void ScriptVariant_dtor(UnkVal_w14 *);
+UnkVal_w14 *ScriptArrayType_GetAt(void *, UnkVal_w14 *, s32);
+s32 ScriptVariant_ToInt(UnkVal_w14 *);
+void ScriptArrayType_SetAt(void *, UnkVal_w14 *, s32, UnkVal_w14 *);
+extern u8 gScriptArrayType[];
 #ifdef __cplusplus
 }
 #endif

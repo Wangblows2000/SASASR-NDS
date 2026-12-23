@@ -40,15 +40,15 @@ typedef struct W44HeapList {
     u8 pad21[3];
 } W44HeapList;
 
-extern u8 data_021263b0[];
-extern u8 data_021263bc[];
-extern W44Player data_021263c8[];
-extern W44HeapList data_02126808[];
+extern u8 sFreeList[];
+extern u8 sPrioList[];
+extern W44Player sSeqPlayer[];
+extern W44HeapList sPlayer[];
 
-void *func_020c02f0(void *list, void *obj);
-void func_020c02b4(void *list, void *obj);
-void func_020c0224(void *list, void *obj);
-void func_020c027c(void *list, void *next, void *obj);
+void *NNS_FndGetNextListObject(void *list, void *obj);
+void NNS_FndRemoveListObject(void *list, void *obj);
+void NNS_FndAppendListObject(void *list, void *obj);
+void NNS_FndInsertListObject(void *list, void *next, void *obj);
 
 #ifdef __cplusplus
 }

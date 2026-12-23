@@ -33,7 +33,7 @@ typedef struct {
     UnkCtx_02120454 *p; /* 0x04 */
 } UnkStruct_02120454;
 
-extern UnkStruct_02120454 data_02120454;
+extern UnkStruct_02120454 sWork_dwc_main;
 
 #ifdef __cplusplus
 }

@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* block allocator pair at data_021203cc (2 x 0x1a0) */
+/* block allocator pair at sAllocators_util_obj_vram (2 x 0x1a0) */
 typedef struct UnkNode_021203cc {
     struct UnkNode_021203cc *prev;  /* 0x0 */
     struct UnkNode_021203cc *next;  /* 0x4 */
@@ -21,7 +21,7 @@ typedef struct UnkEntry_021203cc {
     void *f19c;                 /* 0x19c */
 } UnkEntry_021203cc;
 
-extern UnkEntry_021203cc *data_021203cc;
+extern UnkEntry_021203cc *sAllocators_util_obj_vram;
 
 #ifdef __cplusplus
 }

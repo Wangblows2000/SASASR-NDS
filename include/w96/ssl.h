@@ -32,18 +32,18 @@ typedef struct W96Ssl {
     u8 master[48];      /* 0x6d4 */
 } W96Ssl;
 
-void func_0209d9ac(W96ShaCtx *c);
-void func_0209da4c(W96ShaCtx *c, const void *p, u32 n);
-void func_0209d9ec(W96ShaCtx *c, u8 *out);
-void func_0209b2d0(W96Md5Ctx *c);
-void func_0209b2f8(W96Md5Ctx *c, const void *p, u32 n);
-void func_0209b370(u8 *out, W96Md5Ctx *c);
-void func_0209d8e8(u8 *state, const u8 *key, s32 len);
-void func_0209d950(u8 *state, const u8 *src, u8 *dst, s32 len);
-void func_0209f840(u8 *dst, u32 val, s32 n);
-void func_020e1294(void *dst, const void *src, u32 n);
-void func_020e12e0(void *dst, s32 val, u32 size);
-void func_0209c578(s32 type, s32 cat, s32 level, const char *fmt, ...);
+void GSSHA1Reset(W96ShaCtx *c);
+void GSSHA1Input(W96ShaCtx *c, const void *p, u32 n);
+void GSSHA1Result(W96ShaCtx *c, u8 *out);
+void MD5Init(W96Md5Ctx *c);
+void MD5Update(W96Md5Ctx *c, const void *p, u32 n);
+void MD5Final(u8 *out, W96Md5Ctx *c);
+void RC4Init(u8 *state, const u8 *key, s32 len);
+void RC4Encrypt(u8 *state, const u8 *src, u8 *dst, s32 len);
+void ghiEncryptorWriteNBOLength(u8 *dst, u32 val, s32 n);
+void memcpy(void *dst, const void *src, u32 n);
+void memset(void *dst, s32 val, u32 size);
+void gsDebugFormat(s32 type, s32 cat, s32 level, const char *fmt, ...);
 
 #ifdef __cplusplus
 }

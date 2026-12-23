@@ -14,13 +14,13 @@ typedef struct {
     u32 n;
 } W25Rc4;
 
-void func_02077894(W25Rc4 *c, const u8 *key, u32 keylen, u32 n);
-void func_020778f8(W25Rc4 *c, u8 *out, const u8 *in, u32 len);
-u8 func_02077924(W25Rc4 *c);
-u8 func_02077964(const u8 *p, u32 len);
-void *func_02075b44(u32 size);
-void func_02075b54(void *p);
-void func_02076708(s32 code);
+void AOSS_Rc4Init(W25Rc4 *c, const u8 *key, u32 keylen, u32 n);
+void AOSS_Rc4Crypt(W25Rc4 *c, u8 *out, const u8 *in, u32 len);
+u8 AOSS_Rc4NextByte(W25Rc4 *c);
+u8 AOSS_CalcChecksum(const u8 *p, u32 len);
+void *AOSS_Alloc(u32 size);
+void AOSS_Free(void *p);
+void AOSS_SetError(s32 code);
 
 #ifdef __cplusplus
 }

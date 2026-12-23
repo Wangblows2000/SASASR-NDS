@@ -1,7 +1,7 @@
 #ifndef W20_OBJ_H
 #define W20_OBJ_H
 /* Polymorphic object family at 0x0206353c..0x02065fc4 (bitfield flags at +0xce,
- * list node at +0x24 linked into data_02118c0c). Slot N = byte offset N*4. */
+ * list node at +0x24 linked into gUiSceneManager). Slot N = byte offset N*4. */
 #include <nitro/types.h>
 
 #ifdef __cplusplus

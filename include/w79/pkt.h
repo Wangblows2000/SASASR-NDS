@@ -1,4 +1,4 @@
-/* w79: state-history packets (func_0201b3e8/0201b5f0/0201b884). C++-safe. */
+/* w79: state-history packets (NetController_AddPredictedState/0201b5f0/0201b884). C++-safe. */
 #ifndef W79_PKT_H
 #define W79_PKT_H
 

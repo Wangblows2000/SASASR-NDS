@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* context pointed to by data_02120450 (w63 view) */
+/* context pointed to by spLoginControl_dwc_login (w63 view) */
 typedef struct { u32 w[3]; } UnkId_w63;
 
 typedef struct {
@@ -34,7 +34,7 @@ typedef struct {
     char f251[1];               /* 0x251 */
 } UnkCtx_w63_02120450;
 
-extern UnkCtx_w63_02120450 *data_02120450;
+extern UnkCtx_w63_02120450 *spLoginControl_dwc_login;
 
 #ifdef __cplusplus
 }

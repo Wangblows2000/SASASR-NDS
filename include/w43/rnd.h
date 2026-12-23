@@ -42,10 +42,10 @@ typedef struct W43TmpMtx {
     s32 ty;
 } W43TmpMtx;
 
-extern W43RndState data_0212513c;
-extern W43Mtx22 data_021252cc[];
-extern W43TmpMtx data_02113a38;
-extern W43Mtx22 data_02113a40;
+extern W43RndState currentMtxCachePos_;
+extern W43Mtx22 mtxStack_[];
+extern W43TmpMtx firstSRTransformedMtxIdx_;
+extern W43Mtx22 mtxI_;
 
 #ifdef __cplusplus
 }

@@ -1,6 +1,6 @@
 #ifndef W17_OBJ57_H
 #define W17_OBJ57_H
-/* C++ only: polymorphic object with vtable data_02109478 (func_02057194 ctor),
+/* C++ only: polymorphic object with vtable iSAL1_AudioManager_vtable (iSAL1_AudioManager_ctor ctor),
    holding five pointer sets at 0x30 (set[k].cur is an iteration cursor). */
 struct PtrSet_w17 {
     void **arr;  /* +0 */

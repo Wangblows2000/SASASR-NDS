@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* data_02121b7c: global with a context pointer at +4; context has state bytes at 0x12de/0x12df */
+/* wcmw: global with a context pointer at +4; context has state bytes at 0x12de/0x12df */
 typedef struct {
     u8 pad0[0x1294];
     u8 alarm[0x12c0 - 0x1294];
@@ -53,10 +53,10 @@ typedef struct {
     W39Ctx *ctx;
 } W39CtxHolder;
 
-extern W39CtxHolder data_02121b7c;
+extern W39CtxHolder wcmw;
 
-int func_020d83fc(void);
-void func_020d8410(int en);
+int OS_DisableInterrupts(void);
+void OS_RestoreInterrupts(int en);
 
 #ifdef __cplusplus
 }

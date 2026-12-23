@@ -1,6 +1,6 @@
 #ifndef W24_MOD_H
 #define W24_MOD_H
-/* Module at 0x020711d4..: global data_0211bf84 holds a pointer to a large
+/* Module at 0x020711d4..: global sAuth_dwc_auth holds a pointer to a large
  * context block at +4. */
 #include <nitro/types.h>
 
@@ -13,9 +13,9 @@ typedef struct {
     u8 *ctx;
 } W24Mod;
 
-extern W24Mod data_0211bf84;
+extern W24Mod sAuth_dwc_auth;
 
-#define W24_CTX (data_0211bf84.ctx)
+#define W24_CTX (sAuth_dwc_auth.ctx)
 #define W24_U32(p, o) (*(u32 *)((u8 *)(p) + (o)))
 #define W24_S32(p, o) (*(s32 *)((u8 *)(p) + (o)))
 

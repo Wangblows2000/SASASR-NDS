@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* Object list used by func_02020ee8..func_02021xxx. */
+/* Object list used by GateList_Reset..func_02021xxx. */
 typedef struct UnkObjList_02020ee8 {
     s32 count;
     s32 f4;

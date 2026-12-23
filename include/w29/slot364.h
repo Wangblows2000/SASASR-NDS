@@ -34,7 +34,7 @@ typedef struct {
     UnkSlot_w29_100 s[5];
 } UnkStruct_02120364;
 
-extern UnkStruct_02120364 *data_02120364;
+extern UnkStruct_02120364 *sWork_util_config;
 
 #ifdef __cplusplus
 }

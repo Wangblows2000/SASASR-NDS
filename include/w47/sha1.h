@@ -13,9 +13,9 @@ typedef struct {
     u32 blocksHi;
 } W47_Sha1Ctx;
 
-void func_020d0794(W47_Sha1Ctx *ctx);
-void func_020d07c8(W47_Sha1Ctx *ctx, const void *data, u32 len);
-void func_020d084c(W47_Sha1Ctx *ctx, void *digest);
+void MATH_SHA1Init(W47_Sha1Ctx *ctx);
+void MATH_SHA1Update(W47_Sha1Ctx *ctx, const void *data, u32 len);
+void MATH_SHA1GetHash(W47_Sha1Ctx *ctx, void *digest);
 
 #ifdef __cplusplus
 }

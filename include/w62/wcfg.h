@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* wifi connection settings at *data_02120364 + 0x400 */
+/* wifi connection settings at *sWork_util_config + 0x400 */
 typedef struct {
     u8 f0[0x40];
     u8 ssid[0x20];       /* 0x40 */
@@ -32,11 +32,11 @@ typedef struct {
     W62WifiSet s;        /* 0x400 */
 } W62WifiWork;
 
-extern W62WifiWork *data_02120364;
+extern W62WifiWork *sWork_util_config;
 
-void func_020d5174(void *dst, s32 v, u32 n);
-void func_020d5208(const void *src, void *dst, u32 n);
-void func_02088d10(void);
+void MI_CpuFill8(void *dst, s32 v, u32 n);
+void MI_CpuCopy8(const void *src, void *dst, u32 n);
+void DWCUtilConfig_Save(void);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,43 @@
+// flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
+#include <nitro/types.h>
+
+#pragma thumb on
+#pragma opt_propagation off
+
+struct UnkObj_0203d1bc {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2(int, int);
+};
+
+typedef struct {
+    u8 pad0[0xc];
+    s32 fc;
+    s32 f10;
+} UnkStruct_021151f0_0203d1bc;
+
+extern "C" {
+extern UnkObj_0203d1bc *gScreenFade;
+extern UnkStruct_021151f0_0203d1bc sMovie;
+extern u8 OS_IRQTable[];
+
+void ScreenFade_ApplyBlend(UnkObj_0203d1bc *);
+void GX_SetGraphicsMode(int, int, int);
+
+static inline void Sw(int a, int b) {
+    if (sMovie.fc == 0) {
+        sMovie.fc = 1;
+        GX_SetGraphicsMode(sMovie.f10 == 0 ? 6 : 2, a, b);
+        sMovie.f10 ^= 1;
+    }
+}
+
+void Movie_VBlankHandler(void) {
+    gScreenFade->v2(1, 0);
+    ScreenFade_ApplyBlend(gScreenFade);
+    { int z = 0; Sw(z, z); }
+    *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) = *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) | 1;
+}
+}
+
+#pragma thumb reset

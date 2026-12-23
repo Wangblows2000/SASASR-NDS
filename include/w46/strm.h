@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* stream-player entry, 4 entries at data_02127200, size 0x17c */
+/* stream-player entry, 4 entries at sStrmPlayer, size 0x17c */
 typedef struct UnkStrm_02127200 {
     u8 pad0[0x118];
     int b0 : 1; /* 0x118 bit0: allocated */
@@ -27,7 +27,7 @@ typedef struct UnkStrm_02127200 {
     void (*cb)(struct UnkStrm_02127200 *); /* 0x178 */
 } UnkStrm_02127200;
 
-extern UnkStrm_02127200 data_02127200[];
+extern UnkStrm_02127200 sStrmPlayer[];
 
 #ifdef __cplusplus
 }

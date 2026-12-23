@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* context at data_02120380.ctx (0x0208ad1c sets it) */
+/* context at sState_mov_wh.ctx (0x0208ad1c sets it) */
 typedef struct UnkCtx_02120380 {
     s32 f0;             /* 0x00 */
     u16 f4;             /* 0x04 */
@@ -39,10 +39,10 @@ typedef struct {
     UnkCtx_02120380 *ctx;
 } UnkGlob_02120380;
 
-extern UnkGlob_02120380 data_02120380;
+extern UnkGlob_02120380 sState_mov_wh;
 
-void func_0208ad44(s32 state);
-void func_0208ad94(s32 err);
+void DWCi_MOV_WH_ChangeSysState(s32 state);
+void DWCi_MOV_WH_SetError(s32 err);
 
 #ifdef __cplusplus
 }

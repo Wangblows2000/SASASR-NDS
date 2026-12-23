@@ -1,4 +1,4 @@
-/* w13: 64-bit LCG random context (data_02115134) and the g-state at data_027e0064+0xb0c. */
+/* w13: 64-bit LCG random context (gRandom) and the g-state at gGameData+0xb0c. */
 #ifndef W13_RAND_H
 #define W13_RAND_H
 

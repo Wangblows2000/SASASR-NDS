@@ -29,11 +29,11 @@ typedef struct {
     W25PktHdr h;
 } W25Pkt;
 
-u16 func_02077ce0(u16 v);
-u16 func_02077ca0(u16 v);
-u32 func_02077cb8(u32 v);
-u32 func_02077cf8(const char *s);
-void func_02077bc4(void *dst, const void *src, u32 n);
+u16 AOSS_NToHs(u16 v);
+u16 AOSS_HToNs(u16 v);
+u32 AOSS_NToHl(u32 v);
+u32 AOSS_StrLen(const char *s);
+void AOSS_MemCpy(void *dst, const void *src, u32 n);
 
 #ifdef __cplusplus
 }

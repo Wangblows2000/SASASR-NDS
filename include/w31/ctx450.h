@@ -22,7 +22,7 @@ typedef struct UnkCtx_02120450 {
     u8 unk148[0x118]; /* 0x148 */
 } UnkCtx_02120450;
 
-extern UnkCtx_02120450 *data_02120450;
+extern UnkCtx_02120450 *spLoginControl_dwc_login;
 
 #ifdef __cplusplus
 }

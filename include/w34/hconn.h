@@ -30,8 +30,8 @@ typedef struct W34HConn {
     s32 dns;                /* 0x1b0 */
 } W34HConn;
 
-void func_0209c578(s32 type, s32 cat, s32 level, const char *fmt, ...);
-void func_0209ef70(W34HConn *c, s32 a, s32 b);
+void gsDebugFormat(s32 type, s32 cat, s32 level, const char *fmt, ...);
+void ghiCallProgressCallback(W34HConn *c, s32 a, s32 b);
 
 #ifdef __cplusplus
 }

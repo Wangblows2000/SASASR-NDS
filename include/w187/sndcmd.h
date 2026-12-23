@@ -26,17 +26,17 @@ typedef struct {
     s32 total;               /* 0x20 */
 } W187SndCmdWork;
 
-extern W187SndCmdWork data_02129b64;
-extern W187SndCmd *data_02129b88[];
-extern W187SndCmd data_02129e40[256];
+extern W187SndCmdWork sWork_snd_command;
+extern W187SndCmd *sWaitingCommandListQueue[];
+extern W187SndCmd sCommandArray[256];
 
-u32 func_020d83fc(void);
-void func_020d8410(u32 e);
-W187SndCmd *func_020d937c(u32 flags);
-W187SndCmd *func_020d941c(u32 flags);
-void func_020d947c(W187SndCmd *cmd);
-BOOL func_020d94a4(u32 flags);
-u32 func_020d9828(void);
+u32 OS_DisableInterrupts(void);
+void OS_RestoreInterrupts(u32 e);
+W187SndCmd *SND_RecvCommandReply(u32 flags);
+W187SndCmd *SND_AllocCommand(u32 flags);
+void SND_PushCommand(W187SndCmd *cmd);
+BOOL SND_FlushCommand(u32 flags);
+u32 SNDi_GetFinishedCommandTag(void);
 
 #ifdef __cplusplus
 }

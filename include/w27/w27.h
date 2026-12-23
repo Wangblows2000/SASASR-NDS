@@ -19,7 +19,7 @@ typedef struct {
     } f8;           /* 0x08 */
     void (*cb)(void); /* 0x0c */
 } UnkStruct_0212028c;
-extern UnkStruct_0212028c data_0212028c;
+extern UnkStruct_0212028c gDWCUtil;
 
 #ifdef __cplusplus
 }

@@ -24,16 +24,16 @@ struct W75Save {
 };
 
 extern "C" {
-extern W75G *data_027e0064;
-extern u8 data_0211498c[];
-void func_0201300c(s32 id, s32 v);
-void func_02014e64(W75Save *o);
+extern W75G *gGameData;
+extern u8 sNewChallenges[];
+void SaveData_SetChallengeNew(s32 id, s32 v);
+void SaveData_CheckAllChallenges(W75Save *o);
 }
 
 static inline void W75_Dirty(void)
 {
-    if (!data_027e0064->f1410) {
-        data_027e0064->f8->Refresh();
+    if (!gGameData->f1410) {
+        gGameData->f8->Refresh();
     }
 }
 
@@ -57,7 +57,7 @@ static inline u8 W75_Bit(W75Save *o, s32 i)
 static inline void W75_SetData(s32 i)
 {
     if (i < 50) {
-        data_0211498c[(u32)i >> 3] |= (u8)(0x80 >> (i & 7));
+        sNewChallenges[(u32)i >> 3] |= (u8)(0x80 >> (i & 7));
     }
 }
 
@@ -93,20 +93,20 @@ static inline s32 W75_Count2(W75Save *o)
 /* depth 3: leaf calls */
 static inline void W75_Unlock3(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_Bit(o, i)) {
-        func_0201300c(i, 1);
+        SaveData_SetChallengeNew(i, 1);
         W75_SetBit(o, i, o->bits);
         W75_Dirty();
-        func_02014e64(o);
+        SaveData_CheckAllChallenges(o);
     }
 }
 
 static inline void W75_Unlock2(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_Bit(o, i)) {
@@ -121,7 +121,7 @@ static inline void W75_Unlock2(W75Save *o, s32 i)
 
 static inline void W75_Unlock1(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_Bit(o, i)) {
@@ -134,23 +134,23 @@ static inline void W75_Unlock1(W75Save *o, s32 i)
     }
 }
 
-/* chain used when Unlock itself is inlined (func_02016320) */
+/* chain used when Unlock itself is inlined (GameData_UnlockAllChallenges) */
 static inline void W75_UnlockX3(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_Bit(o, i)) {
         W75_SetData(i);
         W75_SetBit(o, i, o->bits);
         W75_Dirty();
-        func_02014e64(o);
+        SaveData_CheckAllChallenges(o);
     }
 }
 
 static inline void W75_UnlockX2(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_Bit(o, i)) {
@@ -165,7 +165,7 @@ static inline void W75_UnlockX2(W75Save *o, s32 i)
 
 static inline void W75_UnlockX1(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_Bit(o, i)) {
@@ -180,7 +180,7 @@ static inline void W75_UnlockX1(W75Save *o, s32 i)
 
 static inline void W75_UnlockX0(W75Save *o, s32 i)
 {
-    if (data_027e0064->fb08 == 0x10 && i != 0x1f) {
+    if (gGameData->fb08 == 0x10 && i != 0x1f) {
         return;
     }
     if (i < 50 && !W75_IsSet(o, i)) {

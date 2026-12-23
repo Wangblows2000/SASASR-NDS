@@ -31,8 +31,8 @@ struct UnkStruct_02117860 {
     u16 unk5c8;
 };
 
-extern UnkStruct_02117860 data_02117860;
-extern u8 data_0211784c;
+extern UnkStruct_02117860 sWFSiWork;
+extern u8 gWfsPacketReceived;
 
 #ifdef __cplusplus
 }

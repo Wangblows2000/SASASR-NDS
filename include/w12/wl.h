@@ -18,14 +18,14 @@ typedef struct {
     u32 state;
 } UnkStruct_wl;
 
-u32 func_02041f9c(UnkStruct_wlsub *);
-u32 func_02041f94(UnkStruct_wlsub *);
-BOOL func_02044088(UnkStruct_wl *);
-void func_02044104(UnkStruct_wl *);
-void func_02045098(UnkStruct_wl *, u32);
-u32 func_02091814(void);
-u32 func_02091898(void);
-u32 func_02092564(void);
+u32 NetSession_GetPlayerMask(UnkStruct_wlsub *);
+u32 NetSession_GetLocalPlayer(UnkStruct_wlsub *);
+BOOL WfcLink_PollError(UnkStruct_wl *);
+void WfcLink_HandleError(UnkStruct_wl *);
+void WfcLink_AddPeer(UnkStruct_wl *, u32);
+u32 DWC_GetMyAID(void);
+u32 DWC_GetAIDBitmap(void);
+u32 DWC_GetGroupID(void);
 
 #ifdef __cplusplus
 }

@@ -27,7 +27,7 @@ typedef struct {
     W32Ctx *p; /* 0x04 */
 } W32Root;
 
-extern W32Root data_02120454;
+extern W32Root sWork_dwc_main;
 
 #ifdef __cplusplus
 }

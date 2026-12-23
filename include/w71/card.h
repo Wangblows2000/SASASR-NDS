@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* full layout of the card context at data_02128940 (see include/w46/card.h) */
+/* full layout of the card context at cardi_common (see include/w46/card.h) */
 typedef struct W71DmaIf {
     void (*f0)(u32);
     void (*stop)(u32);   /* 0x04 */
@@ -35,7 +35,7 @@ typedef struct W71Card {
     W71DmaIf *dmaIf;     /* 0x50c */
 } W71Card;
 
-/* rom read state at data_02128f80 */
+/* rom read state at sRomStat_card_rom */
 typedef struct W71Rom {
     u32 base;     /* 0x00 */
     u32 f4;       /* 0x04 */

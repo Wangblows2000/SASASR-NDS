@@ -27,20 +27,20 @@ typedef struct W97Conn {
     u32 kaTime;         /* 0x630 */
 } W97Conn;
 
-void func_0209c578(s32 type, s32 cat, s32 level, const char *fmt, ...);
-void *func_0209c68c(void *p, u32 size);
-u32 func_0209c198(void);
-void func_0209c1d4(u32 ms);
-char *func_020e3a28(const char *s, const char *sub);
-s32 func_020e392c(const char *a, const char *b, u32 n);
-s32 func_020e49ac(const char *s);
-void func_020e1294(void *dst, const void *src, u32 n);
-void func_020e12ac(void *dst, const void *src, u32 n);
-void func_020abe6c(W97Conn **c, s32 code, const char *msg);
-void func_020abe88(W97Conn **c, const char *msg);
-void func_020a5dac(W97Conn **c, s32 err, s32 fatal);
-s32 func_020a57e0(void *c, W97Buf *b, const char *s);
-s32 func_020a57fc(void *c, W97Buf *b, u32 v);
+void gsDebugFormat(s32 type, s32 cat, s32 level, const char *fmt, ...);
+void *gsirealloc(void *p, u32 size);
+u32 current_time(void);
+void msleep(u32 ms);
+char *strstr(const char *s, const char *sub);
+s32 strncmp(const char *a, const char *b, u32 n);
+s32 atoi(const char *s);
+void memcpy(void *dst, const void *src, u32 n);
+void memmove(void *dst, const void *src, u32 n);
+void gpiSetError(W97Conn **c, s32 code, const char *msg);
+void gpiSetErrorString(W97Conn **c, const char *msg);
+void gpiCallErrorCallback(W97Conn **c, s32 err, s32 fatal);
+s32 gpiAppendStringToBuffer(void *c, W97Buf *b, const char *s);
+s32 gpiAppendIntToBuffer(void *c, W97Buf *b, u32 v);
 
 #ifdef __cplusplus
 }

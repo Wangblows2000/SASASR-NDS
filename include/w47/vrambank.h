@@ -10,9 +10,9 @@ typedef struct {
     u16 bank[12];
 } W47_VramBanks;
 
-extern W47_VramBanks data_02129524;
+extern W47_VramBanks gGXState;
 
-void func_020cf68c(u32 mask);
+void GX_VRAMCNT_SetLCDC_(u32 mask);
 
 #ifdef __cplusplus
 }

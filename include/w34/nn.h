@@ -6,7 +6,7 @@
 extern "C" {
 #endif
 
-/* element of the list at +8 of the data_02120fcc object */
+/* element of the list at +8 of the sUdpEngine_gsUdpEngine object */
 typedef struct W34NnEnt {
     u8 pad0[0x30];
     void (*cb30)(u32 ip, u16 port, void *data, void *param); /* 0x30 */
@@ -14,7 +14,7 @@ typedef struct W34NnEnt {
     void *param38;                                            /* 0x38 */
 } W34NnEnt;
 
-/* data_02120fcc, returned by func_0209dd6c */
+/* sUdpEngine_gsUdpEngine, returned by gsUdpEngineGetEngine */
 typedef struct W34Nn {
     u8 pad0[4];
     W33Arr *list4;                                            /* 0x04 */
@@ -30,13 +30,13 @@ typedef struct W34Nn {
     void *param2c;                                            /* 0x2c */
 } W34Nn;
 
-W34Nn *func_0209dd6c(void);
-void func_0209c578(s32 type, s32 cat, s32 level, const char *fmt, ...);
-u32 func_020ad750(void *addr);
-u16 func_020ad754(void *addr);
-char *func_020af190(u32 ip, u16 port, char *buf);
-s32 func_020ad734(void *p);
-void func_0209af3c(W33Arr *a, s32 n);
+W34Nn *gsUdpEngineGetEngine(void);
+void gsDebugFormat(s32 type, s32 cat, s32 level, const char *fmt, ...);
+u32 gt2GetRemoteIP(void *addr);
+u16 gt2GetRemotePort(void *addr);
+char *gt2AddressToString(u32 ip, u16 port, char *buf);
+s32 gt2GetConnectionState(void *p);
+void ArrayDeleteAt(W33Arr *a, s32 n);
 
 #ifdef __cplusplus
 }

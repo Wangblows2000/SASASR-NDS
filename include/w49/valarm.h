@@ -27,11 +27,11 @@ typedef struct {
     W49VAlarm *head;     /* 0x0c */
     W49VAlarm *tail;     /* 0x10 */
 } W49VAlarmQueue;
-extern W49VAlarmQueue data_02129a64;
+extern W49VAlarmQueue OSi_UseVAlarm;
 
-u32 func_020d83fc(void);
-u32 func_020d8410(u32 e);
-void func_020d86f4(void);
+u32 OS_DisableInterrupts(void);
+u32 OS_RestoreInterrupts(u32 e);
+void OS_Terminate(void);
 #ifdef __cplusplus
 }
 #endif

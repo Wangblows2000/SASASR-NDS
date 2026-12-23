@@ -37,13 +37,13 @@ typedef struct {
     } attr;
 } W42HeapHead;
 
-void func_020c01fc(W42List *l, u16 ofs);
-void func_020c0208(W42List *l, void *obj);
-void func_020c0224(W42List *l, void *obj);
-void func_020c0250(W42List *l, void *obj);
-void func_020c027c(W42List *l, void *before, void *obj);
-void func_020c02b4(W42List *l, void *obj);
-void *func_020c02f0(W42List *l, void *obj);
+void NNS_FndInitList(W42List *l, u16 ofs);
+void SetFirstObject(W42List *l, void *obj);
+void NNS_FndAppendListObject(W42List *l, void *obj);
+void NNS_FndPrependListObject(W42List *l, void *obj);
+void NNS_FndInsertListObject(W42List *l, void *before, void *obj);
+void NNS_FndRemoveListObject(W42List *l, void *obj);
+void *NNS_FndGetNextListObject(W42List *l, void *obj);
 
 #ifdef __cplusplus
 }

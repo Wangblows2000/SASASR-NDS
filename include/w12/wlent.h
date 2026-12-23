@@ -20,9 +20,9 @@ typedef struct {
     u32 count;
 } UnkStruct_wlents;
 
-u32 func_020d83fc(void);
-void func_020d8410(u32);
-void func_020d5104(const void *, void *, u32);
+u32 OS_DisableInterrupts(void);
+void OS_RestoreInterrupts(u32);
+void MIi_CpuCopyFast(const void *, void *, u32);
 
 #ifdef __cplusplus
 }

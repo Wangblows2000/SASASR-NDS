@@ -11,7 +11,7 @@ typedef struct {
     u8 cnt;
 } W187SndAlarm;
 
-extern W187SndAlarm data_0212b640[8];
+extern W187SndAlarm sCallbackTable_snd_alarm[8];
 
 #ifdef __cplusplus
 }

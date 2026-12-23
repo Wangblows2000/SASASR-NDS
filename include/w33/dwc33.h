@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* 40-byte entry in the table at 0x54 of the func_020996c0 object */
+/* 40-byte entry in the table at 0x54 of the DWCi_GetMatchCnt object */
 typedef struct W33Ent {
     u32 unk0;
     u32 unk4;

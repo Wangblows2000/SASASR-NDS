@@ -22,7 +22,7 @@ typedef struct W37Ctx {
     s32 bufLen;    /* 0x3c */
 } W37Ctx;
 
-void func_020aeda4(W37Ctx *);
+void gti2CloseSocket(W37Ctx *);
 
 #ifdef __cplusplus
 }

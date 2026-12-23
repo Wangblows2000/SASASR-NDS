@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* typed view of the context in include/w31/ctx43c.h (data_0212043c) */
+/* typed view of the context in include/w31/ctx43c.h (sWork_dwc_friend) */
 typedef struct { u32 w[3]; } UnkItem93_0212043c;
 
 typedef struct UnkCtx93_0212043c {
@@ -31,7 +31,7 @@ typedef struct {
     UnkCtx93_0212043c *ctx; /* 0x0c */
 } UnkStruct93_0212043c;
 
-extern UnkStruct93_0212043c data_0212043c;
+extern UnkStruct93_0212043c sWork_dwc_friend;
 
 #ifdef __cplusplus
 }

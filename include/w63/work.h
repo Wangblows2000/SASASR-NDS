@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* work area pointed to by data_02120388 (layout compatible with include/w30/work.h) */
+/* work area pointed to by sWork_mov_parent (layout compatible with include/w30/work.h) */
 typedef struct UnkWork63_02120388 {
     u8 pad0[0x100];
     u8 f100[2][0x44];   /* 0x100 */
@@ -39,7 +39,7 @@ typedef struct UnkWork63_02120388 {
     u8 fb00[1];         /* 0xb00 */
 } UnkWork63_02120388;
 
-extern UnkWork63_02120388 *data_02120388;
+extern UnkWork63_02120388 *sWork_mov_parent;
 
 #ifdef __cplusplus
 }

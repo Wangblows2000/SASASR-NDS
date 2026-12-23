@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-/* work area pointed to by data_02120388 (set by func_0208b8c8) */
+/* work area pointed to by sWork_mov_parent (set by DWCi_MOV_ParentInit) */
 typedef struct UnkWork_02120388 {
     u8 pad0[0x204];
     u32 f204;           /* 0x204 */
@@ -33,7 +33,7 @@ typedef struct UnkWork_02120388 {
     u8 fb00[1];         /* 0xb00 */
 } UnkWork_02120388;
 
-extern UnkWork_02120388 *data_02120388;
+extern UnkWork_02120388 *sWork_mov_parent;
 
 #ifdef __cplusplus
 }

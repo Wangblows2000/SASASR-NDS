@@ -9,7 +9,7 @@ typedef struct W34GReq {
     s32 inUse;          /* 0x00 */
 } W34GReq;
 
-/* data_02121010: request table */
+/* sGhiConnectionTable: request table */
 typedef struct W34GReqTab {
     s32 count;          /* 0x00 */
     s32 active;         /* 0x04 */
@@ -17,13 +17,13 @@ typedef struct W34GReqTab {
     W34GReq **reqs;     /* 0x0c */
 } W34GReqTab;
 
-extern W34GReqTab data_02121010;
+extern W34GReqTab sGhiConnectionTable;
 
-void func_0209efe4(void);
-void func_0209efe8(void);
-void *func_0209c67c(u32 size);
-void *func_0209c68c(void *p, u32 size);
-void func_0209c69c(void *p);
+void ghiLock(void);
+void ghiUnlock(void);
+void *gsimalloc(u32 size);
+void *gsirealloc(void *p, u32 size);
+void gsifree(void *p);
 
 #ifdef __cplusplus
 }

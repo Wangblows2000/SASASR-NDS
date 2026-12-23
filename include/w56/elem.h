@@ -1,6 +1,6 @@
 #ifndef W56_ELEM_H
 #define W56_ELEM_H
-/* 0xcc-byte element (array of 2 inside the 0x200 object built by func_02048f14). */
+/* 0xcc-byte element (array of 2 inside the 0x200 object built by FrontEndScene_ctor). */
 #include <nitro/types.h>
 #include "w56/vec.h"
 #ifdef __cplusplus
@@ -29,8 +29,8 @@ typedef struct {
     s32 fc8;
 } W56Elem;
 
-extern W56Vec data_02107b84;
-void func_020cc6a8(fx32 *m);
+extern W56Vec gVecZero;
+void MTX_Identity33_(fx32 *m);
 
 static inline void w56_vcpy(W56Vec *o, const W56Vec *a) {
     o->x = a->x;
@@ -54,9 +54,9 @@ static inline void w56_vsub(const W56Vec *a, const W56Vec *b, W56Vec *o) {
 }
 
 static inline void w56_set_init(W56ElemSet *s) {
-    w56_vcpy(&s->a, &data_02107b84);
-    w56_vcpy(&s->b, &data_02107b84);
-    w56_vcpy(&s->c, &data_02107b84);
+    w56_vcpy(&s->a, &gVecZero);
+    w56_vcpy(&s->b, &gVecZero);
+    w56_vcpy(&s->c, &gVecZero);
 }
 
 /* d/z: caller-owned fx32[3] temporaries (kept on the stack like the original inline temps) */

@@ -18,7 +18,7 @@ typedef struct UnkArc_020cabbc {
     u32 *table;                     /* 0x24 */
 } UnkArc_020cabbc;
 
-/* current-directory / archive-list globals at data_0212924c */
+/* current-directory / archive-list globals at sArchiveState_fs_archive */
 typedef struct {
     UnkArc_020cabbc *list; /* 0x00 */
     UnkArc_020cabbc *arc;  /* 0x04 */
@@ -27,7 +27,7 @@ typedef struct {
     u32 pos;               /* 0x0c */
 } UnkFsCur_0212924c;
 
-extern UnkFsCur_0212924c data_0212924c;
+extern UnkFsCur_0212924c sArchiveState_fs_archive;
 
 #ifdef __cplusplus
 }

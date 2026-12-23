@@ -55,17 +55,17 @@ typedef struct W96HReq {
     s32 useSend2;           /* 0x194 */
 } W96HReq;
 
-BOOL func_0209ebc0(W96Buf *b, const char *s, s32 n);
-BOOL func_0209ed60(W96Buf *b, const char *name, const char *val);
-BOOL func_0209edb8(W96Buf *b, char ch);
-BOOL func_0209ee28(W96Buf *b, s32 v);
-BOOL func_0209ec58(W96Buf *b, const char *data, s32 len);
-void func_0209ee4c(W96Buf *b);
-BOOL func_0209ee60(void *c);
-void func_0209ef70(void *c, s32 a, s32 b);
-void func_0209c578(s32 type, s32 cat, s32 level, const char *fmt, ...);
-char *func_020e3a28(const char *s, const char *sub);
-s32 func_020d680c(char *dst, const char *fmt, ...);
+BOOL ghiAppendDataToBuffer(W96Buf *b, const char *s, s32 n);
+BOOL ghiAppendHeaderToBuffer(W96Buf *b, const char *name, const char *val);
+BOOL ghiAppendCharToBuffer(W96Buf *b, char ch);
+BOOL ghiAppendIntToBuffer(W96Buf *b, s32 v);
+BOOL ghiEncryptDataToBuffer(W96Buf *b, const char *data, s32 len);
+void ghiResetBuffer(W96Buf *b);
+BOOL ghiSendBufferedData(void *c);
+void ghiCallProgressCallback(void *c, s32 a, s32 b);
+void gsDebugFormat(s32 type, s32 cat, s32 level, const char *fmt, ...);
+char *strstr(const char *s, const char *sub);
+s32 OS_SPrintf(char *dst, const char *fmt, ...);
 
 #ifdef __cplusplus
 }

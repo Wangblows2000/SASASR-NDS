@@ -9,8 +9,8 @@
 #include <nitro/types.h>
 
 extern "C" {
-fx32 func_020ce1a4(fx32 a, fx32 b); /* multiply */
-fx32 func_020cd8e8(fx32 a, fx32 b); /* divide */
+fx32 FX_Mul(fx32 a, fx32 b); /* multiply */
+fx32 FX_Div(fx32 a, fx32 b); /* divide */
 }
 
 inline fx32 FxFromFloat(float f)

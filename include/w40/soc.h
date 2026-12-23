@@ -5,14 +5,14 @@
 extern "C" {
 #endif
 
-/* allocator table (pointer at data_021136cc): alloc at +0x18, free at +0x1c */
+/* allocator table (pointer at SOCLiConfigPtr): alloc at +0x18, free at +0x1c */
 typedef struct {
     u8 pad[0x18];
     void *(*alloc)(u32 size);
     void (*free)(void *p);
 } UnkStruct_021136cc;
 
-extern UnkStruct_021136cc *data_021136cc;
+extern UnkStruct_021136cc *SOCLiConfigPtr;
 
 #ifdef __cplusplus
 }

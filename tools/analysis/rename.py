@@ -6,7 +6,7 @@ Input: one or more CSV files with header `module,old,new,evidence`
 
 For every accepted row:
   * the symbol line in config/<ver>/arm9/**/symbols.txt is renamed;
-  * every whole-word use in the .c, .cpp, .s, .h and .inc files of src/ and include/ is rewritten;
+  * every whole-word use in the .c, .cpp, .s, .h, .hpp and .inc files of src/ and include/ is rewritten;
   * a TU source file named after the old symbol is renamed (git mv when tracked)
     and its path in delinks.txt updated;
   * an evidence entry is appended to config/<ver>/symbol_evidence.yaml.
@@ -29,7 +29,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_SUFFIXES = (".c", ".cpp", ".s", ".h", ".inc")
+SOURCE_SUFFIXES = (".c", ".cpp", ".s", ".h", ".hpp", ".inc")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # File-local (static) SDK/NNS helpers whose official name occurs in more than one
 # source file. A bare name is ambiguous and would collide, so it must carry the
@@ -144,21 +144,12 @@ def main() -> int:
             if dst.exists():
                 print(f"warning: {dst} exists, not renaming {f}", file=sys.stderr)
                 continue
-            tracked = subprocess.run(["git", "ls-files", "--error-unmatch", str(f)], cwd=ROOT,
-                                     capture_output=True).returncode == 0
-            if tracked:
-                subprocess.run(["git", "mv", str(f), str(dst)], cwd=ROOT, check=True)
-            else:
-                f.rename(dst)
+            f.rename(dst)  # git detects the rename when the change is added
             moves[f.relative_to(ROOT).as_posix()] = dst.relative_to(ROOT).as_posix()
     if moves:
         for dl in (cfg / "arm9").rglob("delinks.txt"):
             t = dl.read_text()
-            n = t
-            for a, b in moves.items():
-                n = n.replace(f"\n{a}:\n", f"\n{b}:\n")
-                if n.startswith(f"{a}:\n"):
-                    n = f"{b}:\n" + n[len(a) + 2:]
+            n = re.sub(r"(?m)^(src/\S+):$", lambda m: moves.get(m[1], m[1]) + ":", t)
             if n != t:
                 dl.write_text(n)
 
@@ -168,16 +159,19 @@ def main() -> int:
     ev_path = cfg / "symbol_evidence.yaml"
     text = ev_path.read_text()
     stamp = datetime.date.today().isoformat()
+    if not text.endswith("\n"):
+        text += "\n"
+    renamed = {old for _, old, _, _ in rows}
+    text = re.sub(r"(?m)^(\w[\w.]*):(?:[ \t]*\{.*\}[ \t]*\n|[ \t]*\n(?:[ \t]+.*\n)*)",
+                  lambda m: "" if m[1] in renamed else m[0], text)
+    added = []
     for mod, old, new, ev in rows:
-        text = re.sub(rf"(?m)^{re.escape(old)}:(?:[ \t]*\{{.*\}}[ \t]*\n|[ \t]*\n(?:[ \t]+.*\n)*)",
-                      "", text, count=1)
-        conf = ev.split()[0].lower() if ev.split() and ev.split()[0].lower() in ("confirmed", "strong") else "tentative"
+        word = re.match(r"\w*", ev)[0].lower()
+        conf = word if word in ("confirmed", "strong") else "tentative"
         esc = ev.replace("\\", "\\\\").replace('"', '\\"')
-        if not text.endswith("\n"):
-            text += "\n"
-        text += (f"{new}:\n  confidence: {conf}\n"
-                 f"  evidence: \"{esc} (was {old}, {mod}, {stamp})\"\n")
-    ev_path.write_text(text)
+        added.append(f"{new}:\n  confidence: {conf}\n"
+                     f"  evidence: \"{esc} (was {old}, {mod}, {stamp})\"\n")
+    ev_path.write_text(text + "".join(added))
     print(f"renamed {len(rows)} symbols; moved {len(moves)} files")
     # Post-condition: the tree must stay consistent (no duplicates, no case-only
     # collisions, no stale references, valid evidence).

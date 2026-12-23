@@ -35,7 +35,7 @@ typedef struct {
 } UnkRom_02128f80;
 
 extern UnkRom_02128e40 data_02128e40;
-extern UnkRom_02128f80 data_02128f80;
+extern UnkRom_02128f80 sRomStat_card_rom;
 
 #ifdef __cplusplus
 }

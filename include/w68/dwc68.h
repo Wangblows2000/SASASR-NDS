@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-/* same object as W39Ctx (data_02121b7c.ctx), with the 0x1240.. area named */
+/* same object as W39Ctx (wcmw.ctx), with the 0x1240.. area named */
 typedef struct {
     u8 pad0[0x600];
     u8 f600[0x1240 - 0x600];

@@ -12,7 +12,7 @@ typedef struct W32Slot {
     u32 unk8;
 } W32Slot;
 
-extern W32Slot data_0212061c[0x9a];
+extern W32Slot sGameMatchKeys_dwc_match[0x9a];
 
 #ifdef __cplusplus
 }

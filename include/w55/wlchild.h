@@ -1,6 +1,6 @@
 #ifndef W55_WLCHILD_H
 #define W55_WLCHILD_H
-/* w55: child-side wireless object (ctor func_020453a4), singleton data_02117844. */
+/* w55: child-side wireless object (ctor WirelessClientLink_ctor), singleton gWirelessClientLink. */
 #include <nitro/types.h>
 #ifdef __cplusplus
 extern "C" {
@@ -49,7 +49,7 @@ typedef struct {
     u8 f3f19;
 } UnkStruct_wlchild;
 
-extern UnkStruct_wlchild *data_02117844;
+extern UnkStruct_wlchild *gWirelessClientLink;
 
 #ifdef __cplusplus
 }

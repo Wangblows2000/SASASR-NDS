@@ -17,10 +17,10 @@ typedef struct W33Queue {
     u32 size;
 } W33Queue;
 
-extern W33Queue data_02120d54;
+extern W33Queue sSendQueue_dwc_send_queue;
 
-void *func_020758c0(s32 heap, u32 size);
-void func_020758ec(s32 heap, void *p, u32 size);
+void *DWC_Alloc(s32 heap, u32 size);
+void DWC_Free(s32 heap, void *p, u32 size);
 
 #ifdef __cplusplus
 }

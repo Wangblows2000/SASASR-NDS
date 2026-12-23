@@ -29,11 +29,11 @@ typedef struct {
     u8 pad54[0x24];
     u64 seed;          /* 0x78 */
 } UnkStruct_02121dd8;
-extern UnkStruct_02121dd8 data_02121dd8;
-extern u8 data_02121e40[];
+extern UnkStruct_02121dd8 wfailed;
+extern u8 CPSMyMac[];
 typedef struct { u64 mul; u64 add; } UnkStruct_02121e58;
 extern UnkStruct_02121e58 data_02121e58;
-void func_020d5368(const void *src, void *dst, u32 n); /* MI_CpuCopy8 */
+void MI_CpuCopy(const void *src, void *dst, u32 n); /* MI_CpuCopy8 */
 
 #ifdef __cplusplus
 }

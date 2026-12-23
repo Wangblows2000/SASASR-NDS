@@ -32,12 +32,12 @@ typedef struct {
     u32 f3f8;
 } UnkStruct_netgrp;
 
-void func_020d5174(void *dst, u8 val, u32 n);
-void func_020d5058(const void *src, void *dst, u32 n);
-void func_020d5208(const void *src, void *dst, u32 n);
-u8 *func_0204042c(u32 q, s32 type, s32 size);
-void func_02040484(u32 q, u8 *m);
-void func_02042a08(u32 a, u32 idx);
+void MI_CpuFill8(void *dst, u8 val, u32 n);
+void MIi_CpuCopy16(const void *src, void *dst, u32 n);
+void MI_CpuCopy8(const void *src, void *dst, u32 n);
+u8 *NetEventQueue_New(u32 q, s32 type, s32 size);
+void NetEventQueue_Push(u32 q, u8 *m);
+void NetInfoRequests_ClearPlayer(u32 a, u32 idx);
 
 #ifdef __cplusplus
 }

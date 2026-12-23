@@ -19,7 +19,7 @@ typedef struct W33SockAddrIn {
     u32 addr;
 } W33SockAddrIn;
 
-s32 func_0209bcf0(s32 ret, s32 err);
+s32 CheckRcode(s32 ret, s32 err);
 
 #ifdef __cplusplus
 }

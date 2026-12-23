@@ -15,7 +15,7 @@ typedef struct {
     u8 f1b96;
 } UnkStruct_02120374;
 
-extern UnkStruct_02120374 *data_02120374;
+extern UnkStruct_02120374 *sWork_util_usb_search;
 
 #ifdef __cplusplus
 }

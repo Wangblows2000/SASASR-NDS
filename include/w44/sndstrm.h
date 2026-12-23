@@ -12,7 +12,7 @@ typedef struct {
     s32 vol;
 } W44ChVol;
 
-extern W44ChVol data_02126cd8[];
+extern W44ChVol sStrmChannel[];
 
 typedef struct {
     int active : 1;
@@ -42,8 +42,8 @@ typedef struct {
     u8 ch[16];
 } W44Strm;
 
-s32 func_020d9890(s32 db);
-void func_020d9184(u32 mask, u32 vol, s32 shift);
+s32 SND_CalcChannelVolume(s32 db);
+void SND_SetChannelVolume(u32 mask, u32 vol, s32 shift);
 
 #ifdef __cplusplus
 }

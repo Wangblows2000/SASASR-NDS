@@ -11,12 +11,12 @@ typedef struct W33Md5 {
     u8 buffer[64];      /* 0x18 */
 } W33Md5;
 
-void func_0209b2f8(W33Md5 *ctx, const u8 *in, u32 len);
-void func_0209b3c4(W33Md5 *ctx, const u8 *block);
-void func_0209bc0c(u8 *out, const u32 *in, u32 len);
-void func_0209bc3c(u32 *out, const u8 *in, u32 len);
-void func_0209bc74(void *dst, const void *src, u32 n);
-void func_0209bc7c(void *dst, s32 v, u32 n);
+void MD5Update(W33Md5 *ctx, const u8 *in, u32 len);
+void MD5Transform(W33Md5 *ctx, const u8 *block);
+void Encode_md5c(u8 *out, const u32 *in, u32 len);
+void Decode_md5c(u32 *out, const u8 *in, u32 len);
+void MD5_memcpy(void *dst, const void *src, u32 n);
+void MD5_memset(void *dst, s32 v, u32 n);
 
 #ifdef __cplusplus
 }

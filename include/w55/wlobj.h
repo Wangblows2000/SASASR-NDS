@@ -1,6 +1,6 @@
 #ifndef W55_WLOBJ_H
 #define W55_WLOBJ_H
-/* w55: large wireless object (ctor func_020437f8), singleton at data_02117838.f4. */
+/* w55: large wireless object (ctor WfcLink_ctor), singleton at sWfcLinkState.f4. */
 #include <nitro/types.h>
 #ifdef __cplusplus
 extern "C" {

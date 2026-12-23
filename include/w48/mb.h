@@ -31,7 +31,7 @@ typedef struct {
     u8 seg;
 } MbBlk_w48;
 
-extern u8 *data_02129600;
+extern u8 *gMBParentWork;
 
 typedef struct {
     u8 pad0[0x14];
@@ -39,7 +39,7 @@ typedef struct {
     u8 *list;
     u8 *cur;
 } MbParent_w48;
-extern MbParent_w48 data_0212954c;
+extern MbParent_w48 sGameInfoList_mb_gameinfo;
 
 typedef struct {
     u8 pad0[4];
@@ -47,8 +47,8 @@ typedef struct {
     u8 pad5;
     u8 f6;
 } MbState_w48;
-extern MbState_w48 data_0212956c;
-extern u32 data_02102858[3];
+extern MbState_w48 sSendStatus_mb_gameinfo;
+extern u32 sSegmentType_mb_common[3];
 
 typedef struct {
     u16 h0;
@@ -58,7 +58,7 @@ typedef struct {
     u8 *work;
     u8 *p10;
 } MbCtx_w48;
-extern MbCtx_w48 data_021295f0;
+extern MbCtx_w48 sWork_mb_wm;
 
 #ifdef __cplusplus
 }

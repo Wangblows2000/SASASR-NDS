@@ -21,18 +21,18 @@ typedef struct {
     u8 cur;            /* 0x1484 */
     u8 cur2;           /* 0x1485 */
 } UnkStruct_Save;
-extern void *data_021145d4;
-BOOL func_020060c0(void *p);
-BOOL func_020060d4(void *p);
-BOOL func_0200610c(void *p);
-BOOL func_0200640c(void *p);
-BOOL func_02006570(void *p);
-int func_02006620(void *p, u32 a);
-BOOL func_02006724(void *p, u32 a);
-BOOL func_020067c8(void *p);
-BOOL func_02006868(void *p, u32 a);
-BOOL func_020069b0(void *p);
-void func_020d5174(void *p, int v, u32 n);
+extern void *gSaveCard;
+BOOL SaveCard_IsReady(void *p);
+BOOL SaveCard_HasError(void *p);
+BOOL SaveCard_Probe(void *p);
+BOOL SaveCard_CheckSignatures(void *p);
+BOOL SaveCard_WriteSignatures(void *p);
+int SaveCard_VerifyBlock(void *p, u32 a);
+BOOL SaveCard_BeginLoad(void *p, u32 a);
+BOOL SaveCard_UpdateLoad(void *p);
+BOOL SaveCard_BeginSave(void *p, u32 a);
+BOOL SaveCard_UpdateSave(void *p);
+void MI_CpuFill8(void *p, int v, u32 n);
 #ifdef __cplusplus
 }
 #endif

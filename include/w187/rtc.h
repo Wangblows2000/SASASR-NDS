@@ -19,9 +19,9 @@ typedef struct {
     u32 x24;    /* 0x24 result */
 } W187Rtc;
 
-extern W187Rtc data_02129b20;
-u32 func_020d83fc(void);
-u32 func_020d8410(u32 e);
+extern W187Rtc sInitialized_rtc_external;
+u32 OS_DisableInterrupts(void);
+u32 OS_RestoreInterrupts(u32 e);
 
 #ifdef __cplusplus
 }

@@ -13,8 +13,8 @@ typedef struct {
     BOOL flag;
 } W47_GXDLInfo;
 
-void func_020ce66c(W47_GXDLInfo *p, u32 cmd, u32 param);
-void func_020ce688(W47_GXDLInfo *p, s32 n);
+void G3CS_Direct1(W47_GXDLInfo *p, u32 cmd, u32 param);
+void G3C_UpdateGXDLInfo(W47_GXDLInfo *p, s32 n);
 
 #ifdef __cplusplus
 }

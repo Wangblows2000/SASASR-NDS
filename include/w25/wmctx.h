@@ -27,11 +27,11 @@ typedef struct {
     void *f24;
 } W25WmCtx;
 
-u32 func_020d83fc(void);
-void func_020d8410(u32 e);
-void func_020d5208(const void *src, void *dst, u32 n);
-void func_020d5174(void *dst, u8 v, u32 n);
-void func_020d5088(const void *src, void *dst, u32 n);
+u32 OS_DisableInterrupts(void);
+void OS_RestoreInterrupts(u32 e);
+void MI_CpuCopy8(const void *src, void *dst, u32 n);
+void MI_CpuFill8(void *dst, u8 v, u32 n);
+void MIi_CpuCopy32(const void *src, void *dst, u32 n);
 
 #ifdef __cplusplus
 }

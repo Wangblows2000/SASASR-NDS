@@ -22,8 +22,8 @@ typedef struct W41DnsEntry {
     u8 pad5b;
 } W41DnsEntry;
 
-extern W41DnsEntry data_02123fbc[4];
-void func_020d5208(const void *a, void *b, u32 n);
+extern W41DnsEntry session[4];
+void MI_CpuCopy8(const void *a, void *b, u32 n);
 
 #ifdef __cplusplus
 }
