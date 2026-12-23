@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 B = os.environ.get("DC_BUILD", "build/dc")
 TEST = bool(os.environ.get("DC_TEST"))   # link dreamcast/test/race_test.c into the program
 SAN = bool(os.environ.get("DC_SAN"))     # report undefined shifts, divisions and indexes; fill locals with a pattern
-WRAP = " ".join("-Wl,--wrap=" + f for f in ("MainLoop_RunFrame", "Race_Init", "Race_Update", "EntityManager_Update")) if TEST else ""
+WRAP = " ".join("-Wl,--wrap=" + f for f in ("MainLoop_RunFrame", "Race_Init", "Race_Update", "EntityManager_Update", "FileReader_LoadById", "MainLoop_EnterState")) if TEST else ""
 # Original code that is replaced by dreamcast/platform (hardware access) or dropped (networking).
 SKIP = [l.split("#")[0].strip() for l in (ROOT / "dreamcast/excluded_sources.txt").read_text().splitlines()]
 SKIP = [s for s in SKIP if s]

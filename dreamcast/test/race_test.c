@@ -60,6 +60,7 @@ void Pad_Update(void *);
 void __real_EntityManager_Update(void *);
 void __real_MainLoop_RunFrame(void);
 void __real_Race_Init(void *);
+void __real_MainLoop_EnterState(s32);
 void __real_Race_Update(void *);
 
 static void seed(u32 *r, u32 s) {
@@ -71,18 +72,27 @@ static void seed(u32 *r, u32 s) {
     r[5] = 0;
 }
 
+static int pending;
+
+/* Only now is the old race gone: its objects read the settings when they are destroyed. */
+void __wrap_MainLoop_EnterState(s32 state) {
+    if (pending && state == 3) memcpy(gGameData + 0xacc, (void *)dc_test.setup, 0x13c);
+    pending = 0;
+    __real_MainLoop_EnterState(state);
+}
+
 static void start(void) {
     int c = dc_test.cmd;
     dc_test.cmd = 0;
     seed(gRandom, dc_test.seed);
-    if (c == 3) {
+    if (c == 3 || (dc_test.vary == 2 && gFrontEndParams)) {
         for (int m = 0; m < 55; m++) {
             GameData_ResetRaceSetup(gGameData);
             W(gGameData, 0xacc + 0xcc) = m;
             ScriptRace_LoadMission();
             memcpy(dc_test_missions[m], gGameData + 0xacc, 0x13c);
         }
-        return;
+        if (c == 3) return;
     }
     if (c == 2) {
         int m = W(dc_test.setup, 0xcc);
@@ -94,7 +104,7 @@ static void start(void) {
             memcpy((void *)dc_test.setup, gGameData + 0xacc, 0x13c);
         }
     }
-    memcpy(gGameData + 0xacc, (void *)dc_test.setup, 0x13c);
+    pending = 1;
     dc_test.tick = dc_test.finished = 0;
     dc_test.races++;
     MainLoop_SetNextState(3);
@@ -228,4 +238,16 @@ void __wrap_MainLoop_RunFrame(void) {
         if (gMainLoop[2] || dc_test.cmd) return;
     }
     __real_MainLoop_RunFrame();
+}
+
+/* The game waits for ever when a file cannot be read; say which one. */
+int __real_FileReader_LoadById(void *reader, u32 *id, int text, int compressed);
+int __wrap_FileReader_LoadById(void *reader, u32 *id, int text, int compressed) {
+    int ok = __real_FileReader_LoadById(reader, id, text, compressed);
+    if (!ok) {
+        struct mallinfo m = mallinfo();
+        dbglog(DBG_INFO, "T load failed: file %lx %ld, text %d, compressed %d, reader %lx %lx %lx %lx, heap %d of %d\n", id[0], id[1], text, compressed,
+               W(reader, 0), W(reader, 4), W(reader, 8), W(reader, 12), m.uordblks, m.arena);
+    }
+    return ok;
 }
