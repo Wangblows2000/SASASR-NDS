@@ -207,7 +207,8 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
     { 0x7d54f558, &kCard },     /* SEGA miles in the shop: racers, courses, music */
     { 0xdc374598, &kCard },
     { 0xd59fdd99, &kCard },
-    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix */
+    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix, and the bar of the player */
+    { 0x2f2a0d95, &kTable },
     { 0x03d5d701, NULL },       /* signal strength of the wireless link, upper and lower screen */
     { 0xc2072951, NULL },
 };
