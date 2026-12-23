@@ -178,14 +178,15 @@ int dc_layout_select(void) {
 typedef enum Kind { KIND_COLUMNS, KIND_CONTROLS, KIND_TITLE, KIND_BOOT, KIND_CREDITS } Kind;
 
 /* Output rectangle of a whole DS screen: position and scale. */
-typedef struct Place { float x, y, scale; u8 clip; } Place;
+typedef struct Place { float x, y, scale; u8 clip; float height; /* 0: from scale */ } Place;
 
 static const Place kFull = { 0, 0, 2.5f, 0 };
-static const Place kCard = { -8, 70.5f, 1.375f, 1 };    /* card (16..240, 36..182) at (14..322, 120..321) */
-static const Place kList = { 314, 113, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 120..329) */
+static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..182) at (14..322, 131..332) */
+static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
 static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
 static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
 static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
+static const Place kShade = { 0, 0, 2.5f, 0, 427 };      /* behind them; the button hints stay bright, as on the lower screen */
 static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
 static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
@@ -220,7 +221,7 @@ static BOOL scene_loaded(u32 key) {
 static void set_place(const Place *p) {
     if (p == sPlace) return;
     sPlace = p;
-    gfx3d_set_viewport(p->x, p->y, 256.0f * p->scale, 192.0f * p->scale);
+    gfx3d_set_viewport(p->x, p->y, 256.0f * p->scale, p->height ? p->height : 192.0f * p->scale);
 }
 
 int dc_ui_first_list(void) {
@@ -305,7 +306,7 @@ static const Place *choose(const Box *b, s32 layer) {
     }
     if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
-    if (whole) return &kFull;           /* also the shade below message boxes */
+    if (whole) return layer < LAYER_MESSAGE && sKind == KIND_COLUMNS ? &kShade : &kFull;
     if (sKind == KIND_TITLE) return cy < 170.0f ? &kTitleLogo : &kFull;
     if (sKind == KIND_CREDITS) return layer < LAYER_MESSAGE ? &kFull : NULL;
     if (sKind == KIND_BOOT) return &kFull;
