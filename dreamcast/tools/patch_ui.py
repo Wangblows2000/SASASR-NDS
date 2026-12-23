@@ -275,6 +275,29 @@ class Package:
         d[o:o + 24 * n] = b"".join(glyphs[c] for c in sorted(glyphs))
 
     # scene objects
+    def object(self, key):
+        """Offset of the parameters of an object in OBJS."""
+        d = self.block("OBJS")
+        for i in range(u32(d, 8)):
+            if u32(d, 12 + 16 * i) == key:
+                return d, u32(d, 12 + 16 * i + 8)
+        raise Error("no object %08x" % key)
+
+    def set_text_key(self, key, old, new):
+        """A text object shows another text of the table."""
+        d, o = self.object(key)
+        if u32(d, o + 4) != old:
+            raise Error("object %08x shows an unexpected text" % key)
+        struct.pack_into("<I", d, o + 4, new)
+
+    def drop_last(self, group, child):
+        """The last member of a group is not created any more."""
+        d, o = self.object(group)
+        n, first = u32(d, o + 28), u32(d, o + 32)
+        if u32(d, first + 4 * (n - 1)) != child:
+            raise Error("group %08x ends with an unexpected object" % group)
+        struct.pack_into("<I", d, o + 28, n - 1)
+
     def object_track(self, key):
         """Offset in KFRM of the animation track of an object; it must have no other user."""
         d = self.block("OBJS")
@@ -533,6 +556,13 @@ def draw_pad(w, h):
     return [[None if c is None else c555(c) for c in row] for row in img]
 
 
+def patch_options(pkg):
+    """The entry for the network settings goes: the credits take its place (see patch_scripts.py)."""
+    pkg.set_text_key(0xC44C1E2F, 0x360265F5, 0xE90EC3A4)
+    pkg.drop_last(0x045272FD, 0x3030DEBD)
+    pkg.drop_last(0xBB345092, 0xE4DE6B42)
+
+
 def patch_controls(pkg):
     """The controls screen: the picture of the console becomes a pad."""
     left, right = 0x48447769, 0x5FF1A66A
@@ -732,6 +762,8 @@ def main():
             if k in have:
                 p.set_pixels(k, pad_icon())
                 pics.append((n, k))
+        if n == "OptionsMenu":
+            patch_options(p)
         if n == "Options_Controls":
             pics += [(n, k) for k in patch_controls(p)]
 
