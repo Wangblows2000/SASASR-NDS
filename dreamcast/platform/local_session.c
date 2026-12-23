@@ -607,7 +607,7 @@ BOOL LocalSession_IsRace(void)
 
 /* Script_StartScript passes every menu change through here. The wireless "join a game" list, the
  * single-card menu and the Wi-Fi menus have no meaning on one console: the first two open the
- * lobby of a new game (what "create a game" did), the others lead to the group menu. */
+ * lobby of a new game (what "create a game" did), the others lead to the main menu. */
 u32 LocalSession_RedirectScript(u32 key)
 {
     enum {
@@ -617,7 +617,7 @@ u32 LocalSession_RedirectScript(u32 key)
         LOBBY_SERVER = 0x69589736,
         WFC_CONNECT = 0xcd26588d,
         NWFC_MENU = 0x55468db7,
-        GROUP_MENU = 0xff0adad5
+        MAIN_MENU = 0x5e20e9d3
     };
     u8 call[0x20];
     s32 zero = 0;
@@ -632,7 +632,7 @@ u32 LocalSession_RedirectScript(u32 key)
         ScriptNet_ResetSession();
         ScriptNet_ResetPlayers();
         ScriptNet_StartWirelessHost(NULL, call);
-        return LocalSession_IsActive() ? LOBBY_SERVER : GROUP_MENU;
+        return LocalSession_IsActive() ? LOBBY_SERVER : MAIN_MENU;
     case NETWORK_LOBBY:
         return LOBBY_SERVER;
     case WFC_CONNECT:
@@ -640,7 +640,7 @@ u32 LocalSession_RedirectScript(u32 key)
         memset(call, 0, sizeof(call));
         memcpy(call + 0xc, &args, sizeof(args));
         ScriptRace_SetWfcMode(0, call);
-        return GROUP_MENU;
+        return MAIN_MENU;
     default:
         return key;
     }
