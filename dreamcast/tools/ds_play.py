@@ -4,7 +4,7 @@ as play.py, so that both versions can be compared.
 
   ds_play.py [--rom extract/baserom_sasr_eur.nds] [--out DIR] STEP [STEP ...]
 
-Known steps: wait press down up shot shots peek until atleast poke pokeb save load (see play.py).
+Known steps: wait press down up shot shots peek until atleast poke pokeb copy save load (see play.py).
 Buttons have their Dreamcast names and are translated (A is DS B, ...). Symbols come from
 config/eur. A picture shows the upper screen above the lower one. save and load use DIR/N.dst."""
 import argparse
@@ -95,6 +95,8 @@ def main():
             e.memory.write_long(addr(v[0]), int(v[1], 0))
         elif k == "pokeb":
             e.memory.write_byte(addr(v[0]), int(v[1], 0))
+        elif k == "copy":
+            e.memory.write_long(addr(v[0]), mem.read_long(addr(v[1])))
         elif k == "save":
             e.savestate.save_file(str(out / f"{v[0]}.dst"))
         elif k == "load":
