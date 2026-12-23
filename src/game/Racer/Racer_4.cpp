@@ -1898,6 +1898,20 @@ extern "C" void Racer_UpdatePickup(u8 *o)
             ((void (*)(u8 *))RacerAnimator_EndAllStar)(PTR(o, 0x764));
             if (PTR(o, 0x76c) != 0)
                 ASFXProp_SetState((UnkStruct_0203b75c *)PTR(o, 0x76c), 5);
+#ifdef PLATFORM_DC
+            /* Two players can be in an all-star move at once and share the stream: the last one ends it.
+             * Otherwise the second end cuts the fade-out short and the race music stays silent. */
+            BOOL shared = FALSE;
+            if (LocalSession_IsRace()) {
+                s32 n = I32((*(u8 * *)&gRace), 0x774);
+                for (s32 k = 0; k < n; k++) {
+                    u8 *r = (u8 *)gRacers[k];
+                    if (r != (u8 *)o && I32(r, 0x958) > 0 && Pickup_IsAllStarAttack((s32)PTR(r, 0x938)))
+                        shared = TRUE;
+                }
+            }
+            if (!shared)
+#endif
             AudioManager_StopRevengeMusic((UnkStruct_0205f20c *)(*(u8 * *)&gAudioManager));
             I32(o, 0x82c) = 0;
             I32(o, 0x824) = 0;
