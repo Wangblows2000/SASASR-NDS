@@ -10,9 +10,9 @@ Branch: `source-merge`, started from `main` (one C file per function). Purpose: 
   Matching asm for them exists only as untracked files in src/asm/ (Halt.c, …).
 - Matching bytes is not the same as knowing the source. docs/inferred_sources.md lists the
   functions whose C is contrived, or one of several spellings that match.
-- Sources: generated tiers (`src/auto/`, `src/clones/`), agent workers (`src/wN/`, `src/d1`,
-  `src/r1`), static initialisers (`src/sinit/`), hand-written asm (`src/asm/`, `src/asm_fallback/`).
-  The directory names carry no meaning about the original file layout.
+- Sources are merged into 1,303 files with shared headers (docs/source-organization.md). The file
+  boundaries are inferred. 524 files in `*_parts/` could not be merged yet, and 115 `X_2`, `X_3`
+  files hold the rest of a file `X` that is split by one of them.
 
 ## Environment notes
 
@@ -32,10 +32,8 @@ Branch: `source-merge`, started from `main` (one C file per function). Purpose: 
 
 ## Next actions
 
-1. Give the code its original shape: names, shared types and real file boundaries. Merging files
-   that share .bss statics also removes several entries from docs/inferred_sources.md; start with
-   func_020c2b58/func_020c2c20/func_020c2a80, func_020bc76c with src/w41, and
-   func_02089994 with src/w29/func_02089abc.c.
+1. Merge the `*_parts/` files into their parent, then join the `X_2` pieces. Replace the many
+   `Unk…` struct copies and pointer casts with the real types.
 2. Recover data: .rodata, .data and .bss still come from gap objects.
 3. Find the compiler version per library. Several files need dsi/1.2, and their neighbours match
    with 1.1 and 1.2 alike, so whole modules may be 1.2 or later.

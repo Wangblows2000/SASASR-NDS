@@ -45,7 +45,7 @@ ROM facts are in docs/research/0001-rom-identification.md. In short:
 | `config/eur/compilers.yaml` | yes | compiler/linker versions and flags |
 | `config/eur/arm9/{config.yaml,symbols.txt,relocs.txt,delinks.txt}` + `itcm/`, `dtcm/` | yes | dsd project. Do not hand-edit `hash:` values. |
 | `config/eur/symbol_evidence.yaml` | yes | evidence for every non-default name (create on first rename) |
-| `src/` | yes | one function per `.c` file (§4) |
+| `src/` | yes | merged source files by system (docs/source-organization.md) |
 | `include/` | yes | `nitro/types.h` plus shared headers by system |
 | `nearmiss/db.jsonl` | yes | best failed attempt per symbol |
 | `state/tasks.json` | yes | task board |
@@ -83,8 +83,11 @@ downloads the Metrowerks bundle (verified by SHA-256), extracts and builds.
 
 ## 4. Source conventions
 
-- One function per file: `src/<dir>/<symbol>.c`. The function name is
-  exactly its `symbols.txt` name.
+- Source files hold several functions in address order. A function's name is
+  exactly its `symbols.txt` name. Shared types and prototypes are in
+  `include/<same path>.h`. New drafts still use one function per file, which is
+  what `match.py` checks; check a merged file with the full build (§1.3, §1.4).
+- No two source files may share a base name: the linker script uses base names.
 - Agents write to `src/<agent>/`. The lead moves verified files into the
   system tree described in docs/source-organization.md.
 - Use `#include <nitro/types.h>`. Declare callees by their `symbols.txt`

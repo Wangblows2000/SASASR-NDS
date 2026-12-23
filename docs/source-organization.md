@@ -1,9 +1,27 @@
 # Source organisation
 
-`src/` is organised by what the code does in the game, not by how it was
-decompiled. Each translation unit (TU) holds one function and is named exactly
-like its symbol in `config/eur/arm9/**/symbols.txt`. The module (main, ITCM)
-is recorded in `delinks.txt`, not in the path.
+`src/` is organised by what the code does in the game. Each source file holds
+the functions of one address range that seem to belong together. The module
+(main, ITCM) is recorded in `delinks.txt`, not in the path.
+
+- `X.c` / `X.cpp`: functions in address order. The matching header is
+  `include/<same path>/X.h`: types, prototypes and globals that other files use.
+  Types used by one file only stay in that file.
+- `X_2.c`, `X_3.cpp`: the rest of `X`, separated from it by a function that has
+  to stay alone.
+- `X_parts/`: functions that do not match inside the merged file yet, because
+  they need another compiler version or language, or their own view of a type
+  or prototype. They mostly carry their own declarations.
+- `include/base.h`, `include/misc.h`: types of several libraries, and types
+  without a clear owner.
+
+File boundaries are inferred from addresses, strings, statics and SDK
+knowledge. They are not known. Casts such as `((s32 (*)(...))F)(x)` mark calls
+where the matching code disagrees with the shared prototype: each one is an
+open question about the real type.
+
+Base names must be unique in the whole tree, because the generated linker
+script refers to objects by base name. Hence `snd_heap.c` next to `Heap.c`.
 
 ## Target layout
 

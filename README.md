@@ -1,9 +1,10 @@
 # Sonic & Sega All-Stars Racing (Nintendo DS) — matching decompilation
 
-> **Branch `source-merge`: source restructuring, in progress.**
-> `main` keeps one C file per function. This branch merges those roughly 8,400 files into about
-> 660 source files grouped as the original game's files probably were, with shared headers: one
-> definition per struct, one prototype per function and one type per global.
+> **Branch `source-merge`: source restructuring.**
+> `main` keeps one C file per function (8,465 files). This branch merges them into 1,303 source
+> files with 673 shared headers, grouped as the original game's files probably were. 524 of the
+> 1,303 are leftovers in `*_parts/` directories that do not yet match when merged
+> ([docs/source-organization.md](docs/source-organization.md)).
 >
 > The branch adds no decompilation progress; it exists to make the code easier to read and edit.
 > A commit that changes source lands here only if the rebuilt ROM still has the SHA-1 below.

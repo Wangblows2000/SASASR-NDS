@@ -1,0 +1,10 @@
+// asm: cp15 read DTCM region register (mrc c9,c1,0)
+#include <nitro/types.h>
+#include "libs/NitroSDK/os/os_tcm.h"
+
+asm u32 OS_GetDTCMAddress(void) {
+    mrc p15, 0, r0, c9, c1, 0
+    ldr r1, =0xfffff000
+    and r0, r0, r1
+    bx lr
+}
