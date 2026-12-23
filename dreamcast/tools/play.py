@@ -15,6 +15,7 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
   poke:SYMBOL[+OFF]:VALUE
+  save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
 The serial console of the game goes to DIR/console.txt."""
 import argparse
@@ -93,6 +94,11 @@ local function vblank()
           t, n = mem.read32(t + 0x100), n + 1
         end
         i = i + 1
+      elseif k == "save" or k == "load" then
+        i = i + 1 waitn = 2
+        if k == "save" then flycast.emulator.saveState(s[2]) else flycast.emulator.loadState(s[2]) end
+        say(k .. " " .. s[2] .. " frame " .. frame)
+        return
       elseif k == "poke" then mem.write32(s[2], s[3]) i = i + 1
       elseif k == "until" then
         s.n = (s.n or 0) + 1
@@ -151,6 +157,13 @@ def stacks(text):
     return "\n".join(out)
 
 
+def where(a):
+    """Name of the function that holds a code address."""
+    sym = sorted((v, k) for k, v in symbols().items() if 0x8c010000 <= v < 0x8d000000)
+    i = bisect.bisect_right(sym, (a, "\x7f")) - 1
+    return f"{sym[i][1]}+{a - sym[i][0]:#x}" if i >= 0 else hex(a)
+
+
 def bits(names):
     v = 0
     for n in names.upper().split("+"):
@@ -192,6 +205,8 @@ def parse(steps):
             o.append(["peek", q(a[0]), addr(a[0]), a[1] if len(a) > 1 else 1])
         elif k == "threads":
             o.append(["threads", addr("thd_list")])
+        elif k in ("save", "load"):
+            o.append([k, int(a[0])])
         elif k == "poke":
             o.append(["poke", addr(a[0]), int(a[1], 0)])
         elif k == "until":
@@ -269,6 +284,8 @@ def main():
     for m in re.finditer(r"WILD JUMP to (\w+) pr (\w+) sp (\w+)\n(.*)\nstack(.*)", con):
         print(f"WILD JUMP to {m[1]}\n{m[4]}")
         print("\n".join(stacks(f"thread {'0' * 64} 2 0 {m[1]} {m[2]} 0\nstack {m[5]}").splitlines()[:30]))
+    for m in re.finditer(r"UNALIGNED (\w+) (\w+) pc (\w+) pr (\w+)", con):
+        print(m[0], "in", where(int(m[3], 16)), "from", where(int(m[4], 16)))
     for r in out.glob("*.raw"):
         png(r)
     print(stacks(log.read_text()) if log.exists() else "no steps ran")
