@@ -1,0 +1,27 @@
+# Original sources that are not in the Dreamcast build. A trailing slash excludes a directory.
+# --- Nintendo network and wireless libraries: replaced by local split-screen
+src/libs/DWC/
+src/libs/GameSpy/
+src/libs/NitroWiFi/
+# --- C library and compiler runtime: newlib and libgcc provide these
+src/libs/MSL/
+src/libs/Runtime/
+# --- Nitro BIOS wrappers
+src/asm/
+# --- NitroSDK hardware access: replaced by dreamcast/platform
+src/libs/NitroSDK/card/
+src/libs/NitroSDK/cp/
+src/libs/NitroSDK/crypto/
+src/libs/NitroSDK/ctrdg/
+src/libs/NitroSDK/fs/
+src/libs/NitroSDK/gx/
+src/libs/NitroSDK/init/
+src/libs/NitroSDK/mb/
+src/libs/NitroSDK/os/
+src/libs/NitroSDK/pxi/
+src/libs/NitroSDK/rtc/
+src/libs/NitroSDK/snd/
+src/libs/NitroSDK/spi/
+src/libs/NitroSDK/wbt/
+src/libs/NitroSDK/wfs/
+src/libs/NitroSDK/wm/
