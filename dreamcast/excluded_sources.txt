@@ -48,3 +48,18 @@ src/libs/NitroSystem/g3d/gecom.c
 src/libs/NitroSystem/g3d/gecom_parts/
 src/libs/NitroSDK/mi/mi_dma_gxcommand.c
 src/libs/NitroSDK/mi/mi_dma_gxcommand_parts/
+# --- memory copies, DMA and the divider unit: replaced by dreamcast/platform/mi.c and fxmath.c
+src/libs/NitroSDK/fx/fx_cp.c
+src/libs/NitroSDK/fx/fx_vec.c
+src/libs/NitroSDK/fx/fx_mtx44.c
+src/libs/NitroSDK/mi/mi_memory.c
+src/libs/NitroSDK/mi/mi_memory_cpu.c
+src/libs/NitroSDK/mi/mi_init.c
+src/libs/NitroSDK/mi/mi_wram.c
+src/libs/NitroSDK/mi/mi_dma.c
+src/libs/NitroSDK/mi/mi_dma_card.c
+src/libs/NitroSDK/mi/mi_dma_gxcommand.c
+src/libs/NitroSDK/mi/mi_dma_gxcommand_parts/
+src/libs/NitroSDK/mi/mi_dma_parts/
+# --- movie decoder: dreamcast/tools/convert_movie.py converts the movies, dreamcast/platform/movie.c plays them
+src/libs/Mobiclip/

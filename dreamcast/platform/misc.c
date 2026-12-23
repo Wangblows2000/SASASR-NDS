@@ -1,7 +1,7 @@
 /* Small services: clock (RTC_*), power (PM_*) and touch screen (TP_*). */
 #include <string.h>
 #include <time.h>
-#include <dc/rtc.h>
+#include <kos/rtc.h>
 #include "dc_platform.h"
 
 void OS_ResetSystem(s32 parameter);             /* os.c */

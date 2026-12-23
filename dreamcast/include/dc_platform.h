@@ -19,8 +19,8 @@ extern u8 dc_reg[0x2000];
  * Main-memory copies. Writers go through GX_Load*, GXS_Load* or direct pointers from DC_VRAM(). */
 extern u8 dc_vram_tex[0x80000];      /* texture images, "slot" addresses 0..7ffff */
 extern u8 dc_vram_texpltt[0x20000];  /* texture palettes */
-extern u8 dc_vram_bg[2][0x80000];    /* [0] main, [1] sub (first 0x20000 used) */
-extern u8 dc_vram_obj[2][0x40000];
+extern u8 dc_vram_bg[2][0x20000];    /* [0] main, [1] sub */
+extern u8 dc_vram_obj[2][0x8000];
 extern u16 dc_pal_bg[2][256];
 extern u16 dc_pal_obj[2][256];
 extern u16 dc_oam[2][512];
@@ -54,8 +54,17 @@ void snd_vblank(void);
 void input_init(void);
 void input_poll(void);               /* once per frame, before Pad_Update */
 u16 input_ds_keys(int player);       /* held buttons in DS PAD_* bits, after the A/B and X/Y swap */
-void vmu_init(void);
+void input_analog(int player, int *x, int *y); /* stick, -127..127, right and down positive */
+bool input_connected(int player);
+void vmu_screen_init(void);          /* vmu.c; KallistiOS itself has a function vmu_init */
 void vmu_frame(void);
+
+/* --- save data on the memory card (save.c) -------------------------------------------------------- */
+enum { SAVE_OK, SAVE_WRITING, SAVE_NO_CARD, SAVE_FULL, SAVE_OTHER, SAVE_DAMAGED, SAVE_ERROR };
+void save_init(void);                /* loads the save; before the game starts */
+int save_status(void);
+const char *save_status_text(int status); /* English message, "" when all is well */
+void save_shutdown(void);            /* writes the last changes before a restart */
 
 #ifdef __cplusplus
 }

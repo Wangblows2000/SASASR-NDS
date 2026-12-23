@@ -57,7 +57,7 @@ void Display_OnVBlank(void) {
     }
     UiVramQueue_Upload();
     if (gTextureSetupQueue != 0) TextureSetupQueue_Update((UnkStruct_0204a04c *)gTextureSetupQueue);
-    *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) = *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) | 1;
+    *(u32 *)DSSHARED(0x02fffff8) = *(u32 *)DSSHARED(0x02fffff8) | 1;
 }
 
 void Display_Init(s32 p0) {

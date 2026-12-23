@@ -26,7 +26,7 @@
 #pragma thumb on
 
 void NetErrorScreen_VBlankIntr(void) {
-    *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) = (1 | *(u32 *)((u8 *)OS_IRQTable + 0x3ff8));
+    *(u32 *)DSSHARED(0x02fffff8) = (1 | *(u32 *)DSSHARED(0x02fffff8));
 }
 
 static inline u16 EnableIrq_0204104c(void) {

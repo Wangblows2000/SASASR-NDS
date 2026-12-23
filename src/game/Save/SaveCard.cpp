@@ -152,7 +152,7 @@ u8 SaveCard_WriteAsync(SaveCard *o, s32 a, s32 b, s32 c)
         CARD_LockBackup(o->lockId);
         CARDi_RequestStreamCommand(a, b, c, (u32)SaveCard_OnWriteDone, (u32)o, 1, 8, 10, 2);
     }
-    return o->isBusy;
+    return TRUE; /* the request has already finished here, and isBusy is 0 again */
 }
 
 void SaveCard_OnWriteDone(SaveCard *self) {
@@ -193,7 +193,7 @@ u8 SaveCard_ReadAsync(SaveCard *o, void *a, s32 b, s32 c)
         CARD_LockBackup(o->lockId);
         CARDi_RequestStreamCommand(b, (u32)a, c, (u32)SaveCard_OnReadDone, (u32)o, 1, 6, 1, 0);
     }
-    return o->isBusy;
+    return TRUE; /* the request has already finished here, and isBusy is 0 again */
 }
 
 void SaveCard_OnReadDone(SaveCard *self) {

@@ -120,6 +120,11 @@ void __register_global_object(s32 object, s32 dtor, u8 *node)
     (void)node;
 }
 
+void *__memcpy(void *dst, const void *src, u32 size)
+{
+    return memcpy(dst, src, size);
+}
+
 void __clear(void *p, u32 size)
 {
     memset(p, 0, size);
@@ -176,7 +181,7 @@ s32 _s32_div_f(s32 n, s32 d)
  * division helpers of the compiler through these, so that x / 0 is x there too. These helpers have a
  * private calling convention (r4 / r5, only r0, r1, T, MACH, MACL and PR may change). */
 #define WRAP_DIV(name)                      \
-    __asm__(".text\n"                       \
+    __asm__(".section .text.wrap" name ",\"ax\",@progbits\n" \
             "\t.balign 32\n"                \
             "\t.global ___wrap_" name "\n"  \
             "___wrap_" name ":\n"           \
@@ -188,6 +193,7 @@ s32 _s32_div_f(s32 n, s32 d)
             "1:\trts\n"                     \
             "\tmov r4, r0\n"                \
             "\t.balign 4\n"                 \
-            "2:\t.long ___real_" name "\n")
+            "2:\t.long ___real_" name "\n"    \
+            "\t.previous\n")
 WRAP_DIV("__sdivsi3_i4i");
 WRAP_DIV("__udivsi3_i4i");

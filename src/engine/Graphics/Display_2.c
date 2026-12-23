@@ -131,7 +131,7 @@ void Display_OnVBlankDualScreen(void)
         (*(UnkStruct_02114fcc_Display_OnVBlankDualScreen *)&gDisplayState).swapped = !(*(UnkStruct_02114fcc_Display_OnVBlankDualScreen *)&gDisplayState).swapped;
         (*(UnkStruct_02114fcc_Display_OnVBlankDualScreen *)&gDisplayState).pending = 0;
     }
-    *(vu32 *)((u32)OS_IRQTable + 0x3ff8) |= 1;
+    *(vu32 *)DSSHARED(0x02fffff8) |= 1;
 }
 
 void Display_UpdateProjection(Display *self) {

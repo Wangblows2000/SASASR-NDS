@@ -1,6 +1,7 @@
 #include <nitro/types.h>
 #include "base.h"
 #ifdef PLATFORM_DC
+#include "dc_movie.h"
 #include "dc_vram.h"
 #else
 #define DC_VRAM_RANGE(addr, size) ((void *)(addr))
@@ -436,6 +437,52 @@ static inline BOOL Check_0203cb18(void)
     return g->touchJustPressed;
 }
 
+#ifdef PLATFORM_DC
+
+/* The player of the platform reads, shows and times the movie. What stays here is what the rest of
+ * the game sees: the fades from and to white, and skipping with A or Start. The touch screen, which
+ * also skipped, has no counterpart, so B does it as well: it is the A button of the Dreamcast. */
+#define VBLANKS_PER_FRAME 4
+#define DECODED_AHEAD 5     /* the fade counts decoded frames, which were this far ahead of the picture */
+
+void GX_SetGraphicsMode(u32 mode, u32 bg, u32 dim);
+
+void Movie_RunPlayback(const char *path)
+{
+    u16 prevKeys = ReadKeys_0203cb18();
+    BOOL skipping = FALSE, ending = FALSE;
+    s32 total = dc_movie_open(path);
+    s32 frame;
+
+    if (total == 0) {
+        return;
+    }
+    /* video memory bank C, which here means: the 3D picture, no layers of the 2D engines */
+    GX_SetGraphicsMode(2 | 2 << 2, 0, 0);
+    ScreenFade_FadeTo(gScreenFade, 0x7fff, 0, 0x2000);
+    sMovie.f8 = 0;
+    while ((frame = dc_movie_frame()) >= 0) {
+        u16 keys = ReadKeys_0203cb18();
+        if (skipping) {
+            if (--sMovie.f8 == 0) {
+                break;
+            }
+        } else if (keys != prevKeys && (keys & (1 | 2 | 8)) && !gScreenFade->isFading) {
+            skipping = TRUE;
+            sMovie.f8 = 0x1e * VBLANKS_PER_FRAME;
+            ScreenFade_FadeTo(gScreenFade, 0x7fff, 0x1f, 0x1000);
+        }
+        prevKeys = keys;
+        if (!ending && frame >= total - 0x1e - DECODED_AHEAD) {
+            ending = TRUE;
+            ScreenFade_FadeTo(gScreenFade, 0x7fff, 0x1f, 0x1000);
+        }
+    }
+    dc_movie_close();
+}
+
+#else
+
 static inline BOOL SndOn_0203cb18(void)
 {
     return (OS_GetConsoleType() & 0x40000000) || (OS_GetConsoleType() & 0x80000000);
@@ -643,5 +690,7 @@ void Movie_RunPlayback(const char *path)
         sMovie.f14 = 0;
     }
 }
+
+#endif /* PLATFORM_DC */
 
 #pragma thumb reset

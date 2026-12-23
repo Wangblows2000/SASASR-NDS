@@ -45,7 +45,7 @@ rule data
   command = python3 dreamcast/tools/gen_data.py $out > {B}/data.log
   description = DATA from ROM
 rule link
-  command = {cc} -o $out $kf {ld} -Wl,--gc-sections -Wl,-Map,$out.map @$out.rsp -Wl,--start-group -lm {libs} -Wl,--end-group
+  command = {cc} -o $out $kf {ld} -Wl,--gc-sections -Wl,--wrap=__sdivsi3_i4i -Wl,--wrap=__udivsi3_i4i -Wl,-Map,$out.map @$out.rsp -Wl,--start-group -lm {libs} -Wl,--end-group
   rspfile = $out.rsp
   rspfile_content = $in
   description = LINK $out

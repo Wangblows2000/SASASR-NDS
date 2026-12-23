@@ -38,6 +38,13 @@ SHARED = (
 )
 
 
+# Code that the port drops, although tables in the original data still point to it. Nothing reads those
+# tables any more: a missing target becomes a null pointer instead of a link error.
+DROPPED = re.compile(r"(FSi_|OSi_Irq|OS_[GS]etProtectionRegion|MIi_Card|DWC|AOSS_|RakuRaku_|Mods(File)?Stream_|"
+                     r"(Team|Server|Player)Op(Int|String|Float)$|Bucket(Sub|Set|Mult|Div|Concat|Avg|Add)$|"
+                     r"__(read|write|close)_console$|__(wctomb|mbtowc)_noconv$|d[ut]handler$|func_0209c664$)")
+
+
 def moddir(m):
     return CFG if m == "main" else CFG / m
 
@@ -68,12 +75,14 @@ def main():
     fmap = dict(funcs)
     addrs = sorted(datas)
     own = lambda a: next((t for x, y, t in owned if x <= a < y), None)
-    ref = {}
+    weak = set()
 
     def name(a, add):
         t = a + add
         base = a & ~1
         if base in fmap:
+            if DROPPED.match(fmap[base]):
+                weak.add(fmap[base])
             return f"_{fmap[base]}" + (f"+{add}" if add else "")
         i = bisect.bisect_right(addrs, a) - 1
         if i < 0:
@@ -108,6 +117,7 @@ def main():
                     v = struct.unpack_from("<I", d, i)[0]
                     if (bss_lo <= v < bss_hi and (v & ~1 in fmap or v in datas)) or 0x01FF8000 <= v < 0x01FFFFA0 or 0x027E0000 <= v < 0x027E01A0:
                         odd.append((a + i, v, (fmap.get(v & ~1) or datas.get(v, ["?"])[0])))
+    out += [f"\t.weak _{n}" for n in sorted(weak)]
     Path(sys.argv[1]).write_text("\n".join(out) + "\n")
     print(f"{nsym} symbols, {npt} pointers, {len(odd)} suspicious words")
     for a, v, n in odd[:40]:

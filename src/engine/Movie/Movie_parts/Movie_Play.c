@@ -109,6 +109,7 @@ void Movie_Play(void *arg, u8 mode) {
 #endif
     GX_SetBankForLCDC(0x1ff);
     OS_WaitVBlankIntr();
+#ifndef PLATFORM_DC /* the lower screen with the logo of the game is not shown, and there is no decoder */
     GX_SetBankForSubBG(0x80);
     *(vu16 *)DSREG(0x0400100e) &= ~3;
     *(vu16 *)DSREG(0x0400100e) &= 0xffbf;
@@ -124,6 +125,7 @@ void Movie_Play(void *arg, u8 mode) {
     if (sz4 > Mods_GetDtcmSize()) sz4 = Mods_GetDtcmSize();
     Mods_SetItcm(((u32 (*)(int))OS_GetArenaLo)(3), sz3);
     Mods_SetDtcm(((u32 (*)(int))OS_GetArenaLo)(4), sz4);
+#endif
     Movie_RunPlayback((const char *)arg);
     ((void (*)(Disp_0203c948 *, int, int))ScreenFade_SetLevel)((*(Disp_0203c948 * *)&gScreenFade), 0x7fff, 0x1f);
     gHeapUseTemp = 0;

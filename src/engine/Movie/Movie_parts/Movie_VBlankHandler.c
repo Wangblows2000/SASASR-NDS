@@ -22,7 +22,6 @@ struct UnkObj_0203d1bc {
 extern "C" {
 extern UnkObj_0203d1bc *gScreenFade;
 extern UnkStruct_021151f0_0203d1bc sMovie;
-extern u8 OS_IRQTable[];
 
 void ScreenFade_ApplyBlend(UnkObj_0203d1bc *);
 void GX_SetGraphicsMode(int, int, int);
@@ -38,8 +37,10 @@ static inline void Sw(int a, int b) {
 void Movie_VBlankHandler(void) {
     gScreenFade->v2(1, 0);
     ScreenFade_ApplyBlend(gScreenFade);
+#ifndef PLATFORM_DC /* there the player shows the pictures */
     { int z = 0; Sw(z, z); }
-    *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) = *(u32 *)((u8 *)OS_IRQTable + 0x3ff8) | 1;
+#endif
+    *(u32 *)DSSHARED(0x02fffff8) = *(u32 *)DSSHARED(0x02fffff8) | 1;
 }
 }
 
