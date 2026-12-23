@@ -52,7 +52,7 @@ typedef enum Layout {
     LAYOUT_ARENA,       /* as RACE, for the maps that do not scroll */
     LAYOUT_RESULTS,     /* lap time table */
     LAYOUT_SPLIT,       /* two views, see add_half */
-    LAYOUT_SPLIT_ARENA
+    LAYOUT_SPLIT_ARENA, LAYOUT_SPLIT_PAUSED
 } Layout;
 
 /* Elements that share places on the lower screen. A row with a mask is used when the race has one
@@ -202,7 +202,11 @@ int dc_layout_select(void) {
             s32 i;
             const TrackTable *t = gTrackTable;
             layout = t->infos.entries[t->current].info.theme >= TRACK_THEME_SMBA ? LAYOUT_ARENA : LAYOUT_RACE;
-            if (dc_split != NULL && dc_split->active) layout = layout == LAYOUT_ARENA ? LAYOUT_SPLIT_ARENA : LAYOUT_SPLIT;
+            if (dc_split != NULL && dc_split->active) {
+                /* The pause menu covers both views; nothing of the HUD may lie over it. */
+                if (gRace->paused) layout = LAYOUT_SPLIT_PAUSED;
+                else layout = layout == LAYOUT_ARENA ? LAYOUT_SPLIT_ARENA : LAYOUT_SPLIT;
+            }
             for (i = 0; i < h->elementCount; i++)
                 if (h->elements[i] != NULL) hud |= h->elements[i]->mask & (HUD_RACE_TIMER | HUD_BATTLE | HUD_MISSION);
         }
