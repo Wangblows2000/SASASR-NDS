@@ -363,7 +363,7 @@ void notice_draw(void)
 #define KEY_A 0x001
 #define KEY_B 0x002
 #define KEY_START 0x008
-#define PAD_GRACE 20                    /* frames without an answer from a pad before anything happens */
+#define PAD_GRACE 5                     /* frames without an answer from a pad before anything happens */
 #define SMALL_FRAMES 150
 
 /* The parts of the game that matter here, read from its own objects. */

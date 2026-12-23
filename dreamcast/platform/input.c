@@ -30,6 +30,7 @@ typedef struct {
     bool selectHeld;
 } PadState;
 
+void VIB_StopPulse(void);
 static PadState sPad[PLAYERS];
 static s8 sPort[PLAYERS] = { -1, -1 };
 static u16 sPressed[PLAYERS];                   /* went down in this frame */
@@ -119,6 +120,7 @@ u16 input_pressed(void) { return sPressed[0] | sPressed[1]; }
 
 void input_hold(bool on)
 {
+    if (on) VIB_StopPulse();
     sHold = on;
     for (int i = 0; i < PLAYERS; i++) sBlocked[i] = sPad[i].keys;
 }
@@ -149,6 +151,10 @@ static void write_registers(u16 keys)
 
 static void rumble_update(void);
 
+/* KallistiOS keeps a pulled controller with its last buttons for about two seconds, because a busy
+ * memory card can silence a port for a moment. After three missed calls (0.2 s) the buttons are let go. */
+static bool answers(const maple_device_t *dev) { return dev->valid + 3 > MAPLE_DEV_VALID_TIMEOUT; }
+
 static u32 sSkipFrames;
 
 void dc_skip_intro(void) { sSkipFrames = 40 * 60; }
@@ -174,7 +180,7 @@ void input_poll(void)
     assign_ports();
     for (int i = 0; i < PLAYERS; i++) {
         maple_device_t *dev = input_pad(i);
-        const cont_state_t *c = dev != NULL ? maple_dev_status(dev) : NULL;
+        const cont_state_t *c = dev != NULL && answers(dev) ? maple_dev_status(dev) : NULL;
         u16 was = sPad[i].keys;
         if (c != NULL) {
             read_pad(&sPad[i], c);

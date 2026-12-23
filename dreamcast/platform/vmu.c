@@ -299,7 +299,7 @@ static void draw(Screen *s, const u8 *r)
         draw_countdown(S32(gRace, RACE_COUNTDOWN));
     } else if ((s32)(s->flashUntil - sFrame) > 0) {
         centred(3, 1, "BEST LAP!");
-        centred(13, 1, time_text(best));
+        centred(10, 1, time_text(best));
         draw_flag(3, 18);
         draw_flag(32, 18);
         if (sFrame & 16) invert();
