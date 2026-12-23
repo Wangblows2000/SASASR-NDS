@@ -64,3 +64,21 @@ the PVR vblank, so it never races with the main thread.
 DS A and B are swapped, and X and Y are swapped, so that each button keeps its
 position: DS A (right) is Dreamcast B, DS B (bottom) is A, DS X (top) is Y,
 DS Y (left) is X. Prompt text and button graphics follow the same mapping.
+
+## Speed
+
+- A display list of the game is translated once (`gfx3d_dl.c`): strips become batches in main memory with
+  one bounding sphere and box each, the skins of the characters units sorted by matrix. A batch that is
+  completely visible goes through one of the loops in `gfx3d_vtx.s`; clipping is only done for batches that
+  reach a plane of the view. The game changes lists in place, so each one is compared once per picture.
+- The three polygon lists are written to main memory and sent by DMA when the picture is complete. The
+  PowerVR draws during the next picture.
+- The instruction cache holds 8 KB and has one place for each address. `hot_functions.txt` gives the order
+  of the functions of a race, found with traces of `tools/perf.py`. Functions that it does not name are
+  linked behind them, so nothing breaks when it is out of date, but the order should be renewed after larger
+  changes.
+- `MainLoop_RunFrame` counts the work of the frame end, which the DS hardware did by itself, and changes to
+  two updates per picture when one update would take more than 16 ms.
+- Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
+  tick, up to 10 ms, and misses the vertical blank.
+- `disc_order.txt` is the order of the files on the disc. A seek takes longer than reading 100 KB.

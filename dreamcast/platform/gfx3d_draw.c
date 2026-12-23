@@ -4,6 +4,15 @@
 
 static u32 sHdr[4];                 /* work space of update_header */
 
+u32 gfx3d_list_full;
+
+/* Polygons without room in their list are left out; video.c reports it. */
+static inline bool no_room(const void *end) {
+    if ((const u8 *)end <= ge.out->end) return false;
+    gfx3d_list_full |= 1 << (ge.out - gfx_out);
+    return true;
+}
+
 /* Finished headers. They stay valid from frame to frame until a texture is dropped. Entries are in
  * the order of first use, which is about the order of use in the next frame; sHdrIndex is a hash
  * table of entry numbers + 1. */
@@ -163,7 +172,7 @@ static void put_header(void) {
         const u32 *a = (*last)->hdr, *b = e->hdr;
         if (a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]) return;
     }
-    if (ge.out->p + 32 > ge.out->end) { ge.hidden = true; ge.hdr_dirty = true; return; }
+    if (no_room(ge.out->p + 32)) { ge.hidden = true; ge.hdr_dirty = true; return; }
     *last = e;
     u32 *d = (u32 *)ge.out->p;
     arch_dcache_alloc_line_with_value(d, e->hdr[0]);
@@ -273,7 +282,7 @@ static void clip_triangle(const GVert *a, const GVert *b, const GVert *c, u32 co
     }
 
     OutVert *d = (OutVert *)ge.out->p;
-    if ((u8 *)(d + n) > ge.out->end) return;
+    if (no_room(d + n)) return;
     /* A convex polygon as a strip: 0, 1, n-1, 2, n-2, ... */
     u32 lo = 1, hi = n - 1;
     project(d++, PVR_CMD_VERTEX, &in[0]);
@@ -312,7 +321,7 @@ static void strip_triangle(u32 a, u32 b, u32 c, bool odd) {
         return;
     }
     OutVert *d = (OutVert *)ge.out->p;
-    if ((u8 *)(d + 4) > ge.out->end) { close_run(); return; }
+    if (no_room(d + 4)) { close_run(); return; }
     if (!im.last) {
         if (odd) project(d++, PVR_CMD_VERTEX, &im.v[a]);    /* empty triangle to flip the winding */
         project(d++, PVR_CMD_VERTEX, &im.v[a]);
@@ -629,7 +638,7 @@ static void assemble_strip(const OutVert *s, u32 first, u32 end) {
             continue;
         }
         OutVert *d = (OutVert *)ge.out->p;
-        if ((u8 *)(d + 4) > ge.out->end) break;
+        if (no_room(d + 4)) break;
         if (!last) {
             if ((c ^ first) & 1) copy_vertex(d++, PVR_CMD_VERTEX, &s[a]);     /* empty triangle to flip the winding */
             copy_vertex(d++, PVR_CMD_VERTEX, &s[a]);
@@ -666,7 +675,7 @@ static void assemble_polygons(const OutVert *s, u32 n, u32 corners) {
             continue;
         }
         OutVert *d = (OutVert *)ge.out->p;
-        if ((u8 *)(d + 4) > ge.out->end) return;
+        if (no_room(d + 4)) return;
         copy_vertex(d++, PVR_CMD_VERTEX, &s[0]);
         copy_vertex(d++, PVR_CMD_VERTEX, &s[1]);
         if (corners == 4) copy_vertex(d++, PVR_CMD_VERTEX, &s[3]);
@@ -855,7 +864,7 @@ void gfx3d_batch(const DlBatch *b, const DlVert *v) {
     r.mask = OC_ALL;
     for (;;) {
         OutVert *start = r.d = (OutVert *)ge.out->p;
-        if ((u8 *)(start + (r.end - r.v)) > ge.out->end) break;
+        if (no_room(start + (r.end - r.v))) break;
         int stopped = 0;
         if (kind != BOX_CLIP) (tags ? vtx_run_all_tab : vtx_run_all)(&r);
         else stopped = (tags ? vtx_run_test_tab : vtx_run_test)(&r);

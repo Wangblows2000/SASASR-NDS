@@ -142,6 +142,7 @@ void gfx3d_imm_begin(u32 type);
 void gfx3d_imm_vertex(void);                    /* ge.vx.. ; ge.clip must be in XMTRX */
 void gfx3d_imm_verts(const DlVert *v, u32 n);   /* part of a primitive with matrix changes */
 void gfx3d_imm_end(void);
+extern u32 gfx3d_list_full;                     /* bit for each list that had no room for a polygon */
 extern u32 gfx3d_hdr_serial;                    /* changes when finished headers become invalid */
 void gfx3d_draw_frame_begin(void);
 void gfx3d_apply_fog(void);
