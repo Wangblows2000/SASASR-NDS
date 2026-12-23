@@ -1,0 +1,99 @@
+diff --git a/core/hw/sh4/dyna/driver.cpp b/core/hw/sh4/dyna/driver.cpp
+index 2c41f45..237ac73 100644
+--- a/core/hw/sh4/dyna/driver.cpp
++++ b/core/hw/sh4/dyna/driver.cpp
+@@ -190,6 +190,8 @@ static DynarecCodeEntryPtr compilePC(u32 blockcheck_failures)
+ 	return rbi->code;
+ }
+ 
++static void reportWildJump();
++
+ DynarecCodeEntryPtr DYNACALL rdv_FailedToFindBlock_pc()
+ {
+ 	return rdv_FailedToFindBlock(Sh4cntx.pc);
+@@ -199,6 +201,7 @@ DynarecCodeEntryPtr DYNACALL rdv_FailedToFindBlock(u32 pc)
+ {
+ 	//DEBUG_LOG(DYNAREC, "rdv_FailedToFindBlock %08x", pc);
+ 	Sh4cntx.pc=pc;
++	reportWildJump();
+ 	DynarecCodeEntryPtr code = compilePC(0);
+ 	if (code == NULL)
+ 		code = bm_GetCodeByVAddr(Sh4cntx.pc);
+@@ -242,6 +245,30 @@ DynarecCodeEntryPtr DYNACALL rdv_BlockCheckFail(u32 addr)
+ }
+ 
+ //Finds or compiles code @pc
++// Local debugging aid: report jumps to places that never hold code of a KallistiOS program.
++static void reportWildJump()
++{
++	static bool started, reported;
++	u32 pc = Sh4cntx.pc;
++	u32 a = pc & 0x1fffffff;
++	if (a >= 0x0c010000 && a < 0x0d000000)
++	{
++		started = started || a >= 0x0c010100;
++		return;
++	}
++	if (!started || reported || (a >= 0x0c001000 && a < 0x0c001010) || a == 0x0c0010f0)
++		return;
++	reported = true;
++	printf("WILD JUMP to %08x pr %08x sp %08x\n", pc, Sh4cntx.pr, Sh4cntx.r[15]);
++	for (int i = 0; i < 15; i++)
++		printf(" r%d=%08x", i, Sh4cntx.r[i]);
++	printf("\nstack");
++	for (int i = 0; i < 256; i++)
++		printf(" %08x", ReadMem32_nommu(Sh4cntx.r[15] + i * 4));
++	printf("\n");
++	fflush(stdout);
++}
++
+ static DynarecCodeEntryPtr findOrCompile()
+ {
+ 	DynarecCodeEntryPtr rv = bm_GetCodeByVAddr(Sh4cntx.pc);  // Returns exec addr
+diff --git a/core/rec-x64/rec_x64.cpp b/core/rec-x64/rec_x64.cpp
+index b78ffc9..78eaa94 100644
+--- a/core/rec-x64/rec_x64.cpp
++++ b/core/rec-x64/rec_x64.cpp
+@@ -1,3 +1,5 @@
++#include <set>
++#include <cstdio>
+ #include "build.h"
+ 
+ #if FEAT_SHREC == DYNAREC_JIT && HOST_CPU == CPU_X64
+@@ -115,6 +117,17 @@ constexpr u32 STACK_ALIGN = 0x28;	// 32-byte shadow space + 8 byte alignment
+ constexpr u32 STACK_ALIGN = 8;
+ #endif
+ 
++static u32 reportUnaligned(u32 addr, u32 pc, u32 write)
++{
++	static std::set<u32> seen;
++	if (seen.insert(pc).second)
++	{
++		printf("UNALIGNED %s %08x pc %08x pr %08x\n", write ? "write" : "read", addr, pc, Sh4cntx.pr);
++		fflush(stdout);
++	}
++	return addr;
++}
++
+ class BlockCompiler : public BaseXbyakRec<BlockCompiler, true>
+ {
+ public:
+@@ -812,6 +825,18 @@ public:
+ private:
+ 	void genMmuLookup(const RuntimeBlockInfo* block, const shil_opcode& op, u32 write)
+ 	{
++		// Local debugging aid: real hardware raises an address error here.
++		if (!mmu_enabled() && op.size > 1)
++		{
++			Xbyak::Label ok;
++			test(call_regs[0], op.size == 2 ? 1 : 3);
++			jz(ok);
++			mov(call_regs[1], block->vaddr + op.guest_offs - (op.delay_slot ? 2 : 0));
++			mov(call_regs[2], write);
++			GenCall(reportUnaligned);
++			mov(call_regs[0], eax);
++			L(ok);
++		}
+ 		if (mmu_enabled())
+ 		{
+ #ifdef FAST_MMU
