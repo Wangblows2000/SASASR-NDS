@@ -175,6 +175,7 @@ static void retire(GfxTex **link) {
     *link = e->next;
     e->next = sRetired;
     sRetired = e;
+    gfx3d_hdr_serial++;
 }
 
 static void free_retired(void) {
@@ -195,6 +196,7 @@ static bool evict_one(void) {
     GfxTex *e = *best;
     *best = e->next;
     free_entry(e);
+    gfx3d_hdr_serial++;
     return true;
 }
 
@@ -248,7 +250,7 @@ static void set_ranges(GfxTex *e, const Source *s) {
     }
 }
 
-const GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
+GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
     u32 key = teximage & KEY_BITS;
     if ((key >> 26 & 7) == 7) pltt = 0;     /* direct colour */
     GfxTex **head = &sTable[bucket(key, pltt)], *e;
