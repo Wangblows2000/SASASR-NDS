@@ -32,6 +32,7 @@
 #include "game/Race/GameMode.h"
 #include "game/Race/Race.h"
 #include "game/Racer/Racer.h"
+#include "game/Results/RaceResults.h"
 #include "game/Results/ResultsPanel.h"
 #include "game/Save/GameData.h"
 
@@ -615,6 +616,17 @@ BOOL LocalSession_IsActive(void)
     return manager() != NULL && manager()->link != NULL;
 }
 
+/* Both players share one licence, so it gets the miles of the one who did better. The result list
+ * has player 1 first and then the others in the order of the grid, which player 2 leads. */
+int LocalSession_BestHuman(void)
+{
+    u8 *list;
+    if (!LocalSession_IsActive() || gRaceResults == NULL)
+        return 0;
+    list = (u8 *)RaceResults_GetCurrent((s32)gRaceResults);
+    return ResultList_GetRank(list, 1) < ResultList_GetRank(list, 0);
+}
+
 BOOL LocalSession_IsRace(void)
 {
     return sSplit.racers[1] != NULL;
@@ -728,10 +740,10 @@ void LocalSession_UpdatePads(void)
         s32 *to = &gPad->a;
         const s32 *from = &two->a;
         for (i = 0; i <= &two->down - &two->a; i++) {
-            if (to[i] == 0)
+            if (to[i] == 0 || from[i] == 1)     /* a new press counts although the other one holds it */
                 to[i] = from[i];
         }
-    } else if (gPad->start == 0) {
+    } else if (gPad->start == 0 || two->start == 1) {
         gPad->start = two->start;
     }
 }

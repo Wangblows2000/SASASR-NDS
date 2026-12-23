@@ -44,6 +44,7 @@ BOOL LocalSession_IsRace(void);                   /* two human racers are on the
 u32 LocalSession_RedirectScript(u32 scriptKey);   /* menus of the wireless modes -> local lobby */
 void LocalSession_OnRacerAdded(void);             /* after ScriptRace_AddRacer */
 BOOL LocalSession_AreHumansFinished(void);
+int LocalSession_BestHuman(void);                 /* entry of the result list that earns the miles */
 BOOL LocalMode_UpdateEliminator(void *mode);      /* rules for two humans; FALSE = no local race */
 BOOL LocalMode_TimeOutEliminator(void *mode);
 BOOL LocalMode_UpdateBattle(void *mode);

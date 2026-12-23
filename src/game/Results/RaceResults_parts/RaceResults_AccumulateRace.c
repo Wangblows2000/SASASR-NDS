@@ -1,5 +1,8 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++
 #include <nitro/types.h>
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 #include "base.h"
 
 extern "C" {
@@ -175,10 +178,15 @@ extern "C" u32 RaceResults_AccumulateRace(UnkObj_020200d4_RaceResults_Accumulate
             }
         }
     }
-    if (o->a.GetFlag(0)) {
+#ifdef PLATFORM_DC
+    u32 own = LocalSession_BestHuman();
+#else
+#define own 0
+#endif
+    if (o->a.GetFlag(own)) {
         u32 j;
-        u32 c0 = o->a.GetC(0);
-        u32 id = Character_GetRival(o->a.GetA(0));
+        u32 c0 = o->a.GetC(own);
+        u32 id = Character_GetRival(o->a.GetA(own));
         for (j = 0; j < n; j++) {
             if (id == o->a.GetA(j)) {
                 if (o->a.GetC(j) > c0) {
