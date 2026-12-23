@@ -39,7 +39,7 @@ static void seq_volume(void) {
 static void seq_end(void) {
     if (!sSeq.active) return;
     dcs_halt(SND_STREAM_MUSIC);
-    if (sSeq.handle) *sSeq.handle = NULL;
+    if (sSeq.handle && *sSeq.handle == &sSeq) *sSeq.handle = NULL;
     sSeq.handle = NULL;
     sSeq.active = false;
 }
@@ -103,7 +103,7 @@ void NNS_SndPlayerSetTempoRatio(void *volatile *handle, s32 ratio) {
 
 static void cue_end(void) {
     dcs_halt(SND_STREAM_CUE);
-    if (sCue.handle) *sCue.handle = NULL;
+    if (!sCue.parked && sCue.handle && *sCue.handle == &sCue) *sCue.handle = NULL;
     sCue.handle = NULL;
     sCue.parked = false;
 }
