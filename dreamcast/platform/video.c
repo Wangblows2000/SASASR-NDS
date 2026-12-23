@@ -15,7 +15,7 @@
 /* Bytes per frame for each list, and the part of it that 3D may not use (left for gfx2d). */
 static const struct { pvr_list_t list; u32 size, reserve; } kLists[GL_COUNT] = {
     [GL_OP] = { PVR_LIST_OP_POLY, 640 * 1024, 16 * 1024 },
-    [GL_PT] = { PVR_LIST_PT_POLY, 160 * 1024, 32 * 1024 },
+    [GL_PT] = { PVR_LIST_PT_POLY, 320 * 1024, 32 * 1024 },
     [GL_TR] = { PVR_LIST_TR_POLY, 256 * 1024, 80 * 1024 },
 };
 
@@ -65,7 +65,7 @@ void dc_video_init(void) {
     vid_set_mode(DM_640x480, PM_RGB565);
     pvr_init_params_t params = {
         .opb_sizes = { PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_16 },
-        .vertex_buf_size = 1088 * 1024,      /* room for all lists when they are full */
+        .vertex_buf_size = 1216 * 1024,      /* room for all lists when they are full */
         .dma_enabled = 1,
         .autosort_disabled = 1,
         .opb_overflow_count = 2,
