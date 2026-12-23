@@ -8,6 +8,7 @@
   --racers N       number of racers, default 6
   --type N         RaceType (0 race, 1 time trial, 16 tutorial, ...)
   --laps N  --pickup N (only this item kind)  --difficulty N  --traps 0|1
+  --items 0|1      item boxes; without items both versions run the same race frame by frame for long
   --auto           racer 0 drives itself, so a whole lap can be watched
   --intro          with the flight over the track before the start
   --seed N         start of the random numbers: the same race every time
@@ -45,7 +46,7 @@ def steps(a):
         if len(chars) < n and c not in chars:
             chars.append(c)
     s = ["load:9"] if a.reuse else ["until:gMainLoop+12:2", "wait:60", "save:9"]
-    s += [g(0xb08, a.type), g(0xb0c, n), g(0xb10, a.laps), g(0xb14, a.difficulty), g(0xb18, 1), g(0xb1c, a.traps),
+    s += [g(0xb08, a.type), g(0xb0c, n), g(0xb10, a.laps), g(0xb14, a.difficulty), g(0xb18, a.items), g(0xb1c, a.traps),
           g(0xb20, 0), g(0xb84, 0), g(0xb88, theme), g(0xb8c, diff), g(0xb90, 0xffffffff), g(0xb94, a.pickup)]
     for i in range(n):
         s += [g(0xb24 + i * 4, 1 if i or a.auto else 0), g(0xb44 + i * 4, chars[i]), g(0xb64 + i * 4, 0)]
@@ -60,7 +61,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--track", default="0")
     p.add_argument("--char", default="0")
-    for name, value in (("racers", 6), ("type", 0), ("laps", 3), ("pickup", 0), ("difficulty", 0), ("traps", 1), ("seed", 1), ("timeout", 280)):
+    for name, value in (("racers", 6), ("type", 0), ("laps", 3), ("pickup", 0), ("difficulty", 0), ("traps", 1), ("items", 1), ("seed", 1), ("timeout", 280)):
         p.add_argument("--" + name, type=int, default=value)
     for name in ("auto", "intro", "ds", "reuse", "print", "list"):
         p.add_argument("--" + name, action="store_true")
