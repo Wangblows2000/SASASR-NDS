@@ -56,3 +56,39 @@ src/asm/func_01fffd68.c:
 src/w722/func_01ffe95c.c:
     complete
     .text       start:0x01ffe95c end:0x01ffeb98
+
+src/w720/func_01ff8000.c:
+    complete
+    .text       start:0x01ff8000 end:0x01ff8114
+
+src/w723/func_01ffedd4.c:
+    complete
+    .text       start:0x01ffedd4 end:0x01fff010
+
+src/w724/func_01ffe080.c:
+    complete
+    .text       start:0x01ffe080 end:0x01ffe3c0
+
+src/w725/func_01fff010.c:
+    complete
+    .text       start:0x01fff010 end:0x01fff480
+
+src/w726/func_01fff480.c:
+    complete
+    .text       start:0x01fff480 end:0x01fff9a8
+
+src/w727/func_01ffdae8.c:
+    complete
+    .text       start:0x01ffdae8 end:0x01ffe080
+
+src/w728/func_01ffe3c0.c:
+    complete
+    .text       start:0x01ffe3c0 end:0x01ffe95c
+
+src/w729/func_01ffd528.c:
+    complete
+    .text       start:0x01ffd528 end:0x01ffdae8
+
+src/w731/func_01ff88d0.c:
+    complete
+    .text       start:0x01ff88d0 end:0x01ff90d8
