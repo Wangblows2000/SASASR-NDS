@@ -4,6 +4,8 @@
  * message scene, the registry that finds the objects of that scene, and three element pointers.
  * Texture, sprite and text data is shared by both players. */
 #include "engine/Graphics/Ui/UiRenderer.h"
+#include "game/HUD/MinimapItem.h"
+#include "game/Racer/Racer.h"
 #include "engine/Graphics/Ui/UiTexture.h"
 #include "game/Results/ResultsPanel.h"
 #include "local_hud.h"
@@ -204,6 +206,12 @@ void LocalHud_Init(void *racer2)
     if (first == NULL || scene == NULL)
         return;
     res = scene->res;
+
+    /* The map has one local racer, and the last human to be added took the place of the first. */
+    Racer_SetMinimapType((s32)racer2, MINIMAP_ITEM_RACER);
+    Racer_SetMinimapType((s32)first->racer, MINIMAP_ITEM_LOCAL_RACER);
+    if (gMinimap != NULL && gMinimap->localItem != NULL)
+        MinimapItem_Show((u8 *)gMinimap->localItem);    /* HudMinimap_Enter did not know it */
 
     Heap_Push(1);
     dc_split = _Znwm(sizeof(DcSplit));
