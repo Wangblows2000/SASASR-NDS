@@ -284,12 +284,17 @@ def main():
                 break
         else:
             print("stopped:", "emulator exited" if e.poll() is not None else "time limit")
-        if e.poll() is None:
+        # The wrapper may exit before the emulator does: end when the whole group is gone.
+        try:
             os.killpg(e.pid, signal.SIGTERM)
-            try:
-                e.wait(5)
-            except subprocess.TimeoutExpired:
-                os.killpg(e.pid, signal.SIGKILL)
+            for _ in range(25):
+                time.sleep(0.2)
+                e.poll()
+                os.killpg(e.pid, 0)
+            os.killpg(e.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        e.wait()
     # The emulator's own messages are mixed into the serial output: keep them apart.
     con = (out / "console.txt").read_text(errors="replace")
     pat = r"\d\d:\d\d:\d{3} [\w./-]+:\d+ [A-Z]\[[^\n]*\n"
