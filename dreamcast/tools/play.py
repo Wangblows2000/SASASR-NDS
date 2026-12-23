@@ -17,6 +17,7 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
   atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
+  copy:TO:FROM           copy one word of memory
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
 The serial console of the game goes to DIR/console.txt."""
@@ -105,6 +106,7 @@ local function vblank()
         return
       elseif k == "poke" then mem.write32(at(s[2]), s[3]) i = i + 1
       elseif k == "pokeb" then mem.write8(at(s[2]), s[3]) i = i + 1
+      elseif k == "copy" then mem.write32(at(s[2]), mem.read32(at(s[3]))) i = i + 1
       elseif k == "until" or k == "atleast" then
         s.n = (s.n or 0) + 1
         local v = mem.read32(at(s[3]))
@@ -218,6 +220,8 @@ def parse(steps):
             o.append([k, int(a[0])])
         elif k in ("poke", "pokeb"):
             o.append([k, addr(a[0]), int(a[1], 0)])
+        elif k == "copy":
+            o.append([k, addr(a[0]), addr(a[1])])
         elif k in ("until", "atleast"):
             o.append([k, q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600])
         else:
