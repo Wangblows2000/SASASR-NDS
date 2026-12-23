@@ -241,6 +241,8 @@ static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the larg
 /* Messages of a player: in the middle of the view. What is as wide as the screen (effects, black
  * bars) is stretched to the view. */
 static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f, 2 } };
+/* The button prompt of the all-star move in the lower left corner, where the race time is now. */
+static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
 #define FOOTER_TOP 168.0f       /* button hints on the lower screen */
@@ -323,7 +325,10 @@ static const Place *choose(const Box *b, s32 layer) {
     float w = b->x1 - b->x0, h = b->y1 - b->y0, cy = (b->y0 + b->y1) * 0.5f;
     BOOL whole = w >= 250.0f && h >= 180.0f;
     if (b->x1 <= 0.0f || b->x0 >= 256.0f || b->y1 <= 0.0f || b->y0 >= 192.0f) return NULL;
-    if (sMerged >= HALF) return w >= 250.0f ? &kHalfFull[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
+    if (sMerged >= HALF) {
+        if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
+        return b->x1 < 64.0f && b->y0 > 130.0f ? &kHalfPrompt[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
+    }
     if (sList == 0) {
         if (layer >= LAYER_BACKGROUND || whole) {
             if (sKind == KIND_BOOT) return NULL;
