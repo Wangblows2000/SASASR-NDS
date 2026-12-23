@@ -24,7 +24,7 @@ from PIL import Image, ImageStat
 
 ROOT = Path(__file__).resolve().parents[2]
 RACE = ROOT / "dreamcast/tools/race.py"
-FAULTS = r"WILD JUMP.*|UNALIGNED.*|heap \S+ full.*|vertex list \d full.*|.*(?:panic|PANIC|[Uu]nhandled|[Aa]ssert|out of memory).*|stopped:.*|TIMEOUT.*|error .*"
+FAULTS = r"WILD JUMP.*|UNALIGNED.*|heap \S+ full.*|vertex list \d full.*|3D: no room for polygons.*|.*(?:panic|PANIC|[Uu]nhandled|[Aa]ssert|out of memory).*|stopped:.*|TIMEOUT.*|error .*"
 
 
 def options(name):
