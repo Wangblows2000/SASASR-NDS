@@ -26,13 +26,6 @@ RANGES = [
     ("dtcm", ".data", 0x027E0000, 0x027E0060, "dtcm.bin", 0x027E0000),
     ("dtcm", ".bss", 0x027E0060, 0x027E01A0, None, 0),
 ]
-# Numbers that look like addresses. On the original system the linker writes the same bytes again; here
-# an address of this program would replace them.
-NUMBERS = {
-    0x02101708,     # FX_SinCosTable_: sine -0xfde and cosine 0x20e, the direction -82.6 degrees
-    0x02113808,     # itab of MD5: 9, 12, 15, 2
-    0x020EC8AC,     # kNetErrorScreenItalian: 14, 0, 15, 2
-}
 # Files that own data whose neighbours other code reaches through the first symbol. They only declare
 # it; the storage is written here, where the original order is kept.
 SHARED = (
@@ -52,6 +45,14 @@ DROPPED = re.compile(r"(FSi_|OSi_Irq|OS_[GS]etProtectionRegion|MIi_Card|DWC|AOSS
                      r"__(read|write|close)_console$|__(wctomb|mbtowc)_noconv$|d[ut]handler$|func_0209c664$)")
 
 
+# Numbers that look like addresses. The relocation list of the decompilation takes them for pointers.
+NUMBERS = {
+    0x02101708,     # FX_SinCosTable_, sine and cosine of entry 3156
+    0x020EC8AC,     # kNetErrorScreenItalian, screen layout
+    0x02113808,     # itab, the MD5 word order
+}
+
+
 def moddir(m):
     return CFG if m == "main" else CFG / m
 
@@ -68,9 +69,8 @@ def load():
                 datas.setdefault(a, []).append(n)
         for ln in (d / "relocs.txt").read_text().splitlines():
             r = re.match(r"from:0x([0-9a-f]+) kind:load to:0x([0-9a-f]+)(?: add:(-?0x[0-9a-f]+|-?\d+))?", ln)
-            if r:
-                if int(r[1], 16) not in NUMBERS:
-                    relocs[int(r[1], 16)] = (int(r[2], 16), int(r[3], 0) if r[3] else 0)
+            if r and int(r[1], 16) not in NUMBERS:
+                relocs[int(r[1], 16)] = (int(r[2], 16), int(r[3], 0) if r[3] else 0)
         for tu, body in re.findall(r"^(src/\S+):\n((?:    .*\n?)*)", (d / "delinks.txt").read_text(), re.M):
             for s, a, b in re.findall(r"^    (\.\w+)\s+start:0x(\w+) end:0x(\w+)", body, re.M):
                 if s in (".data", ".bss", ".rodata") and tu not in SHARED:

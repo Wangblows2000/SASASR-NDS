@@ -93,8 +93,8 @@ static const Row kRows[] = {
     /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 27, 8, 390, 1.5f, 1.5f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 27, 14, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
 
@@ -240,12 +240,13 @@ static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..18
 static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
 static const Place kTable = { -2, 79.3f, 1.3f, 1 };       /* results: leaves a gap between its markers and the list */
 static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
-static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
-static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
+static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half */
+static const Place kControlsTabs = { 320, 243.4f, 1.2f, 1 };    /* the tabs below it, to the right of the hint */
+static const Place kControlsHint = { 8, 188, 1.4f, 1 };         /* up to 290 wide in Spanish */
 static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
 static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
-static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
+static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below the large logo */
 
 /* Messages of a player: in the middle of the view. What is as wide as the screen (effects, black
  * bars) is stretched to the view. */
@@ -255,6 +256,7 @@ static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2
 static const Place kRacePrompt = { 0, -84, 2.5f, 0 };       /* the same with one view: above the times */
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
+#define CONTROLS_TABS_TOP 116.0f
 #define FOOTER_TOP 168.0f       /* button hints on the lower screen */
 #define HEADER_CENTRE 34.0f     /* title and line on the upper screen */
 #define LAYER_BACKGROUND 240    /* from here on: full-screen backgrounds */
@@ -266,7 +268,8 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
     { 0x7d54f558, &kCard },     /* SEGA miles in the shop: racers, courses, music */
     { 0xdc374598, &kCard },
     { 0xd59fdd99, &kCard },
-    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix */
+    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix, and the bar of the player */
+    { 0x2f2a0d95, &kTable },
     { 0x03d5d701, NULL },       /* signal strength of the wireless link, upper and lower screen */
     { 0xc2072951, NULL },
 };
@@ -383,7 +386,8 @@ static const Place *choose(const Box *b, s32 layer) {
         if (sKind == KIND_BOOT) return &kBootLogos;
         if (sKind == KIND_TITLE || sKind == KIND_CREDITS) return &kFull;
         if (b->y0 >= FOOTER_TOP && h <= 24.0f) return &kFull;
-        return sKind == KIND_CONTROLS ? &kControlsLower : &kList;
+        if (sKind == KIND_CONTROLS) return cy >= CONTROLS_TABS_TOP ? &kControlsTabs : &kControlsLower;
+        return &kList;
     }
     if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;

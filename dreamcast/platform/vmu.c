@@ -19,8 +19,11 @@ extern u8 *gRace, *gRacers[], *gGameData;
 #define RACE_STATE 0x77c
 #define RACE_COUNTDOWN 0x780                    /* 180 frames down to 0 */
 #define RACE_TIMER 0x7c4                        /* frames left, 0 = no time limit */
+#define RACER_BOOST_TIME_3 0x728                /* drift frames for the strongest boost */
 #define RACER_MAX_BOOST 0x72c
 #define RACER_CONTROLLER 0x834                  /* 0 = player of this console */
+#define RACER_IS_DRIFTING 0x85a
+#define RACER_DRIFT_TIME 0x85c
 #define RACER_PICKUP_COUNT 0x878
 #define RACER_HEALTH 0x8fc
 #define RACER_BOOST 0x91c
@@ -252,8 +255,10 @@ static void draw_race(const u8 *r)
     else if (page == 1) time_row(22, "TIME", S32(r, RACER_RACE_TIME));
     else time_row(22, "LEFT", timer);
 
-    /* bar: boost from drifting; all lit and blinking during an all-star move */
-    s32 max = S32(r, RACER_MAX_BOOST), boost = S32(r, RACER_BOOST);
+    /* bar: fills during a drift, then what is left of the boost; blinks during an all-star move */
+    bool drifting = r[RACER_IS_DRIFTING] != 0;
+    s32 max = S32(r, drifting ? RACER_BOOST_TIME_3 : RACER_MAX_BOOST);
+    s32 boost = S32(r, drifting ? RACER_DRIFT_TIME : RACER_BOOST);
     int filled = max > 0 && boost > 0 ? (int)((float)boost * 46.0f / (float)max) : 0;
     if (S32(r, RACER_ALL_STAR_TIMER) > 0) filled = sFrame & 16 ? 46 : 0;
     box(0, 28, 48, 1);
