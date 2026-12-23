@@ -49,6 +49,10 @@ def moddir(m):
     return CFG if m == "main" else CFG / m
 
 
+# Numbers that the relocation list takes for addresses: the pair -4062, 526 at index 3156 of FX_SinCosTable_.
+NOT_POINTERS = {0x02101708}
+
+
 def load():
     funcs, datas, relocs, owned = [], {}, {}, []
     for m in ("main", "itcm", "dtcm"):
@@ -61,7 +65,7 @@ def load():
                 datas.setdefault(a, []).append(n)
         for ln in (d / "relocs.txt").read_text().splitlines():
             r = re.match(r"from:0x([0-9a-f]+) kind:load to:0x([0-9a-f]+)(?: add:(-?0x[0-9a-f]+|-?\d+))?", ln)
-            if r:
+            if r and int(r[1], 16) not in NOT_POINTERS:
                 relocs[int(r[1], 16)] = (int(r[2], 16), int(r[3], 0) if r[3] else 0)
         for tu, body in re.findall(r"^(src/\S+):\n((?:    .*\n?)*)", (d / "delinks.txt").read_text(), re.M):
             for s, a, b in re.findall(r"^    (\.\w+)\s+start:0x(\w+) end:0x(\w+)", body, re.M):
