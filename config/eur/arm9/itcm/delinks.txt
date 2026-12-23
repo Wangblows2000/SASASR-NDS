@@ -48,3 +48,11 @@ src/w108/func_01ffd0b0.c:
 src/w112/func_01fffc70.c:
     complete
     .text       start:0x01fffc70 end:0x01fffc9c
+
+src/asm/func_01fffd68.c:
+    complete
+    .text       start:0x01fffd68 end:0x01fffd7c
+
+src/w722/func_01ffe95c.c:
+    complete
+    .text       start:0x01ffe95c end:0x01ffeb98
