@@ -682,8 +682,8 @@ _light_run:
 	bf	1f
 	fmov	fr2, fr1
 1:	tst	r1, r1
-	bt/s	1f
-	mova	8f, r0
+	mova	8f, r0			! not in a delay slot: an illegal instruction there
+	bt	1f
 	fmov.s	@r0+, fr15		! 127
 	fmul	fr15, fr1
 	fmov.s	@r0, fr15		! 1 / 255
