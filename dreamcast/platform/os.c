@@ -868,10 +868,17 @@ static u8 system_language(void)
         [FLASHROM_LANG_FRENCH] = 2, [FLASHROM_LANG_SPANISH] = 5, [FLASHROM_LANG_ITALIAN] = 4,
     };
     flashrom_syscfg_t cfg;
+    u8 block[64];
     char factory[5];            /* region, language and TV standard as digits */
     int start, size, code = -1;
     if (flashrom_get_syscfg(&cfg) >= 0) {
         code = cfg.language;
+    } else if (flashrom_info(FLASHROM_PT_BLOCK_1, &start, &size) >= 0
+               && flashrom_read(start + (int)sizeof block, block, sizeof block) >= 0
+               && (block[0] | block[1] << 8) == FLASHROM_B1_SYSCFG) {
+        /* The search of KallistiOS leaves out the first block after the header of the partition, where
+         * the settings are when they were stored only once. */
+        code = block[7];
     } else if (flashrom_info(FLASHROM_PT_SYSTEM, &start, &size) == 0 && flashrom_read(start, factory, sizeof factory) >= 0) {
         code = factory[3] - '0';        /* nothing has been set in the console's menu yet */
     }
