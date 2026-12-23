@@ -324,6 +324,7 @@ typedef struct {
     u32 map_at, map_size, char_at, char_size;
     const u16 *ext_pal;     /* extended palette slot, or NULL */
     u32 rows;               /* palette rows in use */
+    int box[4];             /* x0 y0 x1 y1 of the pixels that are not transparent */
     pvr_poly_hdr_t hdr;
 } Layer;
 
@@ -458,6 +459,27 @@ static void free_layer_slot(Layer *l, int i) {
     l->bytes[i] = 0;
 }
 
+/* Adds 8 decoded lines to the box of visible pixels. */
+static void grow_box(Layer *l, const u16 *line, int y) {
+    for (int i = 0; i < 8; i++, y++, line += l->w) {
+        int a = 0, b = l->w;
+        while (a < b && !line[a]) a++;
+        if (a == b) continue;
+        while (!line[b - 1]) b--;
+        if (a < l->box[0]) l->box[0] = a;
+        if (b > l->box[2]) l->box[2] = b;
+        if (y < l->box[1]) l->box[1] = y;
+        l->box[3] = y + 1;
+    }
+}
+
+int dc_background_bounds(int engine, int bg, int out[4]) {
+    const Layer *l = &sLayers[engine][bg];
+    if (!l->valid || l->box[3] == 0) return 0;
+    for (int i = 0; i < 4; i++) out[i] = l->box[i];
+    return 1;
+}
+
 static bool build_layer(Layer *l) {
     u32 bytes = l->w * l->h * 2;
     /* Another slot than the one the PVR is reading, unless that one is no longer in use. */
@@ -471,11 +493,13 @@ static bool build_layer(Layer *l) {
     pvr_ptr_t vram = l->vram[l->cur];
     for (int i = 0; i < 256; i++) sPal[i] = to_1555(dc_pal_bg[l->engine][i]) | OPAQUE;
     l->rows = 0;
+    l->box[0] = l->w, l->box[1] = l->h, l->box[2] = l->box[3] = 0;
     int w = l->w, last = l->h / 8 - 1;
     u16 *prev = NULL, *cur = sRow[0], *next = sRow[1];
     decode_row(l, 0, cur);
     for (int ty = 0; ty <= last; ty++) {
         if (ty < last) decode_row(l, ty + 1, next);
+        grow_box(l, cur, ty * 8);
         for (int y = 0; y < 8; y++)
             fill_edges(y ? cur + (y - 1) * w : prev ? prev + 7 * w : NULL, cur + y * w,
                        y < 7 ? cur + (y + 1) * w : ty < last ? next : NULL, w);
