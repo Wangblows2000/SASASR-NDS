@@ -13,7 +13,8 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   shot:NAME              write NAME.png from the displayed framebuffer in video memory
   shots:NAME:COUNT:EVERY series of pictures
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
-                         *SYMBOL+OFF: OFF bytes into the object that the pointer SYMBOL points to (all steps)
+                         *SYMBOL+OFF: OFF bytes into the object that the pointer SYMBOL points to (all steps);
+                         **SYMBOL+OFF+OFF2: one pointer further
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
   atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
@@ -66,7 +67,8 @@ local function shot(name)
   say("shot " .. name .. " frame " .. frame)
 end
 -- An address is a number, or {pointer, offset}.
-local function at(a) if type(a) == "table" then return mem.read32(a[1]) + a[2] end return a end
+local function at(a)
+  if type(a) == "table" then return mem.read32(at(a[1])) + a[2] end return a end
 local function vblank()
   frame = frame + 1
   while true do
@@ -186,8 +188,8 @@ def parse(steps):
     def addr(e):
         nonlocal sym
         if e[0] == "*":
-            name, _, off = e[1:].partition("+")
-            return "{%d,%d}" % (addr(name), int(off or "0", 0))
+            name, _, off = e[1:].rpartition("+") if e[1] == "*" else e[1:].partition("+")
+            return "{%s,%d}" % (addr(name), int(off or "0", 0))
         name, _, off = e.partition("+")
         if name.startswith("0x"):
             a = int(name, 16)
