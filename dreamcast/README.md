@@ -26,6 +26,9 @@ The result is `build/dc/gdi/sasr.gdi`. The first run converts music and movie an
 takes some minutes. Later runs redo only what changed. After a change to the code
 alone, `dreamcast/tools/rebuild.sh` compiles and renews the disc in seconds.
 
+For a CD-R, `. dreamcast/env.sh && python3 dreamcast/tools/make_disc.py --cdi`
+writes `build/dc/sasr.cdi` (31 minutes of a 74-minute disc) after a build.
+
 ## Run and test
 
 ```bash

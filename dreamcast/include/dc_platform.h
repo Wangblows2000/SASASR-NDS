@@ -63,6 +63,7 @@ bool dc_files_keep(u32 first, u32 end);               /* these sectors go to mai
 void dc_files_keep_frame(void);
 bool dc_files_drop(void);
 void voices_frame(void);                              /* voices.c */
+bool dc_file_read_last(DcFile *f, void *dst);    /* the whole file; no thread can use the disc afterwards */
 
 /* What keeps the disc from being read; notice.c tells the player. */
 enum { DISC_OK, DISC_OPEN, DISC_ERROR };

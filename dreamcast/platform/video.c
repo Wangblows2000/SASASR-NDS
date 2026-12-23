@@ -85,6 +85,16 @@ static void open_scene(void) {
     }
 }
 
+/* Call before texture memory last drawn from two frames ago is freed or written again. The start of
+ * that picture's rendering is certain (pvr_scene_finish waited for it), its end is not: a heavy
+ * picture can take longer than a frame. */
+void dc_wait_render(void) {
+    static u32 done;
+    if (done == dc_frame_number) return;
+    done = dc_frame_number;
+    pvr_wait_render_done();
+}
+
 void dc_frame_begin(void) {
     if (dc_frame_open) return;
     open_scene();

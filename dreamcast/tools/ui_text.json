@@ -9,6 +9,9 @@
   "why: button (names on the pad), vmu (saves), split (multiplayer menus became split screen), network (Nintendo network texts), touch (touch-screen control)."
 ],
  "texts": [
+  {"key": "e4ffe8a4", "packages": ["bootseq"], "box": "bootseq", "why": "licence",
+   "old": {"EN": ["5500ada70bb1"], "FR": ["5500ada70bb1"], "GE": ["5500ada70bb1"], "IT": ["5500ada70bb1"], "SP": ["5500ada70bb1"]},
+   "new": {"EN": "", "FR": "", "GE": "", "IT": "", "SP": ""}},
   {"key": "a5c62615", "packages": ["TutorialHud"], "box": "TutorialHud", "why": "button",
    "old": {"EN": ["d22042fccb0e"], "FR": ["fdb5f989500a"], "GE": ["5902a59242d4"], "IT": ["decd7182def5"], "SP": ["3abaa5918861"]},
    "new": {

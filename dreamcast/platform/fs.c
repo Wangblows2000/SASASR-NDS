@@ -479,6 +479,7 @@ static void read_locked(u32 where, u32 pos, u8 *dst, u32 len)
         pos += n;
         dst += n;
         len -= n;
+        if (len != 0) thd_pass();   /* the lock is not handed over: let a waiting reader take it */
     }
 }
 
@@ -629,6 +630,17 @@ u32 dc_file_read(DcFile *f, void *dst, u32 len)
     read_locked(sEntry[f->id].where, f->pos, dst, len);
     f->pos += len;
     return len;
+}
+
+/* Reads a whole file as the last access to the disc: every later read of another thread waits for
+ * ever, so nothing is written to memory while the next program starts. */
+bool dc_file_read_last(DcFile *f, void *dst)
+{
+    if (f->id < 0) return false;
+    mutex_lock(&sDiscLock);
+    if (sOnDisc) disc_copy(sEntry[f->id].where, 0, dst, f->size);
+    else host_copy(sEntry[f->id].where, 0, dst, f->size);
+    return true;
 }
 
 /* --- original interface ------------------------------------------------------------------------------------- */
