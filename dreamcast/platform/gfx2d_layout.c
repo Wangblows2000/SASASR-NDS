@@ -178,8 +178,8 @@ typedef enum Kind { KIND_COLUMNS, KIND_CONTROLS, KIND_TITLE, KIND_BOOT, KIND_CRE
 typedef struct Place { float x, y, scale; u8 clip; } Place;
 
 static const Place kFull = { 0, 0, 2.5f, 0 };
-static const Place kCard = { -5, 95, 1.2f, 1 };         /* card (16..240, 36..182) at (14..283, 138..313) */
-static const Place kList = { 268, 127, 1.5f, 1 };       /* list (16..240, 4..166) at (292..628, 133..376) */
+static const Place kCard = { -8, 70.5f, 1.375f, 1 };    /* card (16..240, 36..182) at (14..322, 120..321) */
+static const Place kList = { 314, 113, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 120..329) */
 static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
 static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
 static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
