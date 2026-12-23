@@ -46,8 +46,8 @@ local i, waitn, frame, seq = 1, 0, 0, nil
 local log = io.open(out .. "steps.txt", "w")
 local function say(s) log:write(s, "\n") log:flush() end
 local function buttons(p, b, down)
-  if b & 0x10000 ~= 0 then inp.setAxis(p, 5, down and 255 or 0) end
-  if b & 0x20000 ~= 0 then inp.setAxis(p, 6, down and 255 or 0) end
+  if b & 0x10000 ~= 0 then inp.setAxis(p, 5, down and 0xffff or 0) end
+  if b & 0x20000 ~= 0 then inp.setAxis(p, 6, down and 0xffff or 0) end
   b = b & 0xffff
   if b ~= 0 then if down then inp.pressButtons(p, b) else inp.releaseButtons(p, b) end end
 end
@@ -82,7 +82,7 @@ local function vblank()
       local k = s[1]
       if k == "wait" then waitn = s[2] i = i + 1
       elseif k == "btn" then buttons(s[2], s[3], s[4]) i = i + 1
-      elseif k == "stick" then inp.setAxis(s[2], 1, s[3]) inp.setAxis(s[2], 2, s[4]) i = i + 1
+      elseif k == "stick" then inp.setAxis(s[2], 1, s[3] * 256) inp.setAxis(s[2], 2, s[4] * 256) i = i + 1
       elseif k == "shot" then shot(s[2]) i = i + 1
       elseif k == "shots" then seq = { name = s[2], count = s[3], every = s[4], n = 0 } i = i + 1
       elseif k == "peek" then
