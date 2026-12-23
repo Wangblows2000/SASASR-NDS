@@ -29,12 +29,14 @@
 #include "dc_vram.h"
 
 extern ScreenManager *gScreenManager;
-extern MainLoop *gMainLoop;
 extern Race *gRace;
 extern TrackTable *gTrackTable;
 extern UiSceneManager gUiSceneManager;
 
 void gfx3d_set_viewport(float x, float y, float w, float h);
+
+/* The header declares the object as a pointer. */
+#define MAIN_LOOP (*(const MainLoop *)&gMainLoop)
 
 #define MAIN 0
 #define SUB 1
@@ -191,7 +193,8 @@ int dc_layout_select(void) {
         layout = LAYOUT_NOTICE;
     } else if (sub_planes & 8) {
         layout = LAYOUT_LOADING;
-    } else if (gMainLoop != NULL && gMainLoop->state == 3 && gRace != NULL && gRace->hud != NULL) {
+    } else if (MAIN_LOOP.state == 3 && gRace != NULL && gRace->cameras != NULL) {
+        /* The constructor of Race clears the cameras but not the HUD, which is made before them. */
         const Hud *h = gRace->hud;
         if (h->hideCount[1] != 0) {     /* the lower part of the HUD is hidden for the results */
             layout = LAYOUT_RESULTS;
