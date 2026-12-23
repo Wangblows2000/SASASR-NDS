@@ -114,6 +114,7 @@ void input_poll(void)
  * length, renewed or stopped once per frame. */
 
 int LocalPlayer_Current(void) __attribute__((weak)); /* local_session.c: whose code runs */
+int LocalPlayer_InRacer(void) __attribute__((weak));
 
 typedef struct {
     u32 pulseCount;
@@ -171,8 +172,10 @@ void VIB_StartPulse(const VIBPulseState *s)
 
 void VIB_StopPulse(void)
 {
+    /* A racer stops only the pad of its own player, everything else stops both. */
+    int only = LocalPlayer_InRacer != NULL && LocalPlayer_InRacer() ? LocalPlayer_Current() : -1;
     for (int i = 0; i < PLAYERS; i++) {
-        if (sRumble[i].active) sRumble[i].end = 0;
+        if (sRumble[i].active && (only < 0 || only == i)) sRumble[i].end = 0;
     }
 }
 
