@@ -33875,3 +33875,7 @@ src/w713/func_020c2b58.c:
     complete
     .text       start:0x020c2b58 end:0x020c2c20
     .bss        start:0x0212513c end:0x0212514c
+
+src/asm/__rethrow.c:
+    complete
+    .text       start:0x020ea6dc end:0x020ea714
