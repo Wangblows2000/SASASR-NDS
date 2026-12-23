@@ -19,6 +19,7 @@
 #include "game/HUD/Hud.h"
 #include "game/Menu/FrontEnd.h"
 #include "game/Menu/ScriptNetwork.h"
+#include "game/Menu/ScriptParams.h"
 #include "game/Menu/ScriptRace.h"
 #include "game/Network/NetEventQueue.h"
 #include "game/Network/NetHeap.h"
@@ -299,14 +300,24 @@ void NetManager_SendPacket(UnkStruct_020431f4_NetManager_SendPacket *o, s32 pack
 static BOOL pressed(s32 counter) { return counter == 1; }
 static BOOL repeated(s32 counter) { return counter == 1 || (counter > 20 && counter % 6 == 0); }
 
-/* Row order of the character screen as character numbers; the same table is in the script. */
-static const u8 kGridCharacter[GRID_COLUMNS * GRID_ROWS] = {
-    0, 1, 10, 8, 6, 14, 13, 2, 7, 9, 16, 19, 17, 12, 15, 4, 5, 18, 3, 11
+/* Cells of the character screen in row order: racer keys of the parameter file, as in the script. */
+static const s32 kGridRacer[GRID_COLUMNS * GRID_ROWS] = {
+    53101445, 1413828183, 909366932, -1520838191, -1883632654, 1019656461, 1813534482, 915799591,
+    -132856920, 1148217397, -534267612, 635623066, -404389548, -414449508, 896835133, -971705636,
+    2006382485, -1010174560, 1209612346, -485111262
 };
 
+/* The number of the racer comes from the parameter file, the way the script asks for it. */
 static BOOL cell_owned(int cell)
 {
-    return SaveData_IsRacerOwned((u8 *)gGameData + 0x174, kGridCharacter[cell]);
+    struct { u8 head[0xc]; const u32 *args; s32 count; u32 value, type; u8 spare[8]; } call;
+    const u32 args[3] = { (u32)kGridRacer[cell], 0x17fd3550, 0xfbe46712 };
+
+    memset(&call, 0, sizeof(call));
+    call.args = args;
+    call.count = 3;
+    ScriptParams_GetRacerParam(NULL, (void *)&call);
+    return SaveData_IsRacerOwned((u8 *)gGameData + 0x174, call.value);
 }
 
 static u32 object_key(const char *prefix, int cell)
