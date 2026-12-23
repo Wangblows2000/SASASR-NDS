@@ -22,6 +22,7 @@
 #include "libs/NitroSDK/os/os_ownerInfo.h"
 #ifdef PLATFORM_DC
 #include "dc_vram.h"
+#include "local_hud.h"
 #endif
 
 typedef struct UnkStruct_02107c88 UnkStruct_02107c88;
@@ -136,6 +137,9 @@ void ScreenManager_Update(u8 *p0) {
     }
     if (*(u8 *)gDisplaySwapped != 0) {
         UiSceneManager_Update((UiSceneManager *)((u8 *)&gUiSceneManager));
+#ifdef PLATFORM_DC
+        LocalHud_UpdateScene();
+#endif
     }
     s32 t0 = *(u32 *)((u8 *)p0 + 0x8);
     if (t0 != 0) {
@@ -167,6 +171,9 @@ void ScreenManager_Draw(u8 *p0, s32 p1) {
         if (*(u8 *)gDisplaySwapped == 0) {
             v0 = 1;
         }
+#ifdef PLATFORM_DC
+        if (!LocalHud_DrawScenes(v0))
+#endif
         UiSceneManager_Draw((s32)((u8 *)&gUiSceneManager), v0);
     }
     if ((s32)p1 != 0) {

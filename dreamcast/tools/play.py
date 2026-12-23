@@ -16,12 +16,18 @@ Steps run in order; frames are counted in Dreamcast vblanks:
                          *SYMBOL+OFF: OFF bytes into the object that the pointer SYMBOL points to (all steps);
                          **SYMBOL+OFF+OFF2: one pointer further
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
+  pad:PORT:on|off        plug a controller into port 1..4 or pull it out
+  slot:PORT:SLOT:WHAT    put vmu, rumble or none into slot 1 or 2 of a controller
+  disc:open  disc:close  open the disc lid; put the same disc in again
+  dump:SYMBOL[+OFF]:N:NAME  write N bytes of memory to NAME.bin
   atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
   copy:TO:FROM           copy one word of memory
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
-The serial console of the game goes to DIR/console.txt."""
+The serial console of the game goes to DIR/console.txt.
+--audio records the sound output to DIR/audio.wav; frame F of steps.txt is at about F / 59.94 seconds
+after the start; save and load begin a new recording. Blocks of silence that the recorder put in are cut out and counted."""
 import argparse
 import bisect
 import os
@@ -30,6 +36,7 @@ import signal
 import subprocess
 import sys
 import time
+import wave
 import zlib
 import struct
 from pathlib import Path
@@ -45,9 +52,10 @@ local mem, inp = flycast.memory, flycast.input
 local i, waitn, frame, seq = 1, 0, 0, nil
 local log = io.open(out .. "steps.txt", "w")
 local function say(s) log:write(s, "\n") log:flush() end
+-- Flycast keeps the axes in 16 bits and gives the pad the upper 8.
 local function buttons(p, b, down)
-  if b & 0x10000 ~= 0 then inp.setAxis(p, 5, down and 255 or 0) end
-  if b & 0x20000 ~= 0 then inp.setAxis(p, 6, down and 255 or 0) end
+  if b & 0x10000 ~= 0 then inp.setAxis(p, 5, down and 0xffff or 0) end
+  if b & 0x20000 ~= 0 then inp.setAxis(p, 6, down and 0xffff or 0) end
   b = b & 0xffff
   if b ~= 0 then if down then inp.pressButtons(p, b) else inp.releaseButtons(p, b) end end
 end
@@ -82,7 +90,7 @@ local function vblank()
       local k = s[1]
       if k == "wait" then waitn = s[2] i = i + 1
       elseif k == "btn" then buttons(s[2], s[3], s[4]) i = i + 1
-      elseif k == "stick" then inp.setAxis(s[2], 1, s[3]) inp.setAxis(s[2], 2, s[4]) i = i + 1
+      elseif k == "stick" then inp.setAxis(s[2], 1, s[3] * 256) inp.setAxis(s[2], 2, s[4] * 256) i = i + 1
       elseif k == "shot" then shot(s[2]) i = i + 1
       elseif k == "shots" then seq = { name = s[2], count = s[3], every = s[4], n = 0 } i = i + 1
       elseif k == "peek" then
@@ -106,6 +114,17 @@ local function vblank()
         if k == "save" then flycast.emulator.saveState(s[2]) else flycast.emulator.loadState(s[2]) end
         say(k .. " " .. s[2] .. " frame " .. frame)
         return
+      elseif k == "pad" then flycast.config.maple.setDeviceType(s[2], s[3]) say("pad " .. s[2] .. " " .. s[3] .. " frame " .. frame) i = i + 1
+      elseif k == "slot" then flycast.config.maple.setSubDeviceType(s[2], s[3], s[4]) say("slot " .. s[2] .. " " .. s[3] .. " " .. s[4] .. " frame " .. frame) i = i + 1
+      elseif k == "disc" then
+        i = i + 1 waitn = 2
+        if s[2] == "open" then flycast.emulator.openGdrom() else flycast.emulator.insertGdrom("IMAGE") end
+        say("disc " .. s[2] .. " frame " .. frame)
+        return
+      elseif k == "dump" then
+        local f = io.open(out .. s[4] .. ".bin", "wb")
+        for j = 0, s[3] - 1 do f:write(string.char(mem.read8(at(s[2]) + j))) end
+        f:close() i = i + 1
       elseif k == "poke" then mem.write32(at(s[2]), s[3]) i = i + 1
       elseif k == "pokeb" then mem.write8(at(s[2]), s[3]) i = i + 1
       elseif k == "copy" then mem.write32(at(s[2]), mem.read32(at(s[3]))) i = i + 1
@@ -220,6 +239,14 @@ def parse(steps):
             o.append(["threads", addr("thd_list")])
         elif k in ("save", "load"):
             o.append([k, int(a[0])])
+        elif k == "pad":
+            o.append(["pad", a[0], 0 if a[1] == "on" else 10])
+        elif k == "slot":
+            o.append(["slot", a[0], a[1], {"vmu": 1, "rumble": 3, "none": 10}[a[2]]])
+        elif k == "disc":
+            o.append(["disc", q(a[0])])
+        elif k == "dump":
+            o.append(["dump", addr(a[0]), int(a[1], 0), q(a[2])])
         elif k in ("poke", "pokeb"):
             o.append([k, addr(a[0]), int(a[1], 0)])
         elif k == "copy":
@@ -256,12 +283,35 @@ def png(raw):
     raw.unlink()
 
 
+def wav(raw):
+    """Raw recording to WAV. A late emulator leaves whole blocks of zeros between two samples of running sound; a pause of
+    the game does not end exactly at the edges of a block."""
+    n, d = 4096, raw.read_bytes()
+    blocks = [d[i:i + n] for i in range(0, len(d) - n + 1, n)]
+    zero, keep, i = bytes(n), [], 0
+    while i < len(blocks):
+        j = i
+        while j < len(blocks) and blocks[j] == zero:
+            j += 1
+        if j > i and (i == 0 or j == len(blocks) or blocks[i - 1][-16:] == zero[:16] or blocks[j][:16] == zero[:16]):
+            keep += blocks[i:j]
+        if j < len(blocks):
+            keep.append(blocks[j])
+        i = j + 1
+    with wave.open(str(raw.with_suffix(".wav")), "wb") as w:
+        w.setparams((2, 2, 44100, 0, "NONE", ""))
+        w.writeframes(b"".join(keep))
+    raw.unlink()
+    print(f"audio: {len(keep) * n / 176400:.2f} s, {len(blocks) - len(keep)} blocks of the recorder removed")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--image", default=str(B / "gdi/sasr.gdi"))
     p.add_argument("--out", default=str(B / "play"))
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--file")
+    p.add_argument("--audio", action="store_true")
     p.add_argument("steps", nargs="*")
     a = p.parse_args()
     steps = a.steps + (Path(a.file).read_text().split() if a.file else [])
@@ -270,8 +320,11 @@ def main():
     for f in [*out.glob("*.raw"), *out.glob("*.png"), out / "steps.txt"]:
         f.unlink(missing_ok=True)
     lua = out / "steps.lua"
-    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1))
+    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1).replace("IMAGE", str(Path(a.image).resolve()), 1))
     env = dict(os.environ, EMU_HOME=str(out / "emu"))
+    if a.audio:
+        env["EMU_AUDIO"] = str(out / "audio.raw")
+        (out / "audio.raw").unlink(missing_ok=True)
     with open(out / "console.txt", "wb") as con:
         e = subprocess.Popen([ROOT / "dreamcast/tools/emu.sh", a.image, lua], stdout=con, stderr=subprocess.STDOUT, env=env,
                              cwd=ROOT, start_new_session=True)
@@ -290,7 +343,7 @@ def main():
                 e.wait(5)
             except subprocess.TimeoutExpired:
                 pass
-        try:        # the emulator may outlive the script that started it
+        try:        # the wrapper script may be gone while the emulator hangs in its own shutdown
             os.killpg(e.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
@@ -305,6 +358,8 @@ def main():
         print("\n".join(stacks(f"thread {'0' * 64} 2 0 {m[1]} {m[2]} 0\nstack {m[5]}").splitlines()[:30]))
     for m in re.finditer(r"UNALIGNED (\w+) (\w+) pc (\w+) pr (\w+)", con):
         print(m[0], "in", where(int(m[3], 16)), "from", where(int(m[4], 16)))
+    if a.audio and (out / "audio.raw").exists():
+        wav(out / "audio.raw")
     for r in out.glob("*.raw"):
         png(r)
     print(stacks(log.read_text()) if log.exists() else "no steps ran")

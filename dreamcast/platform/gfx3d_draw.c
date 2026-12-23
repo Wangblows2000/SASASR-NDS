@@ -2,21 +2,42 @@
 #include "gfx3d.h"
 #include <string.h>
 
-static u32 sLastHdr[GL_COUNT][4];   /* last header written to each list */
-static u32 sHdr[4];                 /* header for the current state */
+static u32 sHdr[4];                 /* work space of update_header */
+
+/* Finished headers. They stay valid from frame to frame until a texture is dropped. Entries are in
+ * the order of first use, which is about the order of use in the next frame; sHdrIndex is a hash
+ * table of entry numbers + 1. */
+typedef struct {
+    u32 teximage, attr;     /* attr: with the fog mode in bits 30 and 31 */
+    u32 info;               /* palette, HI_*, frame number of the last use */
+    GfxTex *tex;
+    u32 hdr[4];
+} HdrEntry;
+#define HI_PLTT 0x1fff
+#define HI_LIST(i) ((i) >> 13 & 3)
+#define HI_HIDDEN 0x8000
+#define HI_SPECIAL 0x10000
+#define HI_FRAME(n) ((n) << 17)
+#define HDR_MAX 224
+static HdrEntry sHdrCache[HDR_MAX] __attribute__((aligned(32)));
+static u8 sHdrIndex[512];
+static u32 sHdrCount, sHdrSerial;
+static HdrEntry *sHdrNow;                   /* for the current state */
+static HdrEntry *sHdrLast[GL_COUNT];        /* last header written to each list */
+u32 gfx3d_hdr_serial = 1;
 
 /* --- polygon state ----------------------------------------------------------------------------------- */
 
-static void update_header(void) {
+static GfxTex *__attribute__((noinline)) update_header(void) {
     u32 attr = ge.attr, mode = (attr >> 4) & 3, alpha = (attr >> 16) & 31, cull = (attr >> 6) & 3;
     u32 fmt = (ge.teximage >> 26) & 7, gen = ge.teximage >> 30;
-    const GfxTex *tex = NULL;
+    GfxTex *tex = NULL;
     pvr_poly_hdr_t h;
 
     ge.hdr_dirty = false;
     /* Shadow volumes have no user in the game; alpha 0 (wire frame) neither. */
     ge.hidden = mode == 3 || alpha == 0 || cull == 0;
-    if (ge.hidden) return;
+    if (ge.hidden) return NULL;
     if (fmt) tex = gfx3d_tex_get(ge.teximage, ge.pltt << (fmt == 2 ? 3 : 4));
 
     bool decal = mode == 1;
@@ -60,35 +81,93 @@ static void update_header(void) {
         h.mode3 = tex->mode3;
     }
     sHdr[0] = h.cmd; sHdr[1] = h.mode1; sHdr[2] = h.mode2; sHdr[3] = h.mode3;
+    return tex;
 }
 
 /* Texture coordinates come in 1/16 texel. */
-static void update_uv(void) {
-    float iw = 1.0f / (float)(128u << ((ge.teximage >> 20) & 7));
-    float ih = 1.0f / (float)(128u << ((ge.teximage >> 23) & 7));
-    ge.uv_dirty = false;
-    if ((ge.teximage >> 30) == 1) {
-        ge.uv[0] = ge.tex[0][0] * iw; ge.uv[1] = ge.tex[1][0] * iw;
-        ge.uv[2] = (ge.tex[2][0] + ge.tex[3][0]) * iw;
-        ge.uv[3] = ge.tex[0][1] * ih; ge.uv[4] = ge.tex[1][1] * ih;
-        ge.uv[5] = (ge.tex[2][1] + ge.tex[3][1]) * ih;
+static inline float uv_scale(u32 size) {
+    static const float inverse[8] = { 1.0f / 128, 1.0f / 256, 1.0f / 512, 1.0f / 1024, 1.0f / 2048, 1.0f / 4096,
+                                      1.0f / 8192, 1.0f / 16384 };
+    return inverse[size & 7];
+}
+
+static void __attribute__((noinline)) update_uv_matrix(void) {
+    float iw = uv_scale(ge.teximage >> 20), ih = uv_scale(ge.teximage >> 23);
+    ge.uv[0] = ge.tex[0][0] * iw; ge.uv[1] = ge.tex[1][0] * iw;
+    ge.uv[2] = (ge.tex[2][0] + ge.tex[3][0]) * iw;
+    ge.uv[3] = ge.tex[0][1] * ih; ge.uv[4] = ge.tex[1][1] * ih;
+    ge.uv[5] = (ge.tex[2][1] + ge.tex[3][1]) * ih;
+}
+
+static HdrEntry *__attribute__((noinline)) new_header(u32 hash, u32 attr) {
+    static HdrEntry once[2];
+    static u32 turn;
+    GfxTex *tex = update_header();      /* may drop another texture */
+    HdrEntry *e = &once[turn ^= 1];     /* never the one that was used last */
+    /* Without texture memory the next use must try again. */
+    if (tex || ge.hidden || !(ge.teximage >> 26 & 7)) {
+        if (sHdrSerial != gfx3d_hdr_serial || sHdrCount == HDR_MAX) {
+            memset(sHdrIndex, 0, sizeof sHdrIndex);
+            memset(sHdrLast, 0, sizeof sHdrLast);
+            sHdrSerial = gfx3d_hdr_serial;
+            sHdrCount = 0;
+        }
+        while (sHdrIndex[hash]) hash = (hash + 1) % sizeof sHdrIndex;
+        e = &sHdrCache[sHdrCount++];
+        sHdrIndex[hash] = (u8)sHdrCount;
     } else {
-        ge.uv[0] = iw; ge.uv[4] = ih;
-        ge.uv[1] = ge.uv[2] = ge.uv[3] = ge.uv[5] = 0.0f;
+        memset(sHdrLast, 0, sizeof sHdrLast);
+    }
+    e->tex = tex;
+    e->teximage = ge.teximage; e->attr = attr;
+    e->info = ge.pltt | (ge.hidden ? HI_HIDDEN : (u32)(ge.out - gfx_out) << 13) | (ge.special ? HI_SPECIAL : 0)
+              | HI_FRAME(dc_frame_number);
+    memcpy(e->hdr, sHdr, sizeof sHdr);
+    return e;
+}
+
+static void find_header(void) {
+    u32 attr = ge.attr | (u32)(R_DISP3DCNT & 0xc0) << 24;
+    u32 hash = ((ge.teximage ^ ge.pltt << 18) * 0x9e3779b1u + ge.attr * 0x85ebca77u) >> 23, i;
+    HdrEntry *e;
+    if (sHdrSerial == gfx3d_hdr_serial)
+        for (u32 at = hash; (i = sHdrIndex[at]); at = (at + 1) % sizeof sHdrIndex) {
+            e = &sHdrCache[i - 1];
+            if (e->teximage == ge.teximage && e->attr == attr && !((e->info ^ ge.pltt) & HI_PLTT)) goto found;
+        }
+    e = new_header(hash, attr);
+found:
+    sHdrNow = e;
+    i = e->info;
+    ge.hdr_dirty = false;
+    ge.hidden = (i & HI_HIDDEN) != 0;
+    ge.special = (i & HI_SPECIAL) != 0;
+    ge.alpha = ((attr >> 16 & 31) * 255 / 31) << 24;
+    ge.out = &gfx_out[HI_LIST(i)];
+    ge.uv[0] = uv_scale(ge.teximage >> 20); ge.uv[4] = uv_scale(ge.teximage >> 23);
+    ge.uv[1] = ge.uv[2] = ge.uv[3] = ge.uv[5] = 0.0f;
+    ge.uv_dirty = ge.teximage >> 30 == 1;
+    if ((i ^ HI_FRAME(dc_frame_number)) >> 17) {        /* first use in this frame */
+        e->info = (i & (HI_FRAME(1) - 1)) | HI_FRAME(dc_frame_number);
+        if (e->tex) e->tex->last_used = dc_frame_number;
     }
 }
 
 static void put_header(void) {
-    if (ge.uv_dirty) update_uv();
-    if (ge.hdr_dirty) update_header();
+    if (ge.hdr_dirty) find_header();
+    if (ge.uv_dirty) { ge.uv_dirty = false; if (ge.teximage >> 30 == 1) update_uv_matrix(); }
     if (ge.hidden) return;
-    u32 *last = sLastHdr[ge.out - gfx_out];
-    if (last[0] == sHdr[0] && last[1] == sHdr[1] && last[2] == sHdr[2] && last[3] == sHdr[3]) return;
+    HdrEntry *e = sHdrNow, **last = &sHdrLast[HI_LIST(e->info)];
+    if (*last == e) return;
+    if (*last) {
+        const u32 *a = (*last)->hdr, *b = e->hdr;
+        if (a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]) return;
+    }
     if (ge.out->p + 32 > ge.out->end) { ge.hidden = true; ge.hdr_dirty = true; return; }
-    memcpy(last, sHdr, 16);
+    *last = e;
     u32 *d = (u32 *)ge.out->p;
-    arch_dcache_alloc_line_with_value(d, sHdr[0]);
-    d[1] = sHdr[1]; d[2] = sHdr[2]; d[3] = sHdr[3];
+    arch_dcache_alloc_line_with_value(d, e->hdr[0]);
+    d[1] = e->hdr[1]; d[2] = e->hdr[2]; d[3] = e->hdr[3];
     d[4] = d[5] = d[6] = d[7] = 0;
     ge.out->p += 32;
 }
@@ -116,8 +195,10 @@ static inline void project(OutVert *d, u32 flags, const GVert *g) {
 /* Which planes a vertex lies outside of. The low bits are exact (the polygon is invisible when all
  * vertices share one), the high bits ask for clipping. */
 enum {
-    OC_NEAR = 1, OC_FAR = 2, OC_L = 4, OC_R = 8, OC_T = 16, OC_B = 32,
-    CC_L = 0x100, CC_R = 0x200, CC_T = 0x400, CC_B = 0x800,
+    /* The same bits as in gfx3d_vtx.s. */
+    OC_NEAR = 0x20, OC_FAR = 0x10, OC_L = 8, OC_R = 4, OC_T = 2, OC_B = 1,
+    OC_LATERAL = OC_L | OC_R | OC_T | OC_B, OC_ALL = 0x3f,
+    CC_L = 0x800, CC_R = 0x400, CC_T = 0x200, CC_B = 0x100,
     CC_LATERAL = CC_L | CC_R | CC_T | CC_B,
     OC_CLIP = OC_NEAR | OC_FAR | CC_LATERAL
 };
@@ -258,6 +339,18 @@ static void shade_special(GVert *g, u32 rgb) {
     }
 }
 
+/* Environment mapping: adds what the normal or the position gives to the coordinates. */
+static void map_environment(float *s, float *t, float x, float y, float z) {
+    float a = x * (1.0f / 4096.0f), b = y * (1.0f / 4096.0f), c = z * (1.0f / 4096.0f);
+    if (ge.teximage >> 30 == 2) {
+        a = (float)((s32)(ge.normal << 22) >> 22) * (1.0f / 512.0f);
+        b = (float)((s32)(ge.normal << 12) >> 22) * (1.0f / 512.0f);
+        c = (float)((s32)(ge.normal << 2) >> 22) * (1.0f / 512.0f);
+    }
+    *s += a * ge.tex[0][0] + b * ge.tex[1][0] + c * ge.tex[2][0];
+    *t += a * ge.tex[0][1] + b * ge.tex[1][1] + c * ge.tex[2][1];
+}
+
 static void push(float x, float y, float z, s16 s, s16 t, u32 rgb) {
     u32 i = ge.prim >= 2 ? im.n & 3 : im.n;
     GVert *g = &im.v[i];
@@ -268,17 +361,7 @@ static void push(float x, float y, float z, s16 s, s16 t, u32 rgb) {
     g->argb = rgb | ge.alpha;
     g->oargb = 0;
     if (ge.special) {
-        u32 gen = ge.teximage >> 30;
-        if (gen >= 2) {     /* environment mapping: the coordinates come from the normal or the position */
-            float a = x * (1.0f / 4096.0f), b = y * (1.0f / 4096.0f), c = z * (1.0f / 4096.0f);
-            if (gen == 2) {
-                a = (float)((s32)(ge.normal << 22) >> 22) * (1.0f / 512.0f);
-                b = (float)((s32)(ge.normal << 12) >> 22) * (1.0f / 512.0f);
-                c = (float)((s32)(ge.normal << 2) >> 22) * (1.0f / 512.0f);
-            }
-            fs += a * ge.tex[0][0] + b * ge.tex[1][0] + c * ge.tex[2][0];
-            ft += a * ge.tex[0][1] + b * ge.tex[1][1] + c * ge.tex[2][1];
-        }
+        if (ge.teximage >> 30 >= 2) map_environment(&fs, &ft, x, y, z);
         if (((ge.attr >> 4) & 3) == 2) shade_special(g, rgb);
     }
     g->u = fs * ge.uv[0] + ft * ge.uv[1] + ge.uv[2];
@@ -330,62 +413,470 @@ void gfx3d_imm_end(void) {
 
 /* --- compiled strips ------------------------------------------------------------------------------------- */
 
-/* The usual case: transform straight into the output buffer. The buffer pointer only moves when the
- * whole strip is in front of the near plane and needs no clipping. */
-void gfx3d_strip(const DlVert *v, u32 n) {
-    if (ge.hidden) return;
-    OutVert *d = (OutVert *)ge.out->p;
-    if (ge.special) goto slow;
-    if ((u8 *)(d + n) > ge.out->end) return;
+typedef struct {
+    const DlVert *v, *end;
+    OutVert *d;
+    u32 color, mask;
+    float us, vs, zs;
+    float lim[4];
+    u32 any, all;
+    const DlVert *next;
+} VtxRun;
 
-    float min_x = 1e9f, max_x = -1e9f, min_y = 1e9f, max_y = -1e9f;
-    const float u0 = ge.uv[0], u1 = ge.uv[1], u2 = ge.uv[2], v0 = ge.uv[3], v1 = ge.uv[4], v2 = ge.uv[5];
-    const u32 alpha = ge.alpha;
-    u32 argb = ge.color | alpha, tag = DLV_KEEP;
+/* gfx3d_vtx.s */
+void vtx_run_all(VtxRun *r);
+void vtx_run_all_tab(VtxRun *r);
+int vtx_run_test(VtxRun *r);
+int vtx_run_test_tab(VtxRun *r);
 
-    for (u32 i = n; i; i--, v++) {
-        float x = v->x, y = v->y, w = v->z, z = 1.0f;
-        __asm__("pref @%0" : : "r"(v + 2));
-        ge_ftrv(&x, &y, &w, &z);
-        if (z <= 0.0f || w < MIN_W || z > 2.0f * w) { v -= n - i; goto slow; }
-        float iw = ge_recip(w);
-        float s = v->s, t = v->t;
-        x *= iw; y *= iw;
-        if (v->col != tag) {
-            tag = v->col;
-            argb = (tag & DLV_LIT ? ge_light(tag) : tag & DLV_KEEP ? ge.color : tag) | alpha;
+/* The edges of the view volume in vertex coordinates: left, right, top, bottom, near, far, and the
+ * plane w = 0. The second half are the absolute values for the size of a box. */
+typedef struct { float p[4], a[4]; } Plane3d;
+static Plane3d sPlane[7];
+static struct {
+    float lim[4];
+    float size[6];              /* length of the normal vectors of the planes */
+} sLimits __attribute__((aligned(32)));
+
+/* gfx3d_vtx.s */
+u32 batch_sphere(const float *center, const void *limits);
+int batch_box(const float *box, const Plane3d *planes, float *low);
+
+static void __attribute__((noinline)) update_planes(void) {
+    for (int r = 0; r < 4; r++) {
+        float x = ge.clip[r][0], y = ge.clip[r][1], w = ge.clip[r][2], z = ge.clip[r][3];
+        float p[7] = { x - ge.lim[0] * w, ge.lim[1] * w - x, y - ge.lim[2] * w, ge.lim[3] * w - y,
+                       z, w + w - z, w };
+        for (int i = 0; i < 7; i++) {
+            sPlane[i].p[r] = p[i];
+            sPlane[i].a[r] = r < 3 ? __builtin_fabsf(p[i]) : 0.0f;
         }
-        put_vertex(d++, i == 1 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX, x, y, iw * GFX_ZSCALE,
-                   s * u0 + t * u1 + u2, s * v0 + t * v1 + v2, argb, 0);
-        if (x < min_x) min_x = x;
-        if (x > max_x) max_x = x;
-        if (y < min_y) min_y = y;
-        if (y > max_y) max_y = y;
     }
-    if (max_x < ge.lim[0] || min_x > ge.lim[1] || max_y < ge.lim[2] || min_y > ge.lim[3]) return;
-    if (min_x < ge.cut[0] || max_x > ge.cut[1] || min_y < ge.cut[2] || max_y > ge.cut[3]) { v -= n; goto slow; }
-    ge.out->p = (u8 *)d;
-    ge.poly_count += n - 2;
-    ge.vtx_count += n;
-    return;
+    for (int i = 0; i < 6; i++) {
+        const float *a = sPlane[i].a;
+        float q = fipr_magnitude_sqr(a[0], a[1], a[2], 1e-20f);
+        sLimits.size[i] = q * frsqrt(q) * 1.0001f;
+    }
+    memcpy(sLimits.lim, ge.lim, sizeof sLimits.lim);
+    ge.planes_dirty = false;
+}
 
-slow: {
-        u32 keep = ge.color;
-        s32 prim = ge.prim;
-        ge.prim = 2;
-        im.n = 0;
-        im.last = NULL;
-        gfx3d_imm_verts(v, n);
-        close_run();
-        ge.prim = prim;
-        ge.color = keep;
+enum { BOX_OUTSIDE, BOX_INSIDE, BOX_CLIP };     /* inside: or a bit over the edges, no clipping */
+
+static u32 __attribute__((noinline)) classify_box(const DlBatch *b) {
+    float low[7];       /* smallest distance of the box from each plane */
+    if (!batch_box(b->center, sPlane, low)) return BOX_OUTSIDE;
+    if (low[4] <= 0.0f || low[5] <= 0.0f) return BOX_CLIP;
+    /* How far beyond the edges the picture still needs no clipping. */
+    for (int i = 0; i < 4; i++) {
+        if (low[i] > 0.0f) continue;
+        float beyond = i & 1 ? ge.cut[i] - ge.lim[i] : ge.lim[i] - ge.cut[i];
+        if (low[i] + beyond * low[6] <= 0.0f) return BOX_CLIP;
     }
+    return BOX_INSIDE;
+}
+
+/* Most batches are settled by the sphere. */
+static inline u32 classify(const DlBatch *b) {
+    if (ge.planes_dirty) update_planes();
+    u32 kind = batch_sphere(b->center, &sLimits);
+    return kind < 2 ? kind : classify_box(b);
+}
+
+/* Colour of a DlVert.col word, 0x00rrggbb. */
+static inline u32 resolve_color(u32 tag) {
+    return tag & DLV_LIT ? ge_light(tag) : tag & DLV_KEEP ? ge.color : tag & 0xffffff;
+}
+
+/* A batch through the immediate pipeline, which knows all kinds of texture coordinates. */
+static void __attribute__((noinline)) batch_special(const DlVert *v, const DlVert *end, const u32 *tags, const u32 *colors) {
+    s32 prim = ge.prim;
+    ge.prim = 2;
+    im.n = 0;
+    im.last = NULL;
+    for (; v < end; v++) {
+        u32 rgb = v->col & 0xffffff;
+        if (tags) {
+            if (tags[rgb] & DLV_LIT) ge.normal = tags[rgb];
+            rgb = colors[rgb] & 0xffffff;
+        }
+        push(v->x, v->y, v->z, v->s, v->t, rgb);
+        if (v->col & DLV_END) { close_run(); im.n = 0; }
+    }
+    ge.prim = prim;
+}
+
+/* Other texture matrices: the loops wrote s and t. */
+static void finish_uv(OutVert *d, const OutVert *end) {
+    for (; d < end; d++) {
+        float s = d->u, t = d->v;
+        d->u = s * ge.uv[0] + t * ge.uv[1] + ge.uv[2];
+        d->v = s * ge.uv[3] + t * ge.uv[4] + ge.uv[5];
+    }
+}
+
+/* The texture matrix of most materials only scales, which the loops can do. */
+static inline bool full_matrix(void) {
+    return ge.uv[1] != 0.0f || ge.uv[2] != 0.0f || ge.uv[3] != 0.0f || ge.uv[5] != 0.0f;
+}
+
+/* --- transformed vertices that are assembled afterwards --- */
+typedef struct { float w, z; u32 code, fill; } VtxExtra;
+typedef struct {
+    const DlVert *v, *end;
+    OutVert *d;
+    VtxExtra *e;
+    const u32 *argb;            /* one for each vertex */
+    float us, vs, zs;
+    float lim[4];
+    u32 any;                    /* codes of all vertices since gather_begin */
+} VtxGather;
+/* gfx3d_vtx.s. scatter: d and e stay where they are, DlVert.col is the place of the vertex * 32. */
+void vtx_gather(VtxGather *g);
+void vtx_scatter(VtxGather *g);
+
+static OutVert sStage[DL_GATHER_MAX] __attribute__((aligned(32)));
+static VtxExtra sExtra[DL_GATHER_MAX] __attribute__((aligned(32)));
+static u32 sArgb[DL_GATHER_MAX] __attribute__((aligned(32)));
+static VtxGather sGather;
+
+static void gather_begin(OutVert *d) {
+    bool matrix = full_matrix();
+    sGather.d = d;
+    sGather.e = sExtra;
+    sGather.any = 0;
+    sGather.us = matrix ? 1.0f : ge.uv[0];
+    sGather.vs = matrix ? 1.0f : ge.uv[4];
+    sGather.zs = GFX_ZSCALE;
+    memcpy(sGather.lim, ge.lim, sizeof sGather.lim);
+}
+
+/* Adds the codes of the edges that the hardware does not clip at. Returns all codes or-ed. */
+static u32 finish_codes(const OutVert *s, u32 n) {
+    u32 any = sGather.any;
+    if (any & OC_NEAR)
+        for (u32 i = 0; i < n; i++) {
+            /* The division was by |w|: behind the eye the edges are mirrored. */
+            if (!(sExtra[i].code & OC_NEAR) || sExtra[i].w >= 0.0f) continue;
+            u32 c = sExtra[i].code & ~OC_LATERAL;
+            if (s[i].x < -ge.lim[0]) c |= OC_L;
+            if (s[i].x > -ge.lim[1]) c |= OC_R;
+            if (s[i].y < -ge.lim[2]) c |= OC_T;
+            if (s[i].y > -ge.lim[3]) c |= OC_B;
+            sExtra[i].code = c;
+        }
+    if (!(any & OC_LATERAL)) return any;
+    for (u32 i = 0; i < n; i++) {
+        u32 c = sExtra[i].code;
+        if (!(c & OC_LATERAL) || c & OC_NEAR) continue;    /* near: the clipper tests all planes */
+        if (c & OC_L && s[i].x < ge.cut[0]) c |= CC_L;
+        if (c & OC_R && s[i].x > ge.cut[1]) c |= CC_R;
+        if (c & OC_T && s[i].y < ge.cut[2]) c |= CC_T;
+        if (c & OC_B && s[i].y > ge.cut[3]) c |= CC_B;
+        sExtra[i].code = c;
+        any |= c;
+    }
+    return any;
+}
+
+static inline void copy_vertex(OutVert *d, u32 flags, const OutVert *s) {
+    const u32 *p = (const u32 *)s;
+    u32 *q = (u32 *)d, a, b, c;
+    arch_dcache_alloc_line_with_value(q, flags);
+    a = p[1]; b = p[2]; c = p[3]; q[1] = a; q[2] = b; q[3] = c;
+    a = p[4]; b = p[5]; c = p[6]; q[4] = a; q[5] = b; q[6] = c;
+    q[7] = p[7];
+}
+
+/* Back to coordinates before the division, for the clipper. */
+static void unproject(GVert *g, const OutVert *s, const VtxExtra *e) {
+    float w = __builtin_fabsf(e->w);
+    g->x = s->x * w; g->y = s->y * w; g->w = e->w; g->z = e->z;
+    g->u = s->u; g->v = s->v;
+    g->argb = s->argb; g->oargb = s->oargb;
+}
+
+/* Clips and writes one triangle of the stage. */
+static void __attribute__((noinline)) cut_triangle(const OutVert *s, u32 a, u32 b, u32 c, u32 any) {
+    GVert g[3];
+    unproject(&g[0], &s[a], &sExtra[a]);
+    unproject(&g[1], &s[b], &sExtra[b]);
+    unproject(&g[2], &s[c], &sExtra[c]);
+    clip_triangle(&g[0], &g[1], &g[2], any);
+}
+
+/* What to do with a polygon. */
+enum { POLY_DROP, POLY_DRAW, POLY_CUT };
+static inline u32 judge(u32 any, u32 all) {
+    if (all & OC_ALL) return POLY_DROP;
+    if (!(any & OC_CLIP)) return POLY_DRAW;
+    return any & OC_FAR && !(ge.attr & 0x1000) ? POLY_DROP : POLY_CUT;
+}
+
+/* Writes the strip of the vertices first..end - 1, leaving out and clipping triangles. */
+static void assemble_strip(const OutVert *s, u32 first, u32 end) {
+    OutVert *last = NULL;
+    for (u32 c = first + 2; c < end; c++) {
+        u32 a = c - 2, b = c - 1, x = sExtra[a].code, y = sExtra[b].code, z = sExtra[c].code;
+        u32 what = judge(x | y | z, x & y & z);
+        if (what != POLY_DRAW) {
+            if (last) last->flags = PVR_CMD_VERTEX_EOL;
+            last = NULL;
+            if (what == POLY_CUT) {
+                if ((c ^ first) & 1) cut_triangle(s, b, a, c, x | y | z);
+                else cut_triangle(s, a, b, c, x | y | z);
+            }
+            continue;
+        }
+        OutVert *d = (OutVert *)ge.out->p;
+        if ((u8 *)(d + 4) > ge.out->end) break;
+        if (!last) {
+            if ((c ^ first) & 1) copy_vertex(d++, PVR_CMD_VERTEX, &s[a]);     /* empty triangle to flip the winding */
+            copy_vertex(d++, PVR_CMD_VERTEX, &s[a]);
+            copy_vertex(d++, PVR_CMD_VERTEX, &s[b]);
+            ge.vtx_count += 2;
+        }
+        copy_vertex(d, PVR_CMD_VERTEX, &s[c]);
+        last = d++;
+        ge.out->p = (u8 *)d;
+        ge.vtx_count++;
+        ge.poly_count++;
+    }
+    if (last) last->flags = PVR_CMD_VERTEX_EOL;
+}
+
+/* Separate triangles or quads. */
+static void assemble_polygons(const OutVert *s, u32 n, u32 corners) {
+    for (u32 i = 0; i + corners <= n; i += corners, s += corners) {
+        const VtxExtra *e = &sExtra[i];
+        u32 any = e[0].code | e[1].code | e[2].code, all = e[0].code & e[1].code & e[2].code;
+        if (corners == 4) { any |= e[3].code; all &= e[3].code; }
+        u32 what = judge(any, all);
+        if (what == POLY_DROP && corners == 4 && !(all & OC_ALL)) what = POLY_CUT;
+        if (what == POLY_DROP) continue;
+        if (what == POLY_CUT) {     /* each half on its own */
+            static const u8 half[2][3] = { { 0, 1, 3 }, { 3, 1, 2 } };
+            for (u32 h = 0; h < corners - 2; h++) {
+                u32 a = half[h][0], b = half[h][1], c = corners == 3 ? 2 : half[h][2];
+                u32 any3 = e[a].code | e[b].code | e[c].code, all3 = e[a].code & e[b].code & e[c].code;
+                u32 what3 = judge(any3, all3);
+                if (what3 == POLY_DROP) continue;
+                cut_triangle(s - i, i + a, i + b, i + c, any3);
+            }
+            continue;
+        }
+        OutVert *d = (OutVert *)ge.out->p;
+        if ((u8 *)(d + 4) > ge.out->end) return;
+        copy_vertex(d++, PVR_CMD_VERTEX, &s[0]);
+        copy_vertex(d++, PVR_CMD_VERTEX, &s[1]);
+        if (corners == 4) copy_vertex(d++, PVR_CMD_VERTEX, &s[3]);
+        copy_vertex(d++, PVR_CMD_VERTEX_EOL, &s[2]);
+        ge.out->p = (u8 *)d;
+        ge.vtx_count += corners;
+        ge.poly_count += corners - 2;
+    }
+}
+
+/* A strip of a batch that crosses an edge. */
+static void __attribute__((noinline)) strip_clip(const DlVert *v, const DlVert *end, const u32 *colors) {
+    u32 n = (u32)(end - v);
+    for (u32 i = 0; i < n; i++) sArgb[i] = colors ? colors[v[i].col & 0xffff] : (v[i].col & 0xffffff) | ge.alpha;
+    gather_begin(sStage);
+    sGather.v = v;
+    sGather.end = end;
+    sGather.argb = sArgb;
+    vtx_gather(&sGather);
+    if (full_matrix()) finish_uv(sStage, sStage + n);
+    finish_codes(sStage, n);
+    assemble_strip(sStage, 0, n);
+}
+
+/* --- primitives with matrix changes between their vertices --- */
+
+/* What the loops leave out, for a group of a skin. */
+static void __attribute__((noinline)) finish_special(OutVert *out, const DlVert *v, u32 n, const u32 *tags, u32 last) {
+    for (u32 i = 0; i < n; i++, v++) {
+        OutVert *d = (OutVert *)((u8 *)out + v->col);
+        float s = v->s, t = v->t;
+        if (tags[i] & DLV_LIT) ge.normal = tags[i];
+        if (ge.teximage >> 30 >= 2) map_environment(&s, &t, v->x, v->y, v->z);
+        d->u = s * ge.uv[0] + t * ge.uv[1] + ge.uv[2];
+        d->v = s * ge.uv[3] + t * ge.uv[4] + ge.uv[5];
+        if (v->col == last) ge.color = d->argb & 0xffffff;
+        if ((ge.attr >> 4 & 3) == 2) {
+            GVert g = { .argb = d->argb };
+            shade_special(&g, d->argb);
+            d->argb = g.argb; d->oargb = g.oargb;
+        }
+    }
+}
+
+void gfx3d_skin(const DlSkin *s, const DlVert *v, const u32 *dl) {
+    const DlGroup *g = (const DlGroup *)(s + 1), *groups_end = g + s->groups;
+    const u32 *strip = (const u32 *)groups_end, *strips_end = strip + s->strips, *tags = strips_end;
+    u32 n = s->n, restored = DL_NONE;
+
+    gfx3d_begin_prim();
+    if (!ge.hidden) {
+        OutVert *out = (OutVert *)ge.out->p;
+        if ((u8 *)(out + n) > ge.out->end) out = sStage;
+        gather_begin(out);
+        for (; g < groups_end; g++) {
+            u32 k = g->n, i = 0;
+            if (g->restore != DL_NONE) ge_restore((restored = dl[g->restore]) & 31);
+            ge_load_clip();
+            if (g->lit) i = ge_light_table(sArgb, tags, k);
+            for (; i < k; i++) sArgb[i] = (tags[i] & DLV_LIT ? ge_light(tags[i]) : tags[i] & 0xffffff) | ge.alpha;
+            sGather.v = v;
+            sGather.end = v + k;
+            sGather.argb = sArgb;
+            vtx_scatter(&sGather);
+            if (ge.special) finish_special(out, v, k, tags, (n - 1) * 32);
+            v += k;
+            tags += k;
+        }
+        if (!ge.special) ge.color = out[n - 1].argb & 0xffffff;
+        if (full_matrix() && !ge.special) finish_uv(out, out + n);
+        u32 any = finish_codes(out, n);
+        if (!(any & OC_CLIP) && out != sStage) {    /* visible, or a bit over the edges */
+            OutVert *d = out;
+            for (; strip < strips_end; strip++) {
+                d += *strip;
+                d[-1].flags = PVR_CMD_VERTEX_EOL;
+            }
+            ge.out->p = (u8 *)d;
+            ge.vtx_count += n;
+            ge.poly_count += n - 2 * s->strips;
+        } else {
+            if (out != sStage) memcpy(sStage, out, n * sizeof *out);
+            for (u32 at = 0; strip < strips_end; at += *strip++) assemble_strip(sStage, at, at + *strip);
+        }
+    }
+    if (s->last_normal) ge.normal = s->last_normal;
+    if (s->last_restore != DL_NONE && ((restored ^ dl[s->last_restore]) & 31 || restored == DL_NONE))
+        ge_restore(dl[s->last_restore] & 31);
+}
+
+/* One by one. */
+static enum { MIX_HIDDEN, MIX_IMMEDIATE, MIX_GATHER } sMix;
+static u32 sMixType;
+static OutVert *sMixStart;      /* the stage, or the output when nothing speaks against it yet */
+
+void gfx3d_mixed_begin(u32 type) {
+    gfx3d_begin_prim();
+    sMixType = type;
+    sMix = ge.hidden ? MIX_HIDDEN : ge.special ? MIX_IMMEDIATE : MIX_GATHER;
+    if (sMix == MIX_HIDDEN) return;
+    if (sMix == MIX_IMMEDIATE) { gfx3d_imm_begin(type); return; }
+    sMixStart = (OutVert *)ge.out->p;
+    if (type < 2 || (u8 *)(sMixStart + DL_GATHER_MAX) > ge.out->end) sMixStart = sStage;
+    gather_begin(sMixStart);
+}
+
+void gfx3d_mixed_verts(const DlVert *v, u32 n) {
+    u32 rgb = ge.color, tag = DLV_KEEP;
+    if (sMix != MIX_GATHER) {
+        if (sMix == MIX_IMMEDIATE) gfx3d_imm_verts(v, n);
+        return;
+    }
+    ge_load_clip();
+    u32 i = 0;
+    if (n > 2 && v[0].col & DLV_LIT) {
+        while (i < n && v[i].col & DLV_LIT) { sArgb[i] = v[i].col; i++; }
+        i = ge_light_table(sArgb, sArgb, i);
+        if (i) rgb = sArgb[i - 1] & 0xffffff;
+    }
+    for (; i < n; i++) {
+        if (v[i].col != tag) {
+            tag = v[i].col;
+            if (tag & DLV_LIT) { ge.normal = tag; rgb = ge_light(tag); }
+            else if (!(tag & DLV_KEEP)) rgb = tag;
+        }
+        sArgb[i] = rgb | ge.alpha;
+    }
+    ge.color = rgb;
+    sGather.v = v;
+    sGather.end = v + n;
+    sGather.argb = sArgb;
+    vtx_gather(&sGather);
+}
+
+void gfx3d_mixed_end(void) {
+    if (sMix == MIX_IMMEDIATE) { gfx3d_imm_end(); return; }
+    if (sMix == MIX_HIDDEN) return;
+    u32 n = (u32)(sGather.d - sMixStart);
+    if (n < 3) return;
+    if (full_matrix()) finish_uv(sMixStart, sMixStart + n);
+    if (sMixStart != sStage) {
+        if (!(finish_codes(sMixStart, n) & OC_CLIP)) {      /* visible, or a bit over the edges */
+            sMixStart[n - 1].flags = PVR_CMD_VERTEX_EOL;
+            ge.out->p = (u8 *)(sMixStart + n);
+            ge.vtx_count += n;
+            ge.poly_count += n - 2;
+            return;
+        }
+        memcpy(sStage, sMixStart, n * sizeof *sStage);
+    } else {
+        finish_codes(sStage, n);
+    }
+    if (sMixType >= 2) assemble_strip(sStage, 0, n);
+    else assemble_polygons(sStage, n, sMixType == 0 ? 3 : 4);
+}
+
+void gfx3d_batch(const DlBatch *b, const DlVert *v) {
+    static u32 colors[DL_BATCH_COLORS] __attribute__((aligned(32)));
+    static VtxRun r __attribute__((aligned(32)));
+    const u32 *tags = b->colors ? (const u32 *)(b + 1) : NULL;
+    u32 kind;
+
+    if (ge.attr != ge.attr_next) { ge.attr = ge.attr_next; ge.hdr_dirty = true; }
+    ge_load_clip();
+    kind = classify(b);
+    if (kind == BOX_OUTSIDE) return;
+    gfx3d_begin_prim();
+    if (ge.hidden) return;
+    if (tags) {
+        u32 n = b->colors, i = 0;
+        if (b->lit) i = ge_light_table(colors, tags, b->lit);
+        for (; i < n; i++) colors[i] = resolve_color(tags[i]) | ge.alpha;
+    }
+
+    r.v = v;
+    r.end = v + b->n;
+    if (ge.special) { batch_special(v, r.end, tags, colors); return; }
+
+    bool matrix = full_matrix();
+    u32 drawn = 0;
+    r.us = matrix ? 1.0f : ge.uv[0];
+    r.vs = matrix ? 1.0f : ge.uv[4];
+    r.zs = GFX_ZSCALE;
+    r.color = tags ? (u32)(uintptr_t)colors : ge.alpha;
+    memcpy(r.lim, ge.lim, sizeof r.lim);
+    r.mask = OC_ALL;
+    for (;;) {
+        OutVert *start = r.d = (OutVert *)ge.out->p;
+        if ((u8 *)(start + (r.end - r.v)) > ge.out->end) break;
+        int stopped = 0;
+        if (kind != BOX_CLIP) (tags ? vtx_run_all_tab : vtx_run_all)(&r);
+        else stopped = (tags ? vtx_run_test_tab : vtx_run_test)(&r);
+        if (matrix) finish_uv(start, r.d);
+        ge.out->p = (u8 *)r.d;
+        drawn += (u32)(r.d - start);
+        if (!stopped) break;
+        /* Codes of the sides mean nothing for vertices behind the eye. */
+        if (!(r.all & OC_NEAR) && (r.any & OC_NEAR || !r.all)) strip_clip(r.v, r.next, tags ? colors : NULL);
+        r.v = r.next;
+        if (r.v == r.end) break;
+    }
+    ge.vtx_count += drawn;
+    ge.poly_count += drawn / 2;
 }
 
 /* --- frame ------------------------------------------------------------------------------------------------- */
 
 void gfx3d_draw_frame_begin(void) {
-    memset(sLastHdr, 0, sizeof sLastHdr);
+    memset(sHdrLast, 0, sizeof sHdrLast);
+    if (!(dc_frame_number & 0x7fff)) gfx3d_hdr_serial++;     /* the frame numbers of the entries start again */
 }
 
 /* Colour behind everything: the clear colour of the 3D picture, or the 2D backdrop when the 3D

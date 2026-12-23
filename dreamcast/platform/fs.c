@@ -6,6 +6,7 @@
  *
  * One worker thread does all disc reads. While a game thread waits for it, the other game threads
  * and the picture go on (dc_os_wait_done). */
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -231,13 +232,56 @@ static u32 sWindowClock;
 static u32 sDiscEnd;                            /* first sector behind the file system */
 static mutex_t sDiscLock = MUTEX_INITIALIZER;
 
-/* Reads until it works: the game has no way to handle a disc error, and an open lid ends here too. */
+static volatile int sTrouble;                   /* DISC_*, for the message on the screen */
+static u32 sDiscBase;                           /* first sector of the file system */
+static u32 sDiscMark;                           /* sum of its volume descriptor: is it our disc? */
+static u8 sMarkSector[SECTOR] __attribute__((aligned(32)));
+
+int dc_disc_trouble(void) { return sTrouble; }
+
+static bool disc_present(void)
+{
+    int status = CD_STATUS_READ_FAIL;
+    return cdrom_get_status(&status, NULL) == ERR_OK && status != CD_STATUS_OPEN && status != CD_STATUS_NO_DISC;
+}
+
+/* A read with an open lid may look as if it had worked (it does in the emulator), so ask afterwards. */
+static int read_checked(void *buf, u32 lba, u32 count)
+{
+    int r = cdrom_read_sectors_ex(buf, lba + FAD_OFFSET, count, true);
+    return r == ERR_OK && !disc_present() ? ERR_NO_DISC : r;
+}
+
+static bool find_disc(u32 *base, u32 *mark)
+{
+    static cd_toc_t toc;
+    int status, type;
+    if (!disc_present() || cdrom_reinit() != ERR_OK || cdrom_get_status(&status, &type) < 0) return false;
+    if (cdrom_read_toc(&toc, type == CD_GDROM) != ERR_OK) return false;
+    *base = cdrom_locate_data_track(&toc);
+    if (*base == 0) return false;
+    *base -= FAD_OFFSET;
+    if (read_checked(sMarkSector, *base + 16, 1) != ERR_OK) return false;
+    *mark = 0;
+    for (u32 i = 0; i < SECTOR; i++) *mark = *mark * 31 + sMarkSector[i];
+    return memcmp(sMarkSector + 1, "CD001", 5) == 0;
+}
+
+/* Reads until it works: the game has no way to handle a disc error. The player gets a message while
+ * the lid is open, another disc is in the drive or the sectors stay unreadable. */
 static void disc_read(void *buf, u32 lba, u32 count)
 {
-    while (cdrom_read_sectors_ex(buf, lba + FAD_OFFSET, count, true) != ERR_OK) {
-        thd_sleep(200);
-        cdrom_reinit();
+    int tries = 0, r;
+    while ((r = read_checked(buf, lba, count)) != ERR_OK) {
+        u32 base, mark;
+        if (++tries == 1) dbglog(DBG_WARNING, "fs: read error %d at %lu\n", r, lba);
+        if (tries >= 3) sTrouble = DISC_ERROR;
+        while (!find_disc(&base, &mark) || base != sDiscBase || mark != sDiscMark) {
+            sTrouble = DISC_OPEN;
+            thd_sleep(300);
+        }
     }
+    sTrouble = DISC_OK;
 }
 
 static Window *find_window(u32 lba)
@@ -251,7 +295,8 @@ static Window *find_window(u32 lba)
     return NULL;
 }
 
-/* The cached bytes from lba on; *avail = how many. */
+/* The cached bytes from lba on; *avail = how many. A window begins at a multiple of its size: files that
+ * lie together are often read in descending order, and so are the directories. */
 static const u8 *cached(u32 lba, u32 *avail)
 {
     Window *w = find_window(lba);
@@ -260,11 +305,11 @@ static const u8 *cached(u32 lba, u32 *avail)
         for (int i = 1; i < NUM_WINDOWS; i++) {
             if (sWindow[i].used < w->used) w = &sWindow[i];
         }
-        u32 n = WINDOW_SECTORS;
-        if (sDiscEnd > lba && sDiscEnd - lba < n) n = sDiscEnd - lba;
+        u32 n = WINDOW_SECTORS, first = lba - lba % WINDOW_SECTORS;
+        if (sDiscEnd > lba && sDiscEnd - first < n) n = sDiscEnd - first;
         w->count = 0;
-        disc_read(sWindowData[w - sWindow], lba, n);
-        w->lba = lba;
+        disc_read(sWindowData[w - sWindow], first, n);
+        w->lba = first;
         w->count = n;
         w->used = ++sWindowClock;
     }
@@ -363,22 +408,48 @@ static void host_scan(const char *path, u32 hash)
 
 /* --- building the index ------------------------------------------------------------------------------ */
 
+/* The directories lie together, about 270 sectors, but the scan goes to and fro between parents and
+ * children: keep what has been read until the index is complete. */
+#define INDEX_WINDOWS 12
+#define INDEX_SECTORS 32
+
+static u8 *sIndexData;
+static u32 sIndexLba[INDEX_WINDOWS], sIndexNext;
+
 static const u8 *index_read(u32 lba)
 {
-    u32 avail;
-    return cached(lba, &avail);
+    u32 first = lba - lba % INDEX_SECTORS, i;
+    if (sIndexData == NULL || first < sDiscBase) {
+        u32 avail;
+        return cached(lba, &avail);
+    }
+    for (i = 0; i < INDEX_WINDOWS && sIndexLba[i] != first; i++) {}
+    if (i == INDEX_WINDOWS) {
+        i = sIndexNext++ % INDEX_WINDOWS;
+        disc_read(sIndexData + i * INDEX_SECTORS * SECTOR, first, INDEX_SECTORS);
+        sIndexLba[i] = first;
+    }
+    return sIndexData + (i * INDEX_SECTORS + lba % INDEX_SECTORS) * SECTOR;
 }
 
 static bool index_disc(void)
 {
-    static cd_toc_t toc;
-    int status, type;
-    if (cdrom_reinit() != ERR_OK || cdrom_get_status(&status, &type) < 0) return false;
-    if (cdrom_read_toc(&toc, type == CD_GDROM) != ERR_OK) return false;
-    u32 base = cdrom_locate_data_track(&toc);
-    if (base == 0) return false;
-    cdrom_set_sector_size(SECTOR);
-    return index_iso(index_read, base - FAD_OFFSET, "data", &sDiscEnd);
+    if (!find_disc(&sDiscBase, &sDiscMark)) return false;
+    memset(sIndexLba, 0, sizeof sIndexLba);
+    sIndexData = memalign(32, INDEX_WINDOWS * INDEX_SECTORS * SECTOR);
+    bool ok = index_iso(index_read, sDiscBase, "data", &sDiscEnd);
+    free(sIndexData);
+    sIndexData = NULL;
+    return ok;
+}
+
+/* Start with an open lid, after a restart: there is no font yet except the one of the console. */
+static void wait_for_disc(void)
+{
+    static const char kText[] = "PLEASE INSERT THE GAME DISC";
+    bfont_draw_str(vram_s + 640 * 228 + (640 - 12 * (sizeof kText - 1)) / 2, 640, true, kText);
+    while (!index_disc()) thd_sleep(300);
+    vid_clear(0, 0, 0);
 }
 
 /* --- requests --------------------------------------------------------------------------------------------- */
@@ -407,6 +478,7 @@ static void read_locked(u32 where, u32 pos, u8 *dst, u32 len)
         pos += n;
         dst += n;
         len -= n;
+        if (len != 0) thd_pass();   /* the lock is not handed over: let a waiting reader take it */
     }
 }
 
@@ -479,6 +551,17 @@ u32 dc_file_read(DcFile *f, void *dst, u32 len)
     return len;
 }
 
+/* Reads a whole file as the last access to the disc: every later read of another thread waits for
+ * ever, so nothing is written to memory while the next program starts. */
+bool dc_file_read_last(DcFile *f, void *dst)
+{
+    if (f->id < 0) return false;
+    mutex_lock(&sDiscLock);
+    if (sOnDisc) disc_copy(sEntry[f->id].where, 0, dst, f->size);
+    else host_copy(sEntry[f->id].where, 0, dst, f->size);
+    return true;
+}
+
 /* --- original interface ------------------------------------------------------------------------------------- */
 
 typedef struct {                                /* same offsets as the original structure */
@@ -531,6 +614,10 @@ void FS_Init(s32 dma)
     for (u32 i = 0; !sOnDisc && sEntryCount == 0 && i < sizeof kRoots / sizeof kRoots[0]; i++) {
         sRoot = kRoots[i];
         host_scan(sRoot, FS_HASH_ROOT);
+    }
+    if (!sOnDisc && sEntryCount == 0) {
+        wait_for_disc();
+        sOnDisc = true;
     }
     if (!index_finish()) arch_panic("fs: no game files found, or two names with the same hash");
     dbglog(DBG_INFO, "fs: %lu entries from %s\n", sEntryCount, sOnDisc ? "disc" : sRoot);

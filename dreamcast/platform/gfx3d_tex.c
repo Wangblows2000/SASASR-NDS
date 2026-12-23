@@ -175,18 +175,24 @@ static void retire(GfxTex **link) {
     *link = e->next;
     e->next = sRetired;
     sRetired = e;
+    gfx3d_hdr_serial++;
 }
 
-static void free_retired(void) {
+/* The PVR has certainly finished after three frames, after two only with dc_wait_render. */
+static bool free_retired(u32 age) {
+    bool any = false;
     for (GfxTex **p = &sRetired; *p;) {
         GfxTex *e = *p;
-        if (idle(e)) { *p = e->next; free_entry(e); }
+        if (dc_frame_number - e->last_used >= age) { *p = e->next; free_entry(e); any = true; }
         else p = &e->next;
     }
+    return any;
 }
 
-/* Drops the texture that was not used for the longest time. */
+/* Frees memory: retired textures, or the one that was not used for the longest time. */
 static bool evict_one(void) {
+    dc_wait_render();
+    if (free_retired(2)) return true;
     GfxTex **best = NULL;
     for (u32 i = 0; i < BUCKETS; i++)
         for (GfxTex **p = &sTable[i]; *p; p = &(*p)->next)
@@ -195,6 +201,7 @@ static bool evict_one(void) {
     GfxTex *e = *best;
     *best = e->next;
     free_entry(e);
+    gfx3d_hdr_serial++;
     return true;
 }
 
@@ -212,7 +219,7 @@ static void invalidate(u32 space, u32 lo, u32 hi) {
 }
 
 void gfx3d_tex_frame_begin(void) {
-    free_retired();
+    free_retired(3);
     if (sGeneration != dc_tex_generation) {     /* written without the GX_Load* functions */
         sGeneration = dc_tex_generation;
         invalidate(0, 0, sizeof dc_vram_tex);
@@ -248,7 +255,7 @@ static void set_ranges(GfxTex *e, const Source *s) {
     }
 }
 
-const GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
+GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
     u32 key = teximage & KEY_BITS;
     if ((key >> 26 & 7) == 7) pltt = 0;     /* direct colour */
     GfxTex **head = &sTable[bucket(key, pltt)], *e;

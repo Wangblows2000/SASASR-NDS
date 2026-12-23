@@ -1,0 +1,744 @@
+diff --git a/core/emulator.cpp b/core/emulator.cpp
+index 67344ad..fd385d3 100644
+--- a/core/emulator.cpp
++++ b/core/emulator.cpp
+@@ -531,6 +531,8 @@ void Emulator::init()
+ #if FEAT_SHREC != DYNAREC_NONE
+ 	recompiler = Get_Sh4Recompiler();
+ 	recompiler->Init();
++	if (getenv("PM_OUT"))		// the timing model works in the interpreter only
++		config::DynarecEnabled.override(false);
+ 	if(config::DynarecEnabled)
+ 		INFO_LOG(DYNAREC, "Using Recompiler");
+ 	else
+diff --git a/core/hw/pvr/CMakeLists.txt b/core/hw/pvr/CMakeLists.txt
+index 5b58e7c..f2d4f66 100644
+--- a/core/hw/pvr/CMakeLists.txt
++++ b/core/hw/pvr/CMakeLists.txt
+@@ -12,6 +12,7 @@ target_sources(${PROJECT_NAME} PRIVATE
+         pvr_sb_regs.h
+         Renderer_if.cpp
+         Renderer_if.h
++        pm_pvr.cpp
+         spg.cpp
+         spg.h
+         ta_const_df.h
+diff --git a/core/hw/pvr/Renderer_if.cpp b/core/hw/pvr/Renderer_if.cpp
+index 09e5e24..7c1bd59 100644
+--- a/core/hw/pvr/Renderer_if.cpp
++++ b/core/hw/pvr/Renderer_if.cpp
+@@ -1,3 +1,4 @@
++#include "hw/sh4/pm.h"
+ #include "Renderer_if.h"
+ #include "spg.h"
+ #include "rend/texconv.h"
+@@ -611,6 +612,7 @@ int rend_end_render(int tag, int cycles, int jitter, void *arg)
+ 	}
+ 	else
+ 	{
++		pm.tl("RENDER", "done");
+ 		asic_RaiseInterrupt(holly_RENDER_DONE);
+ 		asic_RaiseInterrupt(holly_RENDER_DONE_isp);
+ 		asic_RaiseInterrupt(holly_RENDER_DONE_vd);
+diff --git a/core/hw/pvr/pm_pvr.cpp b/core/hw/pvr/pm_pvr.cpp
+new file mode 100644
+index 0000000..f306852
+--- /dev/null
++++ b/core/hw/pvr/pm_pvr.cpp
+@@ -0,0 +1,92 @@
++// Estimate of the drawing time of one scene (100 MHz PVR cycles), from the raw parameters.
++#include "ta_ctx.h"
++#include "ta.h"
++#include "pvr_regs.h"
++#include "hw/sh4/pm.h"
++#include <cmath>
++#include <map>
++#include <vector>
++#include <algorithm>
++namespace {
++constexpr int W = 320, H = 240;
++std::vector<float> zb(W * H); std::vector<u8> tx(W * H); std::vector<float> cst(W * H);
++struct V { float x, y, z, u, v; };
++u32 f32(const u32 *p, int i) { return p[i]; }
++float F(u32 v) { float f; memcpy(&f, &v, 4); return f; }
++}
++int pmRender(TA_context *cntx) {
++	std::fill(zb.begin(), zb.end(), 0.f); std::fill(tx.begin(), tx.end(), 0); std::fill(cst.begin(), cst.end(), 0.f);
++	u64 verts[5]{}, hdrs[5]{}, tris[5]{}, culled = 0, bytes = 0; double isp = 0, tsp = 0; u64 px[5]{}; std::map<u32, u32> tex; u64 drawn = 0, tiny = 0;
++	for (int pass = 0; pass < 3; pass++) {           // 0 opaque, 1 punch-through, 2 translucent
++		for (TA_context *c = cntx; c; c = c->nextContext) {
++			const u32 *p = (u32 *)c->tad.thd_root, *e = (u32 *)c->tad.End(); if (!pass) bytes += (u8 *)e - (u8 *)p;
++			int list = -1; u32 h[8]{}; bool sprite = false; V s[4]; int n = 0; bool textured = false; float tw = 1, th = 1, bpp = 16;
++			while (p < e) {
++				u32 t = *p >> 29;
++				if (t == 0) { list = -1; p += 8; continue; }
++				if (t == 4 || t == 5) {
++					if (list < 0) list = *p >> 24 & 7;
++					memcpy(h, p, 32); n = 0; sprite = t == 5; textured = h[0] & 8; tw = 8 << (h[2] >> 3 & 7); th = 8 << (h[2] & 7);
++					int pf = h[3] >> 27 & 7; bpp = pf == 5 ? 4 : pf == 6 ? 8 : 16; if (h[3] >> 30 & 1) bpp = 2;
++					int L = list > 2 ? 1 : list ? 2 : 0; if (L == pass) hdrs[L]++;
++					if (textured && L == pass) tex[h[3] & 0x1fffff] = tw * th * bpp / 8 + (bpp == 2 ? 2048 : 0);
++					p += 8; continue;
++				}
++				if (t != 7) { p += 8; continue; }
++				int L = list > 2 ? 1 : list == 2 ? 2 : 0;
++				auto tri = [&](const V& a, const V& b, const V& c, bool odd) {
++					tris[L]++;
++					float ar = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); if (odd) ar = -ar;
++					u32 cull = h[1] >> 27 & 3;
++					if (!(std::fabs(ar) < 1e9f)) return;
++					if ((cull == 2 && ar < 0) || (cull == 3 && ar > 0) || ar == 0) { culled++; return; }
++					float x0 = std::min({a.x, b.x, c.x}), x1 = std::max({a.x, b.x, c.x}), y0 = std::min({a.y, b.y, c.y}), y1 = std::max({a.y, b.y, c.y});
++					if (x1 < 0 || y1 < 0 || x0 >= 640 || y0 >= 480) return;
++					drawn++; if (std::fabs(ar) < 8) tiny++;
++					x0 = std::max(x0, 0.f); y0 = std::max(y0, 0.f); x1 = std::min(x1, 639.f); y1 = std::min(y1, 479.f);
++					float d = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
++					// ISP: per tile the rows of the triangle, at least the fixed set-up of 14 cycles
++					for (int ty = (int)y0 / 32; ty <= (int)y1 / 32; ty++) for (int tX = (int)x0 / 32; tX <= (int)x1 / 32; tX++) {
++						// skip tiles completely outside of an edge (the TA uses bounding boxes for small ones, exact strips otherwise)
++						float bx[4] = {tX * 32.f, tX * 32.f + 32, tX * 32.f, tX * 32.f + 32}, by[4] = {ty * 32.f, ty * 32.f, ty * 32.f + 32, ty * 32.f + 32}; bool out = false;
++						const V *q[4] = {&a, &b, &c, &a};
++						for (int k = 0; k < 3 && !out; k++) { bool all = true; for (int m = 0; m < 4; m++) { float w = (q[k + 1]->x - q[k]->x) * (by[m] - q[k]->y) - (bx[m] - q[k]->x) * (q[k + 1]->y - q[k]->y); if (w * d > 0) { all = false; break; } } out = all; }
++						if (out) continue;
++						float r = std::min(y1, ty * 32.f + 32) - std::max(y0, ty * 32.f); isp += std::max(14.f, r + 1);
++					}
++					double ta = std::fabs((b.u - a.u) * (c.v - a.v) - (c.u - a.u) * (b.v - a.v)) * tw * th, r = ta / std::fabs(d);
++					float words = textured ? std::min(1 + 1.25 * 16 / 8 * std::sqrt(bpp) / 4, std::max(r * bpp / 64, std::min(1., std::sqrt(r)) * 0.3)) : 0;
++					float cost = std::max(1.f, words);
++					int ix1 = (int)x1 / 2, iy1 = (int)y1 / 2;
++					for (int y = (int)y0 / 2; y <= iy1; y++) for (int x = (int)x0 / 2; x <= ix1; x++) {
++						float X = x * 2 + 1.f, Y = y * 2 + 1.f;
++						float w0 = ((b.x - X) * (c.y - Y) - (c.x - X) * (b.y - Y)) / d, w1 = ((c.x - X) * (a.y - Y) - (a.x - X) * (c.y - Y)) / d, w2 = 1 - w0 - w1;
++						if (w0 < 0 || w1 < 0 || w2 < 0) continue;
++						float z = w0 * a.z + w1 * b.z + w2 * c.z; int i = y * W + x; u32 cmp = h[1] >> 29;
++						bool ok = cmp == 7 || (cmp == 6 ? z >= zb[i] : cmp == 4 ? z > zb[i] : cmp != 0);
++						if (!ok) continue;
++						if (!(h[1] >> 26 & 1)) zb[i] = z;
++						if (L == 0) { tx[i] = 1; cst[i] = cost; } else { px[L]++; tsp += cost * 4; }
++					}
++				};
++				if (sprite) {
++					V a{F(p[1]), F(p[2]), F(p[3])}, b{F(p[4]), F(p[5]), F(p[6])}, c{F(p[7]), F(p[8]), F(p[9])}, d{F(p[10]), F(p[11]), c.z};
++					if (L == pass) { verts[L] += 4; tri(a, b, c, false); tri(a, c, d, false); }
++					p += 16; continue;
++				}
++				if (L == pass) {
++					V v{F(p[1]), F(p[2]), F(p[3]), F(p[4]), F(p[5])}; verts[L]++; s[n % 3] = v; n++;
++					if (n >= 3) tri(s[(n - 3) % 3], s[(n - 2) % 3], s[(n - 1) % 3], !(n & 1));
++					if (*p >> 28 & 1) n = 0;
++				}
++				p += 8;
++			}
++		}
++	}
++	for (int i = 0; i < W * H; i++) if (tx[i]) { px[0]++; tsp += cst[i] * 4; } else tsp += 4;
++	isp += 300 * (32 + 32);                                       // background plane and clear of each tile
++	double tb = 0; for (auto& t : tex) tb += t.second;
++	double cyc = std::max(isp, tsp) + 300 * 40 + 0.15 * std::min(isp, tsp);   // both units overlap from tile to tile
++	pm.pvr(isp, tsp, cyc, px, verts, tris, hdrs, culled, drawn, tiny, bytes, tex.size(), tb);
++	return (int)(cyc * 2);
++}
+diff --git a/core/hw/pvr/spg.cpp b/core/hw/pvr/spg.cpp
+index bd27b9c..e5b2c66 100755
+--- a/core/hw/pvr/spg.cpp
++++ b/core/hw/pvr/spg.cpp
+@@ -2,6 +2,7 @@
+ #include "hw/holly/holly_intc.h"
+ #include "hw/holly/sb.h"
+ #include "hw/sh4/sh4_sched.h"
++#include "hw/sh4/pm.h"
+ #include "hw/maple/maple_if.h"
+ #include "serialize.h"
+ #include "network/ggpo.h"
+@@ -120,6 +121,7 @@ static int spg_line_sched(int tag, int cycles, int jitter, void *arg)
+ 				maple_int_pending = false;
+ 				SB_MDST = 0;
+ 			}
++			pm.tl("V", "blank");
+ 			asic_RaiseInterrupt(holly_SCANINT1);
+ 		}
+ 
+@@ -290,6 +292,7 @@ void spg_Reset(bool hard)
+ 	lightgun_hpos = 0;
+ }
+ 
++int pmRender(TA_context *cntx);
+ void scheduleRenderDone(TA_context *cntx)
+ {
+ 	int cycles = 4096;
+@@ -306,6 +309,9 @@ void scheduleRenderDone(TA_context *cntx)
+ 			cycles = std::min(450000 + size * 100, 1500000);
+ 		}
+ 	}
++	pm.tl("RENDER", "start");
++	if (cntx != nullptr && pm.on)
++		cycles = pmRender(cntx);
+ 	sh4_sched_request(render_end_schid, cycles);
+ }
+ 
+diff --git a/core/hw/pvr/ta.cpp b/core/hw/pvr/ta.cpp
+index 4207b04..1ab3030 100644
+--- a/core/hw/pvr/ta.cpp
++++ b/core/hw/pvr/ta.cpp
+@@ -1,3 +1,4 @@
++#include "hw/sh4/pm.h"
+ #include "ta.h"
+ #include "ta_ctx.h"
+ #include "hw/holly/holly_intc.h"
+@@ -228,7 +229,7 @@ static void DYNACALL ta_handle_cmd(u32 trans)
+ 			if (settings.platform.isNaomi2())
+ 				asic_RaiseInterruptBothCLX(ListEndInterrupt[ta_fsm_cl]);
+ 			else
+-				asic_RaiseInterrupt(ListEndInterrupt[ta_fsm_cl]);
++				{ pm.tl("TA", ta_fsm_cl == 0 ? "op" : ta_fsm_cl == 2 ? "tr" : "pt"); asic_RaiseInterrupt(ListEndInterrupt[ta_fsm_cl]); }
+ 			ta_fsm_cl=7;
+ 			trans=TAS_NS;
+ 		}
+diff --git a/core/hw/sh4/CMakeLists.txt b/core/hw/sh4/CMakeLists.txt
+index e112588..f3c809e 100644
+--- a/core/hw/sh4/CMakeLists.txt
++++ b/core/hw/sh4/CMakeLists.txt
+@@ -13,6 +13,7 @@ target_sources(${PROJECT_NAME} PRIVATE
+         dyna/ssa.h
+         dyna/ssa_regalloc.h
+         fsca-table.h
++        pm.cpp
+         interpr/sh4_fpu.cpp
+         interpr/sh4_interpreter.cpp
+         interpr/sh4_opcodes.cpp
+diff --git a/core/hw/sh4/interpr/sh4_interpreter.cpp b/core/hw/sh4/interpr/sh4_interpreter.cpp
+index b6660e4..7da952e 100644
+--- a/core/hw/sh4/interpr/sh4_interpreter.cpp
++++ b/core/hw/sh4/interpr/sh4_interpreter.cpp
+@@ -13,6 +13,7 @@
+ #include "../sh4_cache.h"
+ #include "debug/gdb_server.h"
+ #include "../sh4_cycles.h"
++#include "../pm.h"
+ 
+ Sh4ICache icache;
+ Sh4OCache ocache;
+@@ -22,8 +23,12 @@ void Sh4Interpreter::ExecuteOpcode(u16 op)
+ {
+ 	if (ctx->sr.FD == 1 && OpDesc[op]->IsFloatingPoint())
+ 		throw SH4ThrownException(ctx->pc - 2, Sh4Ex_FpuDisabled);
++	u32 p = ctx->pc - 2;
++	pm.step(p, op);
++	u64 issued = pm.cur;
+ 	OpPtr[op](ctx, op);
+-	sh4cycles.executeCycles(op);
++	pm.done(p, op, ctx->pc, issued);
++	ctx->cycle_counter -= pm.take();
+ }
+ 
+ u16 Sh4Interpreter::ReadNexOp()
+@@ -34,6 +39,7 @@ u16 Sh4Interpreter::ReadNexOp()
+ 		throw SH4ThrownException(addr, Sh4Ex_AddressErrorRead);
+ 
+ 	ctx->pc = addr + 2;
++	pm.setPc(addr);
+ 
+ 	return IReadMem16(addr);
+ }
+diff --git a/core/hw/sh4/interpr/sh4_opcodes.cpp b/core/hw/sh4/interpr/sh4_opcodes.cpp
+index 26df085..5c3aef8 100644
+--- a/core/hw/sh4/interpr/sh4_opcodes.cpp
++++ b/core/hw/sh4/interpr/sh4_opcodes.cpp
+@@ -11,6 +11,8 @@
+ #include "debug/gdb_server.h"
+ #include "hw/sh4/dyna/decoder.h"
+ #include "emulator.h"
++#include "cfg/option.h"
++#include "../pm.h"
+ 
+ #ifdef STRICT_MODE
+ #include "hw/sh4/sh4_cache.h"
+@@ -787,8 +789,7 @@ sh4op(i1110_nnnn_iiii_iiii)
+ sh4op(i0000_nnnn_1100_0011)
+ {
+ 	u32 n = GetN(op);
+-	WriteMemU32(ctx->r[n], ctx->r[0]);
+-	// TODO ocache
++	if (config::DynarecEnabled) WriteMemU32(ctx->r[n], ctx->r[0]); else ocache.Movca(ctx->r[n], ctx->r[0]);
+ }
+ 
+ //clrmac
+@@ -962,7 +963,8 @@ sh4op(i0000_0000_0001_1011)
+ 	//just wait for an Interrupt
+ 	int i = 0, s = 1;
+ 
+-	while (!UpdateSystem_INTC())//448
++	auto tick = [] { pm.now += SH4_TIMESLICE; pm.reported += SH4_TIMESLICE; return UpdateSystem_INTC(); };
++	while (!tick())//448
+ 	{
+ 		if (i++>1000)
+ 		{
+@@ -1150,6 +1152,7 @@ sh4op(i0000_nnnn_1000_0011)
+ 
+ 	if ((Dest >> 26) == 0x38) // Store Queue
+ 	{
++		pm.sq(Dest, (Dest & 0x03ffffe0) | ((Dest & 0x20 ? CCN_QACR1.Area : CCN_QACR0.Area) << 26));
+ 		ctx->doSqWrite(Dest, ctx);
+ 	}
+ 	else
+diff --git a/core/hw/sh4/modules/dmac.cpp b/core/hw/sh4/modules/dmac.cpp
+index 6fadc99..23029a5 100644
+--- a/core/hw/sh4/modules/dmac.cpp
++++ b/core/hw/sh4/modules/dmac.cpp
+@@ -10,6 +10,7 @@
+ #include "hw/sh4/sh4_mem.h"
+ #include "hw/pvr/pvr_mem.h"
+ #include "dmac.h"
++#include "../pm.h"
+ #include "hw/sh4/sh4_interrupts.h"
+ #include "hw/holly/holly_intc.h"
+ 
+@@ -37,6 +38,7 @@ void DMAC_Ch2St()
+ 		return;
+ 	}
+ 
++	pm.dma(len);
+ 	DEBUG_LOG(SH4, ">> DMAC: Ch2 DMA SRC=%X DST=%X LEN=%X", src, SB_C2DSTAT, SB_C2DLEN);
+ 
+ 	// Direct DList DMA (Ch2)
+diff --git a/core/hw/sh4/pm.cpp b/core/hw/sh4/pm.cpp
+new file mode 100644
+index 0000000..03d2e35
+--- /dev/null
++++ b/core/hw/sh4/pm.cpp
+@@ -0,0 +1,224 @@
++#include <unordered_map>
++#include "pm.h"
++#include "sh4_opcode_list.h"
++#include "sh4_core.h"
++#include "hw/mem/addrspace.h"
++#include "hw/pvr/pvr_regs.h"
++#include <cstdio>
++#include <unistd.h>
++#include <cstdlib>
++#include <map>
++#include <string>
++#include <vector>
++#include <algorithm>
++PerfModel pm;
++// ---- pipeline tables
++namespace {
++enum { R_T = 32, R_MAC, R_PR, R_FPUL, R_GBR, R_XM, R_SR, R_N };
++struct Op { u64 src, dst, dst1; u8 issue, lat, unit; u8 kind; };   // dst1: address update, latency 1
++enum { K_NONE, K_CBR, K_CBRS, K_BRA, K_JMP, K_RTS, K_CALL, K_JSR, K_FDIV, K_FTRV, K_SLEEP, K_RTE };
++Op ops[65536];
++bool ready_;
++u64 rdy[R_N];
++u64 feFree, divFree; int lastUnit;
++std::vector<std::string> split(const std::string& s) {
++	std::vector<std::string> v; int d = 0; std::string c;
++	for (char ch : s) { if (ch == '(') d++; if (ch == ')') d--; if (ch == ',' && !d) { v.push_back(c); c.clear(); } else if (ch != ' ') c += ch; }
++	if (!c.empty()) v.push_back(c);
++	return v;
++}
++u64 B(int r) { return 1ull << r; }
++void build() {
++	for (int op = 0; op < 65536; op++) {
++		auto *d = OpDesc[op]; Op o{}; std::string s = d->diss; auto sp = s.find(' ');
++		std::string m = s.substr(0, sp), rest = sp == std::string::npos ? "" : s.substr(sp + 1);
++		auto a = split(rest); int n = op >> 8 & 15, mm = op >> 4 & 15;
++		o.issue = d->IssueCycles; o.lat = d->LatencyCycles; o.unit = d->unit;
++		auto starts = [&](const char *p) { return m.rfind(p, 0) == 0; };
++		auto has = [](const std::string& x, const char *p) { return x.find(p) != std::string::npos; };
++		for (size_t i = 0; i < a.size(); i++) {
++			const std::string& x = a[i]; bool last = i + 1 == a.size(), mem = has(x, "@") || has(x, "disp"); u64 r = 0;
++			if (has(x, "<REG_N>")) r |= B(n);
++			if (has(x, "<REG_M>")) r |= (op >> 12) == 8 ? B(mm) : B(mm);
++			if (has(x, "R0")) r |= B(0);
++			if (has(x, "GBR") && mem) r |= B(R_GBR);
++			if (mem) { o.src |= r; if (has(x, "+") || has(x, "@-")) o.dst1 |= r; continue; }
++			if (has(x, "FREG_N")) r |= B(16 + n);
++			if (has(x, "FREG_M")) r |= B(16 + mm);
++			if (has(x, "FREG_0")) r |= B(16);
++			if (has(x, "FV_N")) r |= 15ull << (16 + (n & 12));
++			if (has(x, "FV_M")) r |= 15ull << (16 + (n & 3) * 4);
++			if (has(x, "DR_N")) r |= 3ull << (16 + (n & 14));
++			if (has(x, "FPUL")) r |= B(R_FPUL);
++			if (has(x, "MAC")) r |= B(R_MAC);
++			if (x == "PR") r |= B(R_PR);
++			if (x == "GBR") r |= B(R_GBR);
++			if (has(x, "xmtrx")) r |= B(R_XM);
++			bool pure = m == "mov" || starts("mov.") || starts("mova") || starts("movt") || starts("sts") || starts("stc") || starts("lds") || starts("ldc")
++				|| starts("ext") || starts("swap") || m == "not" || starts("neg") || m == "fmov" || starts("fmov.") || starts("fld") || starts("flds") || starts("fsts") || starts("float") || starts("ftrc") || starts("FSCA");
++			bool nodst = starts("cmp") || starts("tst") || starts("div0") || starts("mul") || starts("dmul") || starts("fcmp") || starts("jmp") || starts("jsr") || starts("bra") || starts("bsr");
++			if (m == "fipr" && last) { o.src |= r; o.dst |= B(16 + (n & 12) + 3); continue; }
++			if (!last || !pure || nodst) o.src |= r;
++			if (last && !nodst) o.dst |= r;
++		}
++		if (starts("fcmp") || starts("cmp") || starts("tst") || starts("tas") || starts("addc") || starts("subc") || starts("negc") || starts("addv") || starts("subv") || starts("shll") || starts("shlr") || starts("sha") || starts("rot") || starts("div") || m == "dt" || m == "clrt" || m == "sett") {
++			bool wide = m.size() > 4 && (m == "shll2" || m == "shll8" || m == "shll16" || m == "shlr2" || m == "shlr8" || m == "shlr16");
++			if (!wide && m != "shad" && m != "shld") o.dst |= B(R_T);
++		}
++		if (starts("addc") || starts("subc") || starts("negc") || starts("rotc") || starts("div1") || starts("movt") || starts("bt") || starts("bf")) o.src |= B(R_T);
++		if (starts("mul") || starts("dmul") || starts("mac") || starts("clrmac")) o.dst |= B(R_MAC);
++		if (starts("mac.")) o.src |= B(R_MAC);
++		if (starts("fsqrt")) { o.lat = 12; o.kind = K_FDIV; }
++		if (starts("fdiv")) o.kind = K_FDIV;
++		if (starts("ftrv")) o.kind = K_FTRV;
++		if (m == "bt" || m == "bf") o.kind = K_CBR;
++		if (m == "bt.s" || m == "bf.s") o.kind = K_CBRS;
++		if (m == "bra") o.kind = K_BRA;
++		if (m == "bsr") { o.kind = K_CALL; }
++		if (m == "jmp" || m == "braf") o.kind = K_JMP;
++		if (m == "jsr" || m == "bsrf") o.kind = K_JSR;
++		if (m == "rts") { o.kind = K_RTS; o.src |= B(R_PR); }
++		if (m == "rte") o.kind = K_RTE;
++		if (m == "sleep") o.kind = K_SLEEP;
++		ops[op] = o;
++	}
++}
++// ---- profile
++struct Pc { u64 cyc, mem; u32 n, ic, dc; };
++std::vector<Pc> prof;                    // by (pc - base) / 2
++constexpr u32 BASE = 0x0c010000, SPAN = 0x200000;
++struct Watch { std::string name; u32 addr; std::vector<std::pair<u32, u32>> open; u64 t0 = 0, s0 = 0, incl = 0, n = 0, sleepIncl = 0; };
++std::vector<Watch> watch; std::map<u32, int> watchAt; std::map<u32, int> retAt;
++std::vector<u8> flagAt;                  // 1: entry of a watched function, 2: pending return
++u32 markAddr; int frames = -1, maxFrames, skipFrames; FILE *out;
++PerfModel snap;
++void report() {
++	fprintf(out, "F %d total %llu sleep %llu insns %llu ic %llu dc %llu iccyc %llu dccyc %llu wb %llu unc %llu pref %llu pfstall %llu mem %llu", frames,
++		(unsigned long long)(pm.now - snap.now), (unsigned long long)(pm.sleepCyc - snap.sleepCyc), (unsigned long long)(pm.insns - snap.insns), (unsigned long long)(pm.icMiss - snap.icMiss),
++		(unsigned long long)(pm.dcMiss - snap.dcMiss), (unsigned long long)(pm.icCyc - snap.icCyc), (unsigned long long)(pm.dcCyc - snap.dcCyc), (unsigned long long)(pm.wbs - snap.wbs),
++		(unsigned long long)(pm.uncached - snap.uncached), (unsigned long long)(pm.prefs - snap.prefs), (unsigned long long)(pm.pfStall - snap.pfStall), (unsigned long long)(pm.memStall - snap.memStall));
++	for (auto& w : watch) { fprintf(out, " %s %llu/%llu", w.name.c_str(), (unsigned long long)w.incl, (unsigned long long)w.n); w.incl = w.n = w.sleepIncl = 0; }
++	fprintf(out, "\n"); fflush(out);
++}
++std::unordered_map<u32, u32> dlines;
++void dump() {
++	for (auto& d : dlines) fprintf(out, "D %x %u\n", d.first << 5, d.second);
++	fprintf(out, "PROFILE\n");
++	for (u32 i = 0; i < SPAN / 2; i++) if (prof[i].n || prof[i].cyc) fprintf(out, "P %x %llu %llu %u %u %u\n", BASE + i * 2, (unsigned long long)prof[i].cyc, (unsigned long long)prof[i].mem, prof[i].n, prof[i].ic, prof[i].dc);
++	fprintf(out, "END\n"); fflush(out);
++}
++Pc dummy;
++inline Pc& at(u32 pc) { u32 i = ((pc & 0x1fffffff) - BASE) / 2; return i < SPAN / 2 ? prof[i] : dummy; }
++}
++void PerfModel::init() {
++	if (ready_) return;
++	ready_ = true; build(); prof.resize(SPAN / 2); flagAt.resize(SPAN / 2);
++	const char *w = getenv("PM_WATCH");      // name=hexaddr,...
++	const char *o = getenv("PM_OUT");
++	maxFrames = atoi(getenv("PM_FRAMES") ? getenv("PM_FRAMES") : "60"); skipFrames = atoi(getenv("PM_SKIP") ? getenv("PM_SKIP") : "2");
++	out = o ? fopen(o, "w") : stdout;
++	if (const char *k = getenv("PM_MARK")) markAddr = strtoul(k, nullptr, 16) & 0x1fffffff;
++	for (auto& s : split(w ? w : "")) { auto e = s.find('='); u32 a = strtoul(s.c_str() + e + 1, nullptr, 16) & 0x1fffffff; Watch x; x.name = s.substr(0, e); x.addr = a; watchAt[a] = watch.size(); watch.push_back(x); flagAt[(a - BASE) / 2] |= 1; }
++	on = true;
++}
++// ---- memory
++// SDRAM: 7 bus cycles for a block read in an open row, 12 with a row change; writes 4 and 9.
++// During vertex DMA the SH-4 gets every second slot.
++int PerfModel::bus32(u32 addr, bool write) {
++	u32 a = addr & 0x00ffffff, bank = a >> 22 & 3, row = a >> 11 & 0x7ff;
++	bool hit = openRow[bank] == row; openRow[bank] = row;
++	int c = (write ? (hit ? 4 : 9) : (hit ? 7 : 12)) * 2;
++	if (now < dmaUntil) c += 16;
++	return c;
++}
++void PerfModel::icacheMiss(u32 addr) {
++	icMiss++; at(pc).ic++;
++	u64 t = std::max(now, busFree) + bus32(addr, false); busFree = t; stall(t + 2, &icCyc);
++}
++void PerfModel::writeBack(u32 victim) { wbs++; if (wbFree > now) stall(wbFree); u64 s = std::max(now, busFree); busFree = wbFree = s + bus32(victim, true); }
++void PerfModel::dcacheMiss(u32 addr, bool dirty, u32 victim, u32 idx) {
++	dcMiss++; at(pc).dc++; if (frames >= skipFrames) dlines[(addr & 0x1fffffff) >> 5]++;
++	if (dirty && wbFree > now) stall(wbFree, &dcCyc);
++	u64 t = std::max(now, busFree) + bus32(addr, false); busFree = t;
++	if (dirty) { wbs++; busFree = wbFree = t + bus32(victim, true); }
++	stall(t + 2, &dcCyc); lineReady[idx] = 0;
++}
++void PerfModel::movca(u32 addr, bool dirty, u32 victim) { if (dirty) writeBack(victim); lineReady[(addr >> 5) & 511] = 0; }
++void PerfModel::prefetch(u32 addr, bool dirty, u32 victim, u32 idx) {
++	prefs++;
++	if (dirty && wbFree > now) stall(wbFree, &pfStall);
++	u64 t = std::max(now, busFree) + bus32(addr, false); busFree = t;
++	if (dirty) { wbs++; busFree = wbFree = t + bus32(victim, true); }
++	lineReady[idx] = t + 2;
++}
++void PerfModel::hit(u32 idx) { if (lineReady[idx] > now) stall(lineReady[idx], &pfStall); }
++void PerfModel::uncachedRead(u32 addr, u32 size, int cyc) { if ((addr >> 27) == 0x1e) { stall(now + 2); return; } /* cache arrays: on chip */ uncached++; u64 t = std::max(now, busFree) + cyc; busFree = t; stall(t); }
++void PerfModel::uncachedWrite(u32 addr, u32 size, int cyc) {
++	if ((addr & 0xfc000000) == 0xe0000000) { stall(sqFree[addr >> 5 & 1]); return; }
++	if (!cyc) return;
++	uncached++; if (busFree > now + 0 && wbFree > now) stall(wbFree); u64 s = std::max(now, busFree); busFree = wbFree = s + cyc; }
++void PerfModel::sq(u32 dest, u32 phys) {
++	int i = dest >> 5 & 1; stall(sqFree[i]);
++	u64 s = std::max(now, busFree); u32 ar = phys >> 26 & 7;
++	int c = ar == 3 ? bus32(phys, true) : ar == 4 ? 14 : 76; busFree = sqFree[i] = s + c;
++}
++void PerfModel::dma(u32 bytes) { dmaUntil = std::max(now, dmaUntil) + (u64)bytes / 32 * 16; }
++void PerfModel::pvr(double isp, double tsp, double cyc, u64 *px, u64 *v, u64 *t, u64 *h, u64 culled, u64 drawn, u64 tiny, u64 bytes, size_t ntex, double tb) {
++	if (frames < skipFrames) return;
++	fprintf(out, "R isp %.0f tsp %.0f cyc %.0f px %llu/%llu/%llu verts %llu/%llu/%llu tris %llu/%llu/%llu hdrs %llu/%llu/%llu culled %llu drawn %llu tiny %llu bytes %llu tex %zu texbytes %.0f\n", isp, tsp, cyc,
++		(unsigned long long)px[0] * 4, (unsigned long long)px[1] * 4, (unsigned long long)px[2] * 4, (unsigned long long)v[0], (unsigned long long)v[1], (unsigned long long)v[2],
++		(unsigned long long)t[0], (unsigned long long)t[1], (unsigned long long)t[2], (unsigned long long)h[0], (unsigned long long)h[1], (unsigned long long)h[2],
++		(unsigned long long)culled, (unsigned long long)drawn, (unsigned long long)tiny, (unsigned long long)bytes, ntex, tb);
++}
++// ---- pipeline: now is the first cycle in which a new group can issue, cur the last group
++void PerfModel::setPc(u32 p) {
++	auto& x = at(pc); u64 d = now - acct; x.cyc += d; x.mem += memStall - acctMem; if (sleeping) sleepCyc += d; sleeping = false;
++	acct = now; acctMem = memStall; pc = p;
++}
++void PerfModel::step(u32 p, u16 op) {
++	if (!ready_) init();
++	insns++; traceI(p);
++	u32 i = ((p & 0x1fffffff) - BASE) / 2;
++	if (i < SPAN / 2) prof[i].n++;
++	if (i < SPAN / 2 && flagAt[i]) {
++		u32 a = p & 0x1fffffff;
++		if (flagAt[i] & 2) for (auto& w : watch) if (!w.open.empty() && w.open.back() == std::make_pair(a, Sh4cntx.r[15])) {
++			w.open.pop_back(); tl(w.name.c_str(), "out"); if (w.open.empty()) { w.incl += now - w.t0 - (sleepCyc - w.s0); w.n++; } }
++		if (flagAt[i] & 1) {
++			if (a == markAddr) {
++				if (frames >= skipFrames) report(); else { for (auto& w : watch) w.incl = w.n = 0; if (frames + 1 == skipFrames) std::fill(prof.begin(), prof.end(), Pc{}); }
++				frames++; snap = *this;
++				if (const char *tn = getenv("PM_TRACE")) { if (frames == skipFrames) trace = fopen(tn, "wb"); if (frames == maxFrames + skipFrames && trace) { fclose(trace); trace = nullptr; } }
++				if (frames == maxFrames + skipFrames) { dump(); fflush(stdout); _exit(0); }
++			}
++			auto& w = watch[watchAt[a]]; u32 r = Sh4cntx.pr & 0x1fffffff;
++			tl(w.name.c_str(), "in");
++			if (w.open.size() > 8) w.open.clear();
++			if (w.open.empty()) { w.t0 = now; w.s0 = sleepCyc; }
++			w.open.push_back({r, Sh4cntx.r[15]}); if (r >= BASE && r < BASE + SPAN) flagAt[(r - BASE) / 2] |= 2;
++		}
++	}
++	const Op& o = ops[op];
++	u64 e = 0; for (u64 s = o.src; s; s &= s - 1) e = std::max(e, rdy[__builtin_ctzll(s)]);
++	if (o.unit == FE) e = std::max(e, feFree);
++	if (o.kind == K_FDIV) e = std::max(e, divFree);
++	if (pairOpen && e <= cur && o.unit != CO && (o.unit != lastUnit || o.unit == MT)) pairOpen = false;
++	else { cur = std::max(e, now); now = cur + o.issue; pairOpen = o.unit != CO; lastUnit = o.unit; }
++	for (u64 s = o.dst; s; s &= s - 1) rdy[__builtin_ctzll(s)] = cur + o.lat;
++	for (u64 s = o.dst1; s; s &= s - 1) rdy[__builtin_ctzll(s)] = cur + 1;
++	if (o.kind == K_FTRV) feFree = cur + 4;
++	if (o.kind == K_FDIV) divFree = cur + o.lat - 2;
++	sleeping = o.kind == K_SLEEP;
++}
++void PerfModel::done(u32 p, u16 op, u32 npc, u64 issued) {
++	int lat = 0;
++	switch (ops[op].kind) {
++	case K_NONE: case K_FDIV: case K_FTRV: case K_SLEEP: return;
++	case K_CBR: lat = npc != p + 2 ? 2 : 0; break;
++	case K_CBRS: lat = npc != p + 4 ? 2 : 0; break;
++	case K_BRA: case K_CALL: lat = 2; break;
++	case K_JMP: case K_JSR: case K_RTS: lat = 3; break;
++	case K_RTE: lat = 5; break;
++	}
++	if (lat) { now = std::max(now, issued + lat); pairOpen = false; }
++}
+diff --git a/core/hw/sh4/pm.h b/core/hw/sh4/pm.h
+new file mode 100644
+index 0000000..b124e68
+--- /dev/null
++++ b/core/hw/sh4/pm.h
+@@ -0,0 +1,45 @@
++// Private performance model: SH-4 pipeline, caches and bus of the Dreamcast.
++#pragma once
++#include <cstdlib>
++#include "types.h"
++#include <cstdio>
++struct PerfModel {
++	u64 now = 0;               // absolute CPU cycle
++	u64 busFree = 0, wbFree = 0, sqFree[2] = {0, 0}, dmaUntil = 0, renderUntil = 0;
++	u32 openRow[4] = {~0u, ~0u, ~0u, ~0u};
++	u32 pc = 0;                // instruction being executed
++	bool on = false;
++	// counters
++	u64 insns = 0, sleepCyc = 0, icMiss = 0, dcMiss = 0, icCyc = 0, dcCyc = 0, wbs = 0, uncached = 0, prefs = 0, pfStall = 0;
++	u32 ww = getenv("PM_WW") ? strtoul(getenv("PM_WW"), nullptr, 16) & 0x1fffffff : 0;
++	void logWrite(u32 pc, u32 v) { fprintf(stderr, "WW %x %x\n", pc, v); }
++	bool tlOn = getenv("PM_TL") != nullptr; u64 tlV = 0;
++	void tl(const char *n, const char *w) { if (tlOn && on) { if (n[0] == 'V' && n[1] == 0) { printf("TL -- %.3f\n", (now - tlV) / 3333333.0); tlV = now; } printf("TL %.3f %s %s\n", (now - tlV) / 3333333.0, n, w); } }
++	FILE *trace = nullptr; u32 lastI = 0, lastD = 0;
++	void traceD(u32 a) { a = (a & 0x1fffffff) >> 5; if (trace && a != lastD) { lastD = a; a |= 0x80000000; fwrite(&a, 4, 1, trace); } }
++	void traceI(u32 a) { a = (a & 0x1fffffff) >> 5; if (trace && a != lastI) { lastI = a; fwrite(&a, 4, 1, trace); } }
++	int bus32(u32 addr, bool write);            // bus time of a 32 byte block, CPU cycles
++	void icacheMiss(u32 addr);
++	void dcacheMiss(u32 addr, bool dirty, u32 victim, u32 idx);
++	void movca(u32 addr, bool dirty, u32 victim);
++	void prefetch(u32 addr, bool dirty, u32 victim, u32 idx);
++	void hit(u32 idx);
++	void writeBack(u32 addr);
++	void uncachedRead(u32 addr, u32 size, int cyc);
++	void uncachedWrite(u32 addr, u32 size, int cyc);
++	void sq(u32 dest, u32 phys);
++	void dma(u32 bytes);
++	void step(u32 pc, u16 op);                  // before execution
++	void done(u32 pc, u16 op, u32 npc, u64 issued);         // after execution
++	void stall(u64 until, u64 *cnt = nullptr) { if (until > now) { u64 d = until - now; if (cnt) *cnt += d; memStall += d; now = until; pairOpen = false; } }
++	bool pairOpen = false; bool sleeping = false;
++	u64 cur = 0, acct = 0, acctMem = 0;
++	void setPc(u32 p);
++	u64 lineReady[512] = {};
++	u64 memStall = 0;
++	int take() { int d = (int)(now - reported); reported = now; return d; }   // cycles since the last call
++	u64 reported = 0;
++	void init();
++	void pvr(double isp, double tsp, double cyc, u64 *px, u64 *verts, u64 *tris, u64 *hdrs, u64 culled, u64 drawn, u64 tiny, u64 bytes, size_t ntex, double texBytes);
++};
++extern PerfModel pm;
+diff --git a/core/hw/sh4/sh4_cache.h b/core/hw/sh4/sh4_cache.h
+index cd7d8d3..07095ca 100644
+--- a/core/hw/sh4/sh4_cache.h
++++ b/core/hw/sh4/sh4_cache.h
+@@ -24,6 +24,7 @@
+ #include "hw/sh4/sh4_if.h"
+ #include "serialize.h"
+ #include "sh4_cycles.h"
++#include "pm.h"
+ 
+ static bool cachedArea(u32 area)
+ {
+@@ -68,7 +69,7 @@ public:
+ 		if (err != MmuError::NONE)
+ 			mmu_raise_exception(err, address, MMU_TT_IREAD);
+ 		if (!cacheOn) {
+-			sh4cycles.addReadAccessCycles(physAddr, 2);
++			pm.uncachedRead(physAddr, 2, sh4cycles.readAccessCycles(physAddr, 2));
+ 			return addrspace::readt<u16>(physAddr);
+ 		}
+ 
+@@ -92,7 +93,7 @@ public:
+ 				for (int i = 0; i < 32; i += 4)
+ 					*p++ = addrspace::read32(line_addr + i);
+ 			}
+-			sh4cycles.addReadAccessCycles(physAddr, 32);
++			pm.icacheMiss(physAddr);
+ 		}
+ 
+ 		return *(u16*)&line.data[physAddr & 0x1f];
+@@ -254,22 +255,26 @@ public:
+ 			mmu_raise_exception(err, address, MMU_TT_DREAD);
+ 
+ 		if (!cacheOn) {
+-			sh4cycles.addReadAccessCycles(physAddr, sizeof(T));
++			pm.uncachedRead(physAddr, sizeof(T), sh4cycles.readAccessCycles(physAddr, sizeof(T)));
+ 			return addrspace::readt<T>(physAddr);
+ 		}
+ 
++		pm.traceD(physAddr);
+ 		const u32 index = lineIndex(address);
+ 		cache_line& line = lines[index];
+ 		const u32 tag = (physAddr >> 10) & 0x7ffff;
+ 		if (!line.valid || tag != line.address)
+ 		{
+ 			// miss
++			pm.dcacheMiss(physAddr, line.dirty && line.valid, victim(index, line), index);
+ 			if (line.dirty && line.valid)
+ 				// write-back needed
+-				doWriteBack(index, line);
++				doWriteBack(index, line, false);
+ 			line.address = tag;
+ 			readCacheLine(physAddr, line);
+ 		}
++		else
++			pm.hit(index);
+ 
+ 		return *(T*)&line.data[physAddr & 0x1f];
+ 	}
+@@ -291,6 +296,8 @@ public:
+ 			return;
+ 		}
+ 
++		pm.traceD(physAddr);
++		if (pm.ww && (physAddr & 0x1fffffff) == pm.ww) pm.logWrite(p_sh4rcb->cntx.pc, (u32)data);
+ 		const u32 index = lineIndex(address);
+ 		cache_line& line = lines[index];
+ 		const u32 tag = (physAddr >> 10) & 0x7ffff;
+@@ -299,9 +306,10 @@ public:
+ 			// miss and copy-back => read cache line
+ 			if (copyBack)
+ 			{
++				pm.dcacheMiss(physAddr, line.dirty && line.valid, victim(index, line), index);
+ 				if (line.dirty && line.valid)
+ 					// write-back needed
+-					doWriteBack(index, line);
++					doWriteBack(index, line, false);
+ 				line.address = tag;
+ 				readCacheLine(physAddr, line);
+ 			}
+@@ -362,14 +370,39 @@ public:
+ 		const u32 index = lineIndex(address);
+ 		cache_line& line = lines[index];
+ 		const u32 tag = (physAddr >> 10) & 0x7ffff;
++		pm.traceD(physAddr);
+ 		if (line.valid && tag == line.address)
+ 			return;
++		pm.prefetch(physAddr, line.valid && line.dirty, victim(index, line), index);
+ 		if (line.valid && line.dirty)
+-			doWriteBack(index, line);
++			doWriteBack(index, line, false);
+ 		line.address = tag;
+ 		readCacheLine(physAddr, line);
+ 	}
+ 
++	void Movca(u32 address, u32 data)
++	{
++		u32 physAddr;
++		bool cached, copyBack;
++		MmuError err = translateAddress<u32, MMU_TT_DWRITE>(address, physAddr, cached, copyBack);
++		if (err != MmuError::NONE)
++			mmu_raise_exception(err, address, MMU_TT_DWRITE);
++		const u32 index = lineIndex(address);
++		cache_line& line = lines[index];
++		const u32 tag = (physAddr >> 10) & 0x7ffff;
++		if (cached && copyBack && !(line.valid && tag == line.address))
++		{
++			pm.movca(physAddr, line.valid && line.dirty, victim(index, line));
++			if (line.valid && line.dirty)
++				doWriteBack(index, line, false);
++			line.address = tag;
++			line.valid = true;
++			line.dirty = true;
++			memset(line.data, 0xcd, sizeof(line.data));    // undefined on hardware
++		}
++		WriteMem<u32>(address, data);
++	}
++
+ 	void Invalidate()
+ 	{
+ 		for (auto& line : lines)
+@@ -498,10 +531,11 @@ private:
+ 			for (int i = 0; i < 32; i += 4)
+ 				*p++ = addrspace::read32(line_addr + i);
+ 		}
+-		sh4cycles.addReadAccessCycles(address, 32);
+ 	}
+ 
+-	void doWriteBack(u32 index, cache_line& line)
++	static u32 victim(u32 index, const cache_line& line) { return (line.address << 10) | ((index & 0x1F) << 5); }
++
++	void doWriteBack(u32 index, cache_line& line, bool time = true)
+ 	{
+ 		if (CCN_CCR.ORA && (index & 0x80))
+ 			return;
+@@ -515,7 +549,8 @@ private:
+ 			for (int i = 0; i < 32; i += 4)
+ 				addrspace::write32(line_addr + i, *p++);
+ 		}
+-		addWriteBackCycles(line_addr);
++		if (time)
++			pm.writeBack(line_addr);
+ 	}
+ 
+ 	template<class T, u32 ACCESS>
+@@ -596,13 +631,7 @@ private:
+ 
+ 	void addWriteThroughCycles(u32 addr, int size)
+ 	{
+-		u64 now = sh4cycles.now();
+-		if (writeThroughBufferCycles > now)
+-			sh4cycles.addCycles(writeThroughBufferCycles - now);
+-		int cycles = sh4cycles.writeAccessCycles(addr, std::min(size, 8));
+-		if (size == 32)
+-			sh4cycles.addCycles(cycles * 3);
+-		writeThroughBufferCycles = now + cycles;
++		pm.uncachedWrite(addr, size, sh4cycles.writeAccessCycles(addr, size));
+ 	}
+ 
+ 	std::array<cache_line, 512> lines;

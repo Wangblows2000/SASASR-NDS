@@ -1,6 +1,9 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
 #include "game/HUD/HudMinimap.h"
+#ifdef PLATFORM_DC
+#include "dc_minimap.h"
+#endif
 #include "engine/Core/NameHash.h"
 #include "engine/Graphics/Ui/UiTexture.h"
 #include "engine/Resource/ResourceManager.h"
@@ -160,6 +163,17 @@ void Minimap_PlaceIcons(Self_0200c870 *self, fx32 scale, fx32 tx, fx32 ty, BOOL 
             RotXZ_0200c870(x, z, FX_SinCosTable_[(idx >> 4) * 2], FX_SinCosTable_[(idx >> 4) * 2 + 1], &m0, &m2);
             px = ((fx32 (*)(fx32, fx32))FX_Div)(m0, self->f4) - self->fc;
             py = self->f10 + ((fx32 (*)(fx32, fx32))FX_Div)(m2, self->f8);
+#ifdef PLATFORM_DC
+            if (!flag) {
+                dc_minimap_place(&px, &py);
+                if (self->items[i]->type == 2) {
+                    Spin_0200c870(self->items[i]);
+                }
+                self->items[i]->n->x = px;
+                self->items[i]->n->y = py;
+                continue;
+            }
+#endif
             if (flag) {
                 px -= 0x37000;
                 py += 0xe000;
@@ -190,7 +204,15 @@ void Minimap_PlaceIcons(Self_0200c870 *self, fx32 scale, fx32 tx, fx32 ty, BOOL 
             Rot_0200c870(self, &o->pos, &px, &py, FX_SinCosTable_[(idx >> 4) * 2], FX_SinCosTable_[(idx >> 4) * 2 + 1]);
             Set_0200c870(self->head->sprite, px + 0x49000, py + 0x12e000);
         } else {
+#ifdef PLATFORM_DC
+            Obj_0200c870 *o = (Obj_0200c870 *)self->head->owner;
+            idx = IDX_0200c870(self->f14);
+            Rot_0200c870(self, &o->pos, &px, &py, FX_SinCosTable_[(idx >> 4) * 2], FX_SinCosTable_[(idx >> 4) * 2 + 1]);
+            dc_minimap_place(&px, &py);
+            Set_0200c870(self->head->sprite, px, py);
+#else
             Set_0200c870(self->head->sprite, 0x80000, 0x138000);
+#endif
         }
         Spin_0200c870((Item_0200c870 *)self->head);
     }
@@ -532,7 +554,11 @@ void HudMinimap_Update(UnkStruct_0200d004 *self)
             if (self->f7) {
                 MinimapBackground_SetScroll(self->f30, 0x37, -0x2c);
             } else {
+#ifdef PLATFORM_DC
+                dc_minimap_fit();
+#else
                 MinimapBackground_SetScroll(self->f30, (s16)(x + 2), (s16)(y - 0x38));
+#endif
             }
         }
     }

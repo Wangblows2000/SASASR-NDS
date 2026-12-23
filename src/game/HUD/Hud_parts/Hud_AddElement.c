@@ -42,6 +42,9 @@ void Hud_AddElement(Mgr_02007af4 *m, u32 type, s32 arg)
     s32 idx = (m->n += 1) - 1;
     Item_02007af4 *p;
 
+#ifdef PLATFORM_DC
+    m->tab[idx] = NULL;     /* the constructors load files, and frames are drawn meanwhile */
+#endif
     switch (type) {
     case 0:
         m->tab[idx] = NEWX(0x24, ((Item_02007af4 * (*)(void *))HudTimeLimit_ctor), (p));

@@ -8,7 +8,7 @@ streams the result from the disc as AICA 4-bit ADPCM.
     python3 dreamcast/tools/convert_audio.py --only seq07 --force --wav /tmp/listen
 
 It needs Python 3 with numpy, a C compiler and the extracted ROM in `extract/eur/files`. It writes
-`build/dc/disc/data/music/*.dcs` (184 MB) and the measurements in `build/dc/music.json`, both outside git.
+`build/dc/disc/data/music/*.dcs` (190 MB) and the measurements in `build/dc/music.json`, both outside git.
 `--wav` also writes what the Dreamcast will play, with ten seconds after the jump back.
 
 ## What the converter keeps
@@ -24,18 +24,26 @@ A loop jumps back without a gap. The file loops a little later than the notes, s
 the first pass is not repeated, and the converter searches an ending after which the ADPCM decoder
 is in the very state it had at the loop start. It checks this with a decoder for every file.
 
+Five sequences (seq19, seq28, seq30, seq31, seq32) set a volume or pan late in the loop that stays in
+force when the loop begins again, so the DS plays their first pass a little differently from all later
+ones. Their files hold both passes and loop over the second.
+
+The ADPCM encoder tries 16 paths at a time and shapes the noise: it takes noise out of the band from
+8 to 16 kHz, where the music is soft, and leaves more in the bass, where the music covers it.
+
 ## Sequences
 
 Length is the end of the first pass. After it the music continues at the loop start, for ever.
 Every race course has three songs; the game picks one at random from those bought in the shop.
-Uses marked "script" follow from the name of the cue: the front-end scripts pass the number.
+Only two front-end scripts pass a number of their own: the cup result (31) and the jukebox (its list of
+songs). All other menus, the mission menu too, use 30.
 Peak 1.0 is full scale of the DS (louder peaks clip there); level is the loudness in LUFS.
 
 | Cue | Name | Used for | Length | Loop start | Loop end | Peak | Level |
 |---|---|---|---|---|---|---|---|
-| seq00 | missionmode | Front end: mission mode (script) | 1:02.965 | 0:00.000 | 1:02.965 | 1.74 | -14.3 |
+| seq00 | missionmode | Not requested by the game (the mission menu keeps 30) | 1:02.965 | 0:00.000 | 1:02.965 | 1.74 | -14.3 |
 | seq01 | seasidehill | Race on Seaside Hill, song 1, the only one in linked play | 2:24.408 | 0:12.378 | 2:24.408 | 2.03 | -8.4 |
-| seq02 | networkmode | Front end: network mode (script) | 1:09.136 | 0:00.000 | 1:09.136 | 1.08 | -14.6 |
+| seq02 | networkmode | Not requested by the game | 1:09.136 | 0:00.000 | 1:09.136 | 1.08 | -14.6 |
 | seq03 | billy_volcanicorchestra | Race on Billy Hatcher, song 2 | 1:46.691 | 0:00.000 | 1:46.691 | 1.45 | -10.8 |
 | seq04 | billy_jackinthebox | Race on Billy Hatcher, song 3 | 2:25.405 | 0:00.000 | 2:25.405 | 1.51 | -10.4 |
 | seq05 | billy_xylophone | Race on Billy Hatcher, song 1, the only one in linked play | 1:06.222 | 0:00.000 | 1:06.222 | 1.51 | -11.8 |
@@ -64,18 +72,24 @@ Peak 1.0 is full scale of the DS (louder peaks clip there); level is the loudnes
 | seq28 | win | Results after a win or a passed mission | 0:38.470 | 0:01.539 | 0:38.470 | 1.70 | -8.9 |
 | seq29 | lose | Results after a loss or a failed mission | 0:16.004 | 0:01.778 | 0:16.004 | 1.40 | -11.1 |
 | seq30 | menu | Menus | 1:26.270 | 0:11.253 | 1:26.270 | 1.70 | -11.3 |
-| seq31 | podium | Podium (script) | 0:35.564 | 0:07.113 | 0:35.564 | 1.55 | -8.4 |
-| seq32 | replay | Replay (script) | 0:15.458 | 0:00.909 | 0:15.458 | 1.10 | -15.3 |
-| seq33 | credits | Front end: credits screen (script) | 0:58.195 | 0:00.000 | 0:58.195 | 1.24 | -12.7 |
+| seq31 | podium | Cup result, places 1 to 3 (script) | 0:35.564 | 0:07.113 | 0:35.564 | 1.55 | -8.4 |
+| seq32 | replay | Not requested by the game | 0:15.458 | 0:00.909 | 0:15.458 | 1.10 | -15.3 |
+| seq33 | credits | Not requested by the game (the credits use the stream "credits") | 0:58.195 | 0:00.000 | 0:58.195 | 1.24 | -12.7 |
 | seq34 | raceintro | Course fly-by before the race | 0:32.884 | 0:06.577 | 0:32.884 | 1.52 | -9.0 |
 
-Source of all: `Audio/ssr.sdat`. The game plays music at volume 70 of 127, at 35 in the pause menu.
+Source of all: `Audio/ssr.sdat`. The game plays music at volume 70 of 127, the course fly-by (seq34) at
+100. After a pause it comes back at 35 and then at 70. During a pause the volume is 0 and the tempo 1/256; during
+an all-star move the volume is 0 and the music runs on. The port keeps a headroom of 0.75 for all sounds.
 
 ## Streamed cues
 
 These are recordings in the ROM, 8-bit stereo. The port keeps the samples as they are. They end once;
 if the game wants them longer, it starts them again. The race music is silent meanwhile and comes back
 after the all-star move.
+
+There is one stream for all racers: a second all-star move replaces the cue of the first. If two moves end
+within the fade-out of 80 frames, the DS game leaves the race music silent for the rest of the race. The port
+keeps this in single player; in split screen only the racer who started the stream ends it, so the music returns.
 
 | Cue | Used for | Length | Rate | Level |
 |---|---|---|---|---|

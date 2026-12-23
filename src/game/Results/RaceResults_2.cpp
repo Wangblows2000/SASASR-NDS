@@ -1,5 +1,8 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 #include "game/Results/RaceResults.h"
 #include "game/Menu/ScriptRace.h"
 #include "game/Race/GameMode.h"
@@ -105,6 +108,9 @@ void RaceResults_StoreRace(u8 *p, u8 arg) {
         s->ents[i].res = RaceResults_GetPointsForRank(s->count, s->ents[i].c);
     }
     {
+#ifdef PLATFORM_DC
+        if (LocalSession_BestHuman()) idx = 1;
+#endif
         s32 v = *(s32 *)(((u8 * *)gRacers)[idx] + 0x7b8) >> 12;
         v += *(s32 *)(p + 0x344);
         *(s32 *)(p + 0x344) = v;

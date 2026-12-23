@@ -24,6 +24,9 @@
 #include "libs/DWC/rakuraku/rakuraku.h"
 #include "libs/NitroSDK/os/os_printf.h"
 #include "libs/NitroSDK/std/std_string.h"
+#ifdef PLATFORM_DC
+#include "local_hud.h"
+#endif
 
 typedef struct Ent_02006db4 Ent_02006db4;
 typedef struct UnkG_0200741c UnkG_0200741c;
@@ -288,19 +291,31 @@ void Hud_SetRacer(u8 *p0, s32 p1) {
 }
 
 void Hud_StartCountdown(Hud *self) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD((Hud_StartCountdown(gRace->hud), gRace->hud->countdownFrame = -1));   /* one sound */
+#endif
     UiSceneManager_PlayAnim(((u8 *)&gUiSceneManager), 0x5470613e, 0x3e3460a8, 0x86b47265, 0, 1);
     self->countdownFrame = 0;
 }
 
 void Hud_PauseCountdown(void) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_PauseCountdown());
+#endif
     ((s32 (*)(...))UiSceneManager_PauseAnim)(((u8 *)&gUiSceneManager), 0x5470613e);
 }
 
 void Hud_ResumeCountdown(void) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_ResumeCountdown());
+#endif
     ((s32 (*)(...))UiSceneManager_ResumeAnim)(((u8 *)&gUiSceneManager), 0x5470613e);
 }
 
 void Hud_SetCountdownVisible(s32 p0, s32 p1) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_SetCountdownVisible((s32)gRace->hud, p1));
+#endif
     if ((s32)p1 != 0) {
         UiSceneManager_ShowObject((s32)((u8 *)&gUiSceneManager), 0x5470613e, 1);
         return;
@@ -309,6 +324,9 @@ void Hud_SetCountdownVisible(s32 p0, s32 p1) {
 }
 
 BOOL Hud_ShowStatusMessage(void *self, u32 a, u32 b) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_ShowStatusMessage(gRace->hud, a, b));
+#endif
     if (((BOOL (*)(void *, u32))UiSceneManager_IsAnimFinished)(((u8 *)&gUiSceneManager), 0x635df977)) {
         UiSceneManager_SetText((s32)((u8 *)&gUiSceneManager), 0x1ae50aec, a);
         UiSceneManager_SetText((s32)((u8 *)&gUiSceneManager), 0xeaf3bad1, b);
@@ -319,6 +337,9 @@ BOOL Hud_ShowStatusMessage(void *self, u32 a, u32 b) {
 }
 
 BOOL Hud_HideStatusMessage(void *self) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_HideStatusMessage(gRace->hud));
+#endif
     if (((BOOL (*)(void *, u32))UiSceneManager_IsAnimFinished)(((u8 *)&gUiSceneManager), 0x635df977)) {
         UiSceneManager_PlayAnim(((u8 *)&gUiSceneManager), 0x635df977, 0xcf96ea4e, 0x06d2f3e6, 0, 1);
         return TRUE;
@@ -328,6 +349,9 @@ BOOL Hud_HideStatusMessage(void *self) {
 
 void Hud_SetUiVisible(void *unused, BOOL on)
 {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_SetUiVisible(gRace->hud, on));
+#endif
     if (on) {
         UiSceneManager_ShowObject((s32)((u8 *)&gUiSceneManager), 0x635df977, 1);
         UiSceneManager_ShowObject((s32)((u8 *)&gUiSceneManager), 0x0b8b652e, 1);
@@ -393,6 +417,9 @@ void Hud_SetWrongWay(s32 p0, s32 p1) {
 }
 
 void Hud_QueueMessage(s32 p0, s32 p1, s32 p2) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_QueueMessage((s32)gRace->hud, p1, p2));
+#endif
     s32 v0 = (s32)p2;
     if ((s32)p2 == 0) {
         v0 = (v0 + 0x1);
@@ -412,6 +439,9 @@ void Hud_QueueMessage(s32 p0, s32 p1, s32 p2) {
 }
 
 void Hud_QueueNameMessage(s32 p0, s32 p1, s32 p2, s32 p3) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_QueueNameMessage((s32)gRace->hud, p1, p2, p3));
+#endif
     s32 v0 = (s32)p3;
     if ((s32)p3 == 0) {
         v0 = (v0 + 0x1);
@@ -470,6 +500,9 @@ static inline HudElement *at(Hud *s, s32 i) {
 
 #pragma thumb on
 void Hud_NotifyMessage(Hud *s, s32 arg) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_NotifyMessage(gRace->hud, arg));
+#endif
     s32 i;
     for (i = 0; i < s->elementCount; i++) {
         HudElement *o;
@@ -520,6 +553,9 @@ void HudElement_unk_02007894(void) {
 }
 
 void Hud_HideOverlays(void) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_HideOverlays());
+#endif
     UiSceneManager_JumpToLabel((s32)((u8 *)&gUiSceneManager), 0xe583eb7e, 0xa82e96e4, 1);
     UiSceneManager_JumpToLabel((s32)((u8 *)&gUiSceneManager), 0x293b2049, 0x1dfa56a4, 1);
     UiSceneManager_HideObject((s32)((u8 *)&gUiSceneManager), 0x293b2049, 1);
@@ -545,6 +581,9 @@ struct UnkObj_020078fc {
 
 #pragma thumb on
 extern "C" void Hud_ShowScreen(Hud *s, s32 idx) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_ShowScreen(gRace->hud, idx));
+#endif
     u16 *cnt = &s->hideCount[idx];
     if (*cnt != 0) {
         (*cnt)--;
@@ -581,6 +620,9 @@ struct UnkObj_02007960 {
 
 #pragma thumb on
 extern "C" void Hud_HideScreen(Hud *s, s32 idx) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_HideScreen(gRace->hud, idx));
+#endif
     vu16 *cnt = &s->hideCount[idx];
     (*cnt)++;
     if (*cnt == 1) {
@@ -613,6 +655,9 @@ struct UnkObj_020079b8 {
 
 #pragma thumb on
 extern "C" void Hud_DisableElement(Hud *s, s32 bit) {
+#ifdef PLATFORM_DC
+    LOCAL_SECOND_HUD(Hud_DisableElement(gRace->hud, bit));
+#endif
     s32 i;
     for (i = 0; i < s->elementCount; i++) {
         UnkObj_020079b8 *o = (UnkObj_020079b8 *)s->elements[i];
@@ -644,6 +689,11 @@ void Hud_Draw(Hud *o, s32 n)
     s32 j;
     Item_02007a08 *it;
 
+#ifdef PLATFORM_DC
+    if (LocalHud_Draw(o, n)) {
+        return;
+    }
+#endif
     for (i = 0; i < n; i++) {
         if (o->countdownFrame > -1) {
             o->countdownFrame++;

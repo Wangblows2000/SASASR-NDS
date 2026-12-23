@@ -1745,6 +1745,9 @@ void Racer_SetHitImmunity(s32 p0, s32 p1) {
 #define I32(o, off) (*(s32 *)((u8 *)(o) + (off)))
 #define U8F(o, off) (*(u8 *)((u8 *)(o) + (off)))
 #define PTR(o, off) (*(u8 **)((u8 *)(o) + (off)))
+#ifdef PLATFORM_DC
+static u8 *sAllStarStreamOwner;         /* racer whose move the streamed cue belongs to */
+#endif
 
 struct Vec_0202999c {
     fx32 x, y, z;
@@ -1898,6 +1901,12 @@ extern "C" void Racer_UpdatePickup(u8 *o)
             ((void (*)(u8 *))RacerAnimator_EndAllStar)(PTR(o, 0x764));
             if (PTR(o, 0x76c) != 0)
                 ASFXProp_SetState((UnkStruct_0203b75c *)PTR(o, 0x76c), 5);
+#ifdef PLATFORM_DC
+            /* Two players can be in an all-star move at once and share the stream: only the racer who
+             * started it ends it. Otherwise the first end stops the music of the other player, and a second
+             * end during the fade-out cuts it short on a path that leaves the race music silent. */
+            if (!LocalSession_IsRace() || sAllStarStreamOwner == (u8 *)o)
+#endif
             AudioManager_StopRevengeMusic((UnkStruct_0205f20c *)(*(u8 * *)&gAudioManager));
             I32(o, 0x82c) = 0;
             I32(o, 0x824) = 0;
@@ -2075,6 +2084,9 @@ extern "C" void Racer_UpdatePickup(u8 *o)
         I32(o, 0x958) = 600;
         AudioUtil_SNPrintf(buf, 0x40, data_0210676c, data_02106140[I32(o, 0x83c)].w[0]);
         Debug_Printf(data_02106774, buf);
+#ifdef PLATFORM_DC
+        sAllStarStreamOwner = (u8 *)o;
+#endif
         AudioManager_StartRevengeMusic((UnkStruct_0205f1c0 *)(*(u8 * *)&gAudioManager), (void *)((u32 (*)(const char *))Audio_HashString)(buf));
         ((void (*)(u32, s32, s32))STAudio_Play)(0x60c4cf08, 0, 0);
         if (I32(o, 0x834) == 0) {
@@ -2480,6 +2492,14 @@ void Racer_CompleteLap(Obj_0202ab14 *o)
         }
     }
     o->f898 = 0;
+#ifdef PLATFORM_DC
+    if (o->f834 == 0 && IS_SECOND_PLAYER()) {   /* the lap table of the results is that of player 1 */
+        s32 laps = (*(G64_0202ab14 * *)&gGameData)->rec.lim;
+        if (laps == 0 || o->fac0 + 1 != laps) {
+            Hud_ShowLapTime((u8 *)gRace->hud, o->fa98, o->faa0);
+        }
+    }
+#endif
     if (o->f834 == 0 && !IS_SECOND_PLAYER()) {
         SetTime_0202ab14(&(*(G64_0202ab14 * *)&gGameData)->rec, o->fac0, o->fa98);
         (*(G64_0202ab14 * *)&gGameData)->rec.n = o->fac0 + 1;

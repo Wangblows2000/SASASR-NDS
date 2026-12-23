@@ -6,6 +6,8 @@
  * order the game chose and costs less than per-pixel sorting. All lists are collected in main
  * memory (KOS vertex DMA mode), so the order of submission between lists is free. */
 #include "gfx3d.h"
+#include "dc_notice.h"
+#include <arch/timer.h>
 #include <kos/genwait.h>
 #include <string.h>
 
@@ -20,6 +22,7 @@ GfxOut gfx_out[GL_COUNT];
 bool dc_frame_open;
 u32 dc_frame_number = 2;
 volatile u32 dc_vblank_count;
+volatile u32 dc_frame_end_us;       /* work at the end of the last frame, read by MainLoop_RunFrame */
 
 /* The part of each of the two vertex buffers that 3D polygons fill, for frames without new ones. */
 static struct { u8 *start; u32 size; } sDrawn[2][GL_COUNT];
@@ -33,6 +36,7 @@ static void on_vblank(uint32_t code, void *data) {
     (void)code; (void)data;
     dc_vblank_count++;
     genwait_wake_all((void *)&dc_vblank_count);
+    thd_schedule(true);     /* or the main thread would go on only at the next timer tick, up to 10 ms later */
 }
 
 static void wait_vblank(void) {
@@ -78,6 +82,16 @@ static void open_scene(void) {
     }
 }
 
+/* Call before texture memory last drawn from two frames ago is freed or written again. The start of
+ * that picture's rendering is certain (pvr_scene_finish waited for it), its end is not: a heavy
+ * picture can take longer than a frame. */
+void dc_wait_render(void) {
+    static u32 done;
+    if (done == dc_frame_number) return;
+    done = dc_frame_number;
+    pvr_wait_render_done();
+}
+
 void dc_frame_begin(void) {
     if (dc_frame_open) return;
     open_scene();
@@ -98,6 +112,7 @@ static void repeat_picture(void) {
 
 void dc_frame_end(void) {
     float r, g, b;
+    u32 start = (u32)timer_us_gettime64();
     if (!dc_frame_open && R_SWAP == 0 && SHOWS_3D()) {
         repeat_picture();
     } else {
@@ -110,6 +125,7 @@ void dc_frame_end(void) {
         pvr_vertbuf_written(kLists[i].list, sDrawn[sBuffer][i].size);
     }
     gfx2d_draw();
+    notice_draw();
     gfx3d_background(&r, &g, &b);
     pvr_set_bg_color(r, g, b);
     gfx3d_apply_fog();
@@ -117,5 +133,6 @@ void dc_frame_end(void) {
     sBuffer ^= 1;
     dc_frame_open = false;
     dc_frame_number++;
+    dc_frame_end_us = (u32)timer_us_gettime64() - start;
     wait_vblank();
 }

@@ -12,10 +12,13 @@
   --laps N  --pickup N (only this item kind)  --difficulty N  --traps 0|1
   --items 0|1      item boxes; without items both versions run the same race frame by frame for long
   --auto           racer 0 drives itself, so a whole lap can be watched
+  --two            split screen, racers 0 and 1 human (--auto has no effect), at most 4 racers;
+                   needs --reuse and a state 9 that was saved in the lobby of the two-player game
   --intro          with the flight over the track before the start
   --seed N         start of the random numbers: the same race every time
   --ds             run the original (needs py-desmume, see ds_play.py)
   --reuse          start from the emulator state that the last run left in DIR (same build only)
+  --audio          record the sound (see play.py and ds_play.py)
   --print          only print the steps, for use in other scripts
   --out DIR  --timeout SECONDS
 
@@ -123,7 +126,7 @@ def steps(a):
     s += [g(0xb08, a.type), g(0xb0c, n), g(0xb10, a.laps), g(0xb14, a.difficulty), g(0xb18, a.items), g(0xb1c, a.traps),
           g(0xb20, 0), g(0xb84, 0), g(0xb88, theme), g(0xb8c, diff), g(0xb90, 0xffffffff), g(0xb94, a.pickup)]
     for i in range(n):
-        s += [g(0xb24 + i * 4, 1 if i or a.auto else 0), g(0xb44 + i * 4, chars[i]), g(0xb64 + i * 4, 0)]
+        s += [g(0xb24 + i * 4, 1 if i > a.two or a.auto and not a.two else 0), g(0xb44 + i * 4, chars[i]), g(0xb64 + i * 4, i if a.two else 0)]
     s += [f"pokeb:*gGameData+0xbcf:{int(a.intro)}", f"pokeb:*gGameData+0xbd0:0"]
     s += extra
     s += [f"poke:gRandom:{a.seed}", "poke:gRandom+4:0"]
@@ -138,7 +141,7 @@ def main():
     p.add_argument("--char", default="0")
     for name, value in (("racers", 6), ("type", 0), ("laps", 3), ("pickup", 0), ("difficulty", 0), ("traps", 1), ("items", 1), ("seed", 1), ("timeout", 280), ("mission", 0)):
         p.add_argument("--" + name, type=int, default=value)
-    for name in ("auto", "intro", "ds", "reuse", "print", "list", "missions"):
+    for name in ("auto", "two", "intro", "ds", "reuse", "audio", "print", "list", "missions"):
         p.add_argument("--" + name, action="store_true")
     p.add_argument("--out", default=str(HERE.parents[1] / "build/dc/race"))
     p.add_argument("steps", nargs="*")
@@ -157,7 +160,7 @@ def main():
         print(" ".join(s))
         return
     tool = [HERE / "ds_play.py", "--out", a.out] if a.ds else [HERE / "play.py", "--out", a.out, "--timeout", str(a.timeout)]
-    sys.exit(subprocess.run([sys.executable, *tool, *s]).returncode)
+    sys.exit(subprocess.run([sys.executable, *tool, *(["--audio"] if a.audio else []), *s]).returncode)
 
 
 main()

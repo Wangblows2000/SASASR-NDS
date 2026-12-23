@@ -355,7 +355,11 @@ void ScriptRace_LoadMission(void) {
 void ScriptRace_GetLocalRacerPoints(s32 p0, s32 p1) {
     s32 t0 = RaceResults_GetCurrent(*(u32 *)((u8 *)&gRaceResults));
     s32 t1 = ResultList_GetCount((u8 *)t0);
+#ifdef PLATFORM_DC
+    s32 t2 = ResultList_GetRank((u8 *)t0, LocalSession_BestHuman());
+#else
     s32 t2 = ResultList_GetRank((u8 *)t0, 0);
+#endif
     s32 t3 = RaceResults_GetPointsForRank(t1, t2);
     ScriptVariant_SetUlong(((u8 *)p1 + 0x14), t3);
 }
