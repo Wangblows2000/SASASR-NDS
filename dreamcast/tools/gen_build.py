@@ -29,11 +29,22 @@ def sources():
         yield f.relative_to(ROOT).as_posix()
 
 
+def write_order(path):
+    """Linker statements that put the functions and variables of hot_functions.txt first."""
+    lines = (l.split("#")[0].split() for l in (ROOT / "dreamcast/hot_functions.txt").read_text().splitlines())
+    parts = {".text": ["  *_kos_startup.o(.text)\n"], ".bss": []}
+    for l in lines:
+        if l:
+            kind, name = (".bss", l[1]) if l[0] == "var" else (".text", l[0])
+            parts[kind].append(f"  . = ALIGN(32);\n  *({kind}.{name} {kind}.{name}.*)\n")
+    path.write_text("".join(f"{k} : {{\n{''.join(v)}}}\n" for k, v in parts.items() if v))
+
+
 def main():
     kos = os.environ.get("KOS_BASE") or sys.exit("KOS_BASE is not set: source dreamcast/env.sh")
     cc = os.environ["KOS_CC"]
     kf = os.environ["KOS_CFLAGS"]
-    ld = os.environ["KOS_LDFLAGS"]
+    ld = os.environ["KOS_LDFLAGS"] + " " + os.environ.get("DC_LDFLAGS", "")
     libs = os.environ["KOS_LIBS"]
     port = "-DPLATFORM_DC -include dreamcast/include/dc_port.h -Idreamcast/include -Iinclude"
     game = ("-O2 -w -ffp-contract=off -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fcommon -fpermissive "
@@ -57,7 +68,7 @@ rule data
   command = python3 dreamcast/tools/gen_data.py $out > {B}/data.log
   description = DATA from ROM
 rule link
-  command = {cc} -o $out $kf {ld} -Wl,--gc-sections {WRAP} -Wl,--wrap=__sdivsi3_i4i -Wl,--wrap=__udivsi3_i4i -Wl,-Map,$out.map @$out.rsp -Wl,--start-group -lm {libs} -Wl,--end-group
+  command = {cc} -o $out $kf {ld} -Wl,--gc-sections {WRAP} -Wl,--wrap=__sdivsi3_i4i -Wl,--wrap=__udivsi3_i4i -Wl,--section-ordering-file={B}/order.ld -Wl,-Map,$out.map @$out.rsp -Wl,--start-group -lm {libs} -Wl,--end-group
   rspfile = $out.rsp
   rspfile_content = $in
   description = LINK $out
@@ -82,9 +93,10 @@ rule link
     o.append(f"build {B}/data.s: data | dreamcast/tools/gen_data.py config/eur/arm9/symbols.txt config/eur/arm9/relocs.txt\n")
     o.append(f"build {B}/obj/data.o: cc {B}/data.s\n  fl =\n")
     objs.append(f"{B}/obj/data.o")
-    o.append(f"build {B}/sasr.elf: link {' '.join(objs)}\n")
+    o.append(f"build {B}/sasr.elf: link {' '.join(objs)} | {B}/order.ld\n")
     o.append(f"build objs: phony {' '.join(objs)}\ndefault {B}/sasr.elf\n")
     (ROOT / B).mkdir(parents=True, exist_ok=True)
+    write_order(ROOT / B / "order.ld")
     (ROOT / B / "build.ninja").write_text("\n".join(o))
     print(len(objs), "objects")
 

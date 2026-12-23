@@ -51,6 +51,9 @@ void ScreenManager_Draw(void *p, s32 a);
 void RenderList_Draw(void *p, s32 n);
 void func_0203c91c(void);
 void Display_EndFrame(void *p);
+#ifdef PLATFORM_DC
+extern volatile u32 dc_frame_end_us;
+#endif
 
 static inline void GetTick(u32 *out) {
     *out = (u32)OS_GetTick();
@@ -73,7 +76,12 @@ void MainLoop_RunFrame(void) {
     } else {
         d = sLastFrameTime;
     }
+#ifdef PLATFORM_DC
+    /* Display_EndFrame has work here (2D, end of the scene), which the DS hardware did by itself. */
+    if (d + dc_frame_end_us > 16000) {
+#else
     if (d > 15000) {
+#endif
         if (!b) {
             if (++gMainLoop.f8 >= 2) {
                 gMainLoop.b0 = 1;

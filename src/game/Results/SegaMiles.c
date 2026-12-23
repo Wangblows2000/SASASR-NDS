@@ -1,4 +1,7 @@
 #include <nitro/types.h>
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 #include "game/Results/SegaMiles.h"
 #include "game/Menu/ScriptRace.h"
 #include "game/Mission/MissionResult.h"
@@ -74,7 +77,11 @@ void SegaMiles_Award(void) {
         s += ((u32 (*)(void *))RaceResults_GetDistance)(gRaceResults) / 10 * 10;
         s += RaceResults_GetRivalsBeaten((s32)gRaceResults) * 1000;
         a = (void *)ResultList_GetCount((u8 *)RaceResults_GetCurrent((s32)gRaceResults));
+#ifdef PLATFORM_DC
+        t = s + RaceResults_GetPointsForRank((u32)a, ResultList_GetRank((u8 *)RaceResults_GetCurrent((s32)gRaceResults), LocalSession_BestHuman())) * 100;
+#else
         t = s + RaceResults_GetPointsForRank((u32)a, (u32)((void * (*)(void *, u32))ResultList_GetRank)((void *)RaceResults_GetCurrent((s32)gRaceResults), 0)) * 100;
+#endif
         break;
     }
     case 15:

@@ -1814,7 +1814,11 @@ void ScriptNet_GetLinkState(s32 p0, s32 p1) {
 }
 
 void ScriptNet_GetLinkLevel(s32 p0, s32 p1) {
+#ifdef PLATFORM_DC
+    s32 t0 = -1;        /* FE_Background: no signal strength to show in a local game */
+#else
     s32 t0 = NetManager_GetLinkLevel((u8 *)(*(u32 *)data_027e018c));
+#endif
     ScriptVariant_SetInt(((u8 *)p1 + 0x14), t0);
 }
 

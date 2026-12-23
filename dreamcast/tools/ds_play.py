@@ -4,10 +4,14 @@ as play.py, so that both versions can be compared.
 
   ds_play.py [--rom extract/baserom_sasr_eur.nds] [--out DIR] STEP [STEP ...]
 
-Known steps: wait press down up shot shots peek until atleast poke pokeb save load (see play.py).
+Known steps: wait press down up shot shots peek until atleast poke pokeb copy save load (see play.py).
 Buttons have their Dreamcast names and are translated (A is DS B, ...). Symbols come from
-config/eur. A picture shows the upper screen above the lower one. save and load use DIR/N.dst."""
+config/eur. A picture shows the upper screen above the lower one. save and load use DIR/N.dst.
+
+--audio writes the sound to DIR/audio.wav (44.1 kHz; load begins a new recording) and every sound command
+of the game with its frame to DIR/sound.txt."""
 import argparse
+import ctypes
 import os
 import re
 import sys
@@ -15,6 +19,7 @@ from pathlib import Path
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+import desmume.emulator  # noqa: E402
 from desmume.controls import Keys, keymask  # noqa: E402
 from desmume.emulator import DeSmuME  # noqa: E402
 
@@ -27,10 +32,54 @@ def symbols():
     return {m[1]: int(m[2], 16) for m in re.finditer(r"^(\S+) kind:\S+ .*?addr:0x(\w+)", t, re.M)}
 
 
+def log_sound(e, sym, now, path):
+    """Logs the calls of the sound functions with their arguments; a repeated value only once."""
+    f, r, m, last = open(path, "w", buffering=1), e.memory.register_arm9, e.memory.unsigned, {}
+
+    def word(i):
+        return m.read_long(r.r13 + 4 * i)
+
+    def setup(*_):
+        d, n = r.r2, word(1)
+        b = [m.read_long(d + 4 * i) for i in range(1, 5)]
+        last.clear()
+        f.write(f"{now()} SETUP ch {r.r0} fmt {r.r1} smp {b[0] * 3 + b[1] * 5 + b[2] * 7 + b[3] * 11 + n & 0xffffffff:08x} len {n}"
+                f" loop {r.r3} vol {word(2) & 127} timer {word(4)} pan {word(5)}\n")
+
+    def event(name, *args):
+        return lambda *_: f.write(f"{now()} {name} {' '.join(f(r) for f in args)}\n")
+
+    def value(name, key, get):
+        def call(*_):
+            k, v = name + (f" {r.r0:x}" if key == 0 else f" {r.r1}" if key == 1 else ""), get(r)
+            if last.get(k) != v:
+                last[k] = v
+                f.write(f"{now()} {k} {v}\n")
+        return call
+
+    for name, call in dict(
+            SND_SetupChannelPcm=setup, SND_StartTimer=event("START", lambda r: f"{r.r0:x}"), SND_StopTimer=event("STOP", lambda r: f"{r.r0:x}"),
+            SND_SetChannelTimer=value("TIMER", 0, lambda r: r.r1), SND_SetChannelPan=value("PAN", 0, lambda r: r.r1),
+            SND_SetChannelVolume=value("VOL", 0, lambda r: f"{r.r1 & 127}/{r.r2 & 3}"),
+            NNS_SndArcPlayerStartSeq=event("SEQ", lambda r: str(r.r1)), NNS_SndPlayerStopSeq=event("SEQSTOP", lambda r: str(r.r1)),
+            NNS_SndPlayerStopSeqAll=event("SEQSTOPALL", lambda r: str(r.r0)), NNS_SndPlayerSetVolume=value("SEQVOL", None, lambda r: r.r1),
+            NNS_SndPlayerSetTempoRatio=value("TEMPO", None, lambda r: r.r1), NNS_SndArcInit=event("ARC", lambda r: "".join(map(chr, iter_string(m, r.r1)))),
+            NNS_SndArcStrmStart=event("STRM", lambda r: str(r.r2)), NNS_SndArcStrmStop=event("STRMSTOP", lambda r: str(r.r1)),
+            NNS_SndArcStrmSetChannelVolume=value("STRMVOL", 1, lambda r: r.r2)).items():
+        e.memory.register_exec(sym[name], call)
+
+
+def iter_string(m, a):
+    while m.read_byte(a):
+        yield m.read_byte(a)
+        a += 1
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--rom", default=str(ROOT / "extract/baserom_sasr_eur.nds"))
     p.add_argument("--out", default=str(ROOT / "build/dc/ds"))
+    p.add_argument("--audio", action="store_true")
     p.add_argument("steps", nargs="*")
     a = p.parse_args()
     out = Path(a.out)
@@ -39,6 +88,16 @@ def main():
     e.open(a.rom)
     e.volume_set(0)
     sym, mem, frame = symbols(), e.memory.unsigned, 0
+
+    lib = ctypes.CDLL(str(Path(desmume.__file__).with_name("libdesmume.so")))
+
+    def record():
+        lib._Z7WAV_Endv()
+        lib._Z9WAV_BeginPKc7WAVMode(str(out / "audio.wav").encode(), 0)
+
+    if a.audio:
+        record()
+        log_sound(e, sym, lambda: frame, out / "sound.txt")
 
     def addr(x):
         if x[0] == "*":
@@ -95,12 +154,18 @@ def main():
             e.memory.write_long(addr(v[0]), int(v[1], 0))
         elif k == "pokeb":
             e.memory.write_byte(addr(v[0]), int(v[1], 0))
+        elif k == "copy":
+            e.memory.write_long(addr(v[0]), mem.read_long(addr(v[1])))
         elif k == "save":
             e.savestate.save_file(str(out / f"{v[0]}.dst"))
         elif k == "load":
             e.savestate.load_file(str(out / f"{v[0]}.dst"))
+            if a.audio:
+                record()
         else:
             sys.exit("unknown step " + s)
+    if a.audio:
+        lib._Z7WAV_Endv()
     print("done frame", frame)
 
 

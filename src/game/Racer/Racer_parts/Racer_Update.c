@@ -632,9 +632,6 @@ void Racer_Update(Racer_01ff90ec_Racer_Update *o)
     } else {
         ((void (*)(Racer_01ff90ec_Racer_Update *, Vec_01ff90ec *, MtxP_01ff90ec *))Racer_UpdateDriving)(o, &n, &mtx);
     }
-#ifdef PLATFORM_DC
-    if (LocalPlayer_Current() == 0)     /* the message of player 2 is in LocalHudState */
-#endif
     if (o->f834 == 0 && (*(G64_01ff90ec * *)&gGameData)->bbd5) {
         Hud_SetWrongWay((*(G6c_01ff90ec_Racer_Update * *)&gRace)->f4c, o->fac8 > 0x1e && !o->bacc);
     }
