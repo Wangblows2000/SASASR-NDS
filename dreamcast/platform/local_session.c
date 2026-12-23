@@ -633,9 +633,9 @@ BOOL LocalSession_IsRace(void)
 }
 
 /* Script_StartScript passes every menu change through here. The wireless "join a game" list, the
- * single-card menu and the Wi-Fi menus have no meaning on one console: the first two open the
- * lobby of a new game (what "create a game" did), without computer racers for the join entry,
- * which is named a duel. The others lead to the group menu. */
+ * single-card menu and the Wi-Fi menus have no meaning on one console. These entries and the Wi-Fi
+ * entry of the main menu open the lobby of a new game (what "create a game" did), without computer
+ * racers for the join entry, which is named a duel. The Wi-Fi menu leads to the group menu. */
 u32 LocalSession_RedirectScript(u32 key)
 {
     enum {
@@ -652,6 +652,11 @@ u32 LocalSession_RedirectScript(u32 key)
     void *args = &zero;
 
     switch (key) {
+    case WFC_CONNECT:
+        memset(call, 0, sizeof(call));
+        memcpy(call + 0xc, &args, sizeof(args));
+        ScriptRace_SetWfcMode(0, call);
+        /* fall through */
     case NETWORK_JOIN:
     case SINGLE_CARD:
         if (LocalSession_IsActive())
@@ -664,7 +669,6 @@ u32 LocalSession_RedirectScript(u32 key)
         return LocalSession_IsActive() ? LOBBY_SERVER : GROUP_MENU;
     case NETWORK_LOBBY:
         return LOBBY_SERVER;
-    case WFC_CONNECT:
     case NWFC_MENU:
         memset(call, 0, sizeof(call));
         memcpy(call + 0xc, &args, sizeof(args));
