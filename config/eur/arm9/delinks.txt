@@ -33857,3 +33857,8 @@ src/w712/func_020bc76c.c:
     complete
     .text       start:0x020bc76c end:0x020bc860
     .bss        start:0x02121dd8 end:0x02121e68
+
+src/w688/func_02067d3c.c:
+    complete
+    .text       start:0x02067d3c end:0x02068184
+    .bss        start:0x0211aea8 end:0x0211aeb4
