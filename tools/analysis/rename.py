@@ -2,11 +2,11 @@
 """Apply function/data renames everywhere, consistently (single writer).
 
 Input: one or more CSV files with header `module,old,new,evidence`
-(module = main | itcm | dtcm | ov000 | ov001; evidence = short reason).
+(module = main | itcm | dtcm; evidence = short reason).
 
 For every accepted row:
   * the symbol line in config/<ver>/arm9/**/symbols.txt is renamed;
-  * every whole-word use in src/**/*.c, src/**/*.h and include/**/*.h is rewritten;
+  * every whole-word use in the .c, .cpp, .s, .h and .inc files of src/ and include/ is rewritten;
   * a TU source file named after the old symbol is renamed (git mv when tracked)
     and its path in delinks.txt updated;
   * an evidence entry is appended to config/<ver>/symbol_evidence.yaml.
@@ -29,6 +29,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+SOURCE_SUFFIXES = (".c", ".cpp", ".s", ".h", ".inc")
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # File-local (static) SDK/NNS helpers whose official name occurs in more than one
 # source file. A bare name is ambiguous and would collide, so it must carry the
@@ -127,19 +128,19 @@ def main() -> int:
 
     # 2. sources (names are globally unique: overlay symbols carry their prefix)
     mp_all = {old: new for _, old, new, _ in rows}
-    pat = re.compile(r"\b(" + "|".join(map(re.escape, sorted(mp_all, key=len, reverse=True))) + r")\b")
-    files = [*ROOT.glob("src/**/*.c"), *ROOT.glob("src/**/*.h"), *ROOT.glob("include/**/*.h")]
+    pat = re.compile(r"\b[A-Za-z_]\w*\b")
+    files = [f for d in ("src", "include") for f in (ROOT / d).rglob("*") if f.suffix in SOURCE_SUFFIXES]
     for f in files:
         t = f.read_text(errors="surrogateescape")
-        n = pat.sub(lambda m: mp_all[m[1]], t)
+        n = pat.sub(lambda m: mp_all.get(m[0], m[0]), t)
         if n != t:
             f.write_text(n, errors="surrogateescape")
 
     # 3. file renames + delinks paths
     moves = {}
-    for f in ROOT.glob("src/**/*.c"):
+    for f in [f for f in (ROOT / "src").rglob("*") if f.suffix in (".c", ".cpp", ".s")]:
         if f.stem in mp_all:
-            dst = f.with_name(mp_all[f.stem] + ".c")
+            dst = f.with_name(mp_all[f.stem] + f.suffix)
             if dst.exists():
                 print(f"warning: {dst} exists, not renaming {f}", file=sys.stderr)
                 continue

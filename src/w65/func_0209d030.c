@@ -4,7 +4,7 @@
 
 void func_0209c9a8(s32 id);
 void func_0209c9d8(s32 id);
-u64 func_020e7ef4(u64 a, u64 b);
+u64 _ll_udiv(u64 a, u64 b);
 s32 func_0209ca08(const u32 *a, u32 alen, const u32 *b, u32 blen);
 BOOL func_0209cb9c(const u32 *a, u32 alen, const u32 *b, u32 blen, u32 *out, u32 *outLen);
 BOOL func_0209cc64(const u32 *a, u32 alen, const u32 *b, u32 blen, u32 *out, u32 *outLen, u32 outMax);
