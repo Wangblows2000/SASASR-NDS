@@ -852,8 +852,20 @@ static u8 system_language(void)
         [FLASHROM_LANG_FRENCH] = 2, [FLASHROM_LANG_SPANISH] = 5, [FLASHROM_LANG_ITALIAN] = 4,
     };
     flashrom_syscfg_t cfg;
-    if (flashrom_get_syscfg(&cfg) < 0 || (unsigned)cfg.language >= sizeof kLanguage) return 1;
-    return kLanguage[cfg.language];
+    unsigned language;
+    if (flashrom_get_syscfg(&cfg) >= 0) {
+        language = cfg.language;
+    } else {
+        /* The search of KallistiOS leaves out the first block after the header of the partition, where
+         * the settings are when they were stored only once. */
+        u8 block[64];
+        int start, size;
+        if (flashrom_info(FLASHROM_PT_BLOCK_1, &start, &size) < 0) return 1;
+        if (flashrom_read(start + (int)sizeof block, block, sizeof block) < 0) return 1;
+        if ((block[0] | block[1] << 8) != FLASHROM_B1_SYSCFG) return 1;
+        language = block[7];
+    }
+    return language < sizeof kLanguage ? kLanguage[language] : 1;
 }
 
 void OS_GetOwnerInfo(OSOwnerInfo *info)
