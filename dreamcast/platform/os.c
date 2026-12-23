@@ -931,7 +931,7 @@ static void restart(void)
     snd_halt();
     if (sArenaHi[0] != 0 && dc_file_open(&f, "program.bin") && f.size <= MAIN_ARENA_SIZE) {
         void *image = (void *)(sArenaHi[0] - MAIN_ARENA_SIZE);
-        if (dc_file_read(&f, image, f.size) == f.size) {
+        if (dc_file_read_last(&f, image)) {
             RESTART_MARK[0] = RESTART_MAGIC;
             RESTART_MARK[1] = ~RESTART_MAGIC;
             arch_exec(image, (f.size + 3) & ~3u);

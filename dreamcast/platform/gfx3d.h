@@ -18,6 +18,7 @@ typedef struct {
 extern GfxOut gfx_out[GL_COUNT];
 extern bool dc_frame_open;
 extern u32 dc_frame_number;
+void dc_wait_render(void);              /* until textures unused for two frames are free */
 
 /* --- registers -------------------------------------------------------------------------------- */
 #define R16(a) (*(vu16 *)&dc_reg[(a) & 0x1fff])
