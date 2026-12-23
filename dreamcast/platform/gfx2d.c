@@ -13,6 +13,7 @@
  * single large bitmap of graphics mode 6. */
 #include "dc_platform.h"
 #include "dc_vram.h"
+#include "gfx3d.h"
 #include <dc/sq.h>
 #include <string.h>
 
@@ -25,7 +26,7 @@
 #define DEPTH_BEHIND 2e-7f          /* farther than any 3D polygon, nearer than the background plane */
 #define TR_BUDGET (76 * 1024)       /* vertex bytes that video.c keeps free for the 2D layers */
 #define PT_BUDGET (28 * 1024)
-#define IDLE_FRAMES 2               /* after this many frames the PVR has finished with a texture */
+#define IDLE_FRAMES 2               /* after this many frames and dc_wait_render the PVR has finished with a texture */
 
 static u32 sFrame = IDLE_FRAMES;
 
@@ -462,6 +463,7 @@ static bool build_layer(Layer *l) {
     u32 bytes = l->w * l->h * 2;
     /* Another slot than the one the PVR is reading, unless that one is no longer in use. */
     if (l->valid && sFrame - l->used_frame < IDLE_FRAMES) l->cur ^= 1;
+    dc_wait_render();
     if (l->bytes[l->cur] != bytes) {
         free_layer_slot(l, l->cur);
         l->vram[l->cur] = pvr_mem_malloc(bytes);
@@ -515,7 +517,7 @@ static Layer *get_layer(int engine, int bg) {
 static void collect_layers(void) {
     for (int i = 0; i < 8; i++) {
         Layer *l = &sLayers[i >> 2][i & 3];
-        if (l->vram[l->cur ^ 1] && sFrame - l->built_frame >= IDLE_FRAMES) free_layer_slot(l, l->cur ^ 1);
+        if (l->vram[l->cur ^ 1] && sFrame - l->built_frame > IDLE_FRAMES) free_layer_slot(l, l->cur ^ 1);
         if (l->vram[l->cur] && sFrame - l->used_frame > 120) {
             free_layer_slot(l, l->cur);
             l->valid = false;
@@ -598,6 +600,7 @@ static bool sprite_changed(const Sprite *s) {
 /* An entry whose texture memory the PVR no longer reads, with room for the given size. */
 static Sprite *new_sprite(u32 bytes) {
     Sprite *empty = NULL, *oldest = NULL;
+    dc_wait_render();
     for (int i = 0; i < SPRITE_TEXTURES; i++) {
         Sprite *s = &sSprites[i];
         if (!s->vram) {
@@ -833,6 +836,7 @@ static bool upload_bitmap(u32 block) {
                            PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_NONTWIDDLED, true);
         }
     }
+    dc_wait_render();
     sBitmap.cur ^= 1;
     sBitmap.block = block;
     sBitmap.generation = dc_tex_generation;
