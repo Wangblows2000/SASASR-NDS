@@ -443,8 +443,12 @@ void ge_exec(u32 op, const u32 *p) {
         own_matrices();
         for (int c = 0; c < 3; c++) l[c] = x * ge.vec[0][c] + y * ge.vec[1][c] + z * ge.vec[2][c];
         d[0][0] = l[0] * NORMAL_SCALE; d[0][1] = l[1] * NORMAL_SCALE; d[0][2] = l[2] * NORMAL_SCALE;
-        d[1][0] = l[0] * 0.5f * NORMAL_SCALE; d[1][1] = l[1] * 0.5f * NORMAL_SCALE;
-        d[1][2] = (l[2] - 1.0f) * 0.5f * NORMAL_SCALE;
+        /* Half way between the light and the line of sight, with length 1: at half the sum the
+         * highlight would fade as the light moves away from the eye. */
+        l[2] -= 1.0f;
+        float len = l[0] * l[0] + l[1] * l[1] + l[2] * l[2];
+        len = len > 1e-6f ? NORMAL_SCALE * frsqrt(len) : 0.0f;
+        d[1][0] = l[0] * len; d[1][1] = l[1] * len; d[1][2] = l[2] * len;
         light_changed();
         break;
     }

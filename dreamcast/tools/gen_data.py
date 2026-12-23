@@ -45,12 +45,16 @@ DROPPED = re.compile(r"(FSi_|OSi_Irq|OS_[GS]etProtectionRegion|MIi_Card|DWC|AOSS
                      r"__(read|write|close)_console$|__(wctomb|mbtowc)_noconv$|d[ut]handler$|func_0209c664$)")
 
 
+# Numbers that look like addresses. The relocation list of the decompilation takes them for pointers.
+NUMBERS = {
+    0x02101708,     # FX_SinCosTable_, sine and cosine of entry 3156
+    0x020EC8AC,     # kNetErrorScreenItalian, screen layout
+    0x02113808,     # itab, the MD5 word order
+}
+
+
 def moddir(m):
     return CFG if m == "main" else CFG / m
-
-
-# Numbers that the relocation list takes for addresses: the pair -4062, 526 at index 3156 of FX_SinCosTable_.
-NOT_POINTERS = {0x02101708}
 
 
 def load():
@@ -65,7 +69,7 @@ def load():
                 datas.setdefault(a, []).append(n)
         for ln in (d / "relocs.txt").read_text().splitlines():
             r = re.match(r"from:0x([0-9a-f]+) kind:load to:0x([0-9a-f]+)(?: add:(-?0x[0-9a-f]+|-?\d+))?", ln)
-            if r and int(r[1], 16) not in NOT_POINTERS:
+            if r and int(r[1], 16) not in NUMBERS:
                 relocs[int(r[1], 16)] = (int(r[2], 16), int(r[3], 0) if r[3] else 0)
         for tu, body in re.findall(r"^(src/\S+):\n((?:    .*\n?)*)", (d / "delinks.txt").read_text(), re.M):
             for s, a, b in re.findall(r"^    (\.\w+)\s+start:0x(\w+) end:0x(\w+)", body, re.M):
