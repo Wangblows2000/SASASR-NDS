@@ -238,16 +238,29 @@ static u8 sMarkSector[SECTOR] __attribute__((aligned(32)));
 
 int dc_disc_trouble(void) { return sTrouble; }
 
+static bool disc_present(void)
+{
+    int status = CD_STATUS_READ_FAIL;
+    return cdrom_get_status(&status, NULL) == ERR_OK && status != CD_STATUS_OPEN && status != CD_STATUS_NO_DISC;
+}
+
+/* A read with an open lid may look as if it had worked (it does in the emulator), so ask afterwards. */
+static int read_checked(void *buf, u32 lba, u32 count)
+{
+    int r = cdrom_read_sectors_ex(buf, lba + FAD_OFFSET, count, true);
+    return r == ERR_OK && !disc_present() ? ERR_NO_DISC : r;
+}
+
 static bool find_disc(u32 *base, u32 *mark)
 {
     static cd_toc_t toc;
     int status, type;
-    if (cdrom_reinit() != ERR_OK || cdrom_get_status(&status, &type) < 0) return false;
+    if (!disc_present() || cdrom_reinit() != ERR_OK || cdrom_get_status(&status, &type) < 0) return false;
     if (cdrom_read_toc(&toc, type == CD_GDROM) != ERR_OK) return false;
     *base = cdrom_locate_data_track(&toc);
     if (*base == 0) return false;
     *base -= FAD_OFFSET;
-    if (cdrom_read_sectors_ex(sMarkSector, *base + 16 + FAD_OFFSET, 1, true) != ERR_OK) return false;
+    if (read_checked(sMarkSector, *base + 16, 1) != ERR_OK) return false;
     *mark = 0;
     for (u32 i = 0; i < SECTOR; i++) *mark = *mark * 31 + sMarkSector[i];
     return memcmp(sMarkSector + 1, "CD001", 5) == 0;
@@ -258,7 +271,7 @@ static bool find_disc(u32 *base, u32 *mark)
 static void disc_read(void *buf, u32 lba, u32 count)
 {
     int tries = 0, r;
-    while ((r = cdrom_read_sectors_ex(buf, lba + FAD_OFFSET, count, true)) != ERR_OK) {
+    while ((r = read_checked(buf, lba, count)) != ERR_OK) {
         u32 base, mark;
         if (++tries == 1) dbglog(DBG_WARNING, "fs: read error %d at %lu\n", r, lba);
         if (tries >= 3) sTrouble = DISC_ERROR;

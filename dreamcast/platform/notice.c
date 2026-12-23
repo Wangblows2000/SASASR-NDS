@@ -463,6 +463,8 @@ static bool pad_trouble(void)
     return false;
 }
 
+static bool still_removed(void) { return save_status() == SAVE_NO_CARD; }
+
 static void save_trouble(void)
 {
     static NoticeId waiting;
@@ -490,7 +492,7 @@ static void save_trouble(void)
         NoticeId asked = waiting;
         waiting = NOTICE_NONE;
         small = 0;
-        save_answer(asked, ask(asked, a, b, NULL));
+        save_answer(asked, ask(asked, a, b, asked == NOTICE_REMOVED ? still_removed : NULL));
         return;
     }
     if (small == 0 && save_status() == SAVE_WRITING) {

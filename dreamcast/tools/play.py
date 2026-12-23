@@ -107,7 +107,7 @@ local function vblank()
       elseif k == "slot" then flycast.config.maple.setSubDeviceType(s[2], s[3], s[4]) say("slot " .. s[2] .. " " .. s[3] .. " " .. s[4] .. " frame " .. frame) i = i + 1
       elseif k == "disc" then
         i = i + 1 waitn = 2
-        if s[2] == "open" then flycast.emulator.openGdrom() else flycast.emulator.insertGdrom(flycast.state.media) end
+        if s[2] == "open" then flycast.emulator.openGdrom() else flycast.emulator.insertGdrom("IMAGE") end
         say("disc " .. s[2] .. " frame " .. frame)
         return
       elseif k == "dump" then
@@ -278,7 +278,7 @@ def main():
     for f in [*out.glob("*.raw"), *out.glob("*.png"), out / "steps.txt"]:
         f.unlink(missing_ok=True)
     lua = out / "steps.lua"
-    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1))
+    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1).replace("IMAGE", str(Path(a.image).resolve()), 1))
     env = dict(os.environ, EMU_HOME=str(out / "emu"))
     with open(out / "console.txt", "wb") as con:
         e = subprocess.Popen([ROOT / "dreamcast/tools/emu.sh", a.image, lua], stdout=con, stderr=subprocess.STDOUT, env=env,
