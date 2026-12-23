@@ -1,0 +1,71 @@
+// flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
+#include <nitro/types.h>
+
+struct Sub_02016268 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void Refresh();
+};
+
+struct G_02016268 {
+    u8 pad0[8];
+    Sub_02016268 *f8;
+    u8 padc[0x1410 - 0xc];
+    u8 f1410;
+};
+
+struct Save_02016268 {
+    u8 f0[6];
+    u8 ranks[0x37];
+    u8 bits[7];
+    u8 a[3];
+    u8 b[3];
+    u8 c[3];
+};
+
+struct Obj_02016268 {
+    u8 pad0[0x174];
+    Save_02016268 save;
+};
+
+extern "C" {
+extern G_02016268 *data_027e0064;
+void func_02013f18(Save_02016268 *o);
+void func_02016268(Obj_02016268 *p);
+}
+
+static inline void Dirty_02016268(void)
+{
+    if (!data_027e0064->f1410) {
+        data_027e0064->f8->Refresh();
+    }
+}
+
+static inline void SetBit_02016268(u8 *bits, s32 i)
+{
+    bits[(u32)i >> 3] |= (u8)(1 << (i & 7));
+}
+
+#pragma thumb on
+#pragma opt_propagation off
+
+void func_02016268(Obj_02016268 *p)
+{
+    s32 i = 0;
+    do {
+        if (i < 0x18) {
+            u8 *bits = p->save.c;
+            SetBit_02016268(bits, i);
+        }
+        Dirty_02016268();
+        func_02013f18(&p->save);
+        i++;
+    } while (i < 0x18);
+}
+
+#pragma opt_propagation reset
+#pragma thumb reset
