@@ -44,9 +44,11 @@ BOOL LocalSession_IsRace(void);                   /* two human racers are on the
 u32 LocalSession_RedirectScript(u32 scriptKey);   /* menus of the wireless modes -> local lobby */
 void LocalSession_OnRacerAdded(void);             /* after ScriptRace_AddRacer */
 BOOL LocalSession_AreHumansFinished(void);
+int LocalSession_BestHuman(void);                 /* entry of the result list that earns the miles */
 BOOL LocalMode_UpdateEliminator(void *mode);      /* rules for two humans; FALSE = no local race */
 BOOL LocalMode_TimeOutEliminator(void *mode);
 BOOL LocalMode_UpdateBattle(void *mode);
+BOOL LocalMode_IsRaceOver(void);
 void LocalMode_SendResults(void);
 
 /* --- input --------------------------------------------------------------------------------- */
@@ -56,11 +58,12 @@ void LocalSession_UpdatePads(void);               /* after Pad_Update(gPad) */
  * player, so the original "is this the local racer" checks hold for both. */
 typedef struct LocalContext {
     void *pad, *cameras, *fade;
-    s8 player;
+    s8 player, hud;
     u8 changed;
 } LocalContext;
 void LocalPlayer_Enter(LocalContext *saved, const void *racer);
 void LocalPlayer_Leave(const LocalContext *saved);
+BOOL LocalPlayer_InRacer(void);                   /* the code of a human racer is running */
 int LocalPlayer_Current(void);                    /* 0 or 1, 0 outside of racer code (e.g. for rumble) */
 
 /* --- cameras and views ------------------------------------------------------------------------ */

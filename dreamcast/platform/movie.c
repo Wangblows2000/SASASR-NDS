@@ -306,6 +306,8 @@ s32 dc_movie_frame(void) {
     return m.shown;
 }
 
+bool dc_movie_is_open(void) { return m.reader != NULL; }
+
 void dc_movie_close(void) {
     stop();
     if (m.reader) {

@@ -2480,6 +2480,14 @@ void Racer_CompleteLap(Obj_0202ab14 *o)
         }
     }
     o->f898 = 0;
+#ifdef PLATFORM_DC
+    if (o->f834 == 0 && IS_SECOND_PLAYER()) {   /* the lap table of the results is that of player 1 */
+        s32 laps = (*(G64_0202ab14 * *)&gGameData)->rec.lim;
+        if (laps == 0 || o->fac0 + 1 != laps) {
+            Hud_ShowLapTime((u8 *)gRace->hud, o->fa98, o->faa0);
+        }
+    }
+#endif
     if (o->f834 == 0 && !IS_SECOND_PLAYER()) {
         SetTime_0202ab14(&(*(G64_0202ab14 * *)&gGameData)->rec, o->fac0, o->fa98);
         (*(G64_0202ab14 * *)&gGameData)->rec.n = o->fac0 + 1;

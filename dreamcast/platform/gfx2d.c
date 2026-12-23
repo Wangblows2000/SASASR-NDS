@@ -324,6 +324,7 @@ typedef struct {
     u32 map_at, map_size, char_at, char_size;
     const u16 *ext_pal;     /* extended palette slot, or NULL */
     u32 rows;               /* palette rows in use */
+    int box[4];             /* x0 y0 x1 y1 of the pixels that are not transparent */
     pvr_poly_hdr_t hdr;
 } Layer;
 
@@ -458,6 +459,27 @@ static void free_layer_slot(Layer *l, int i) {
     l->bytes[i] = 0;
 }
 
+/* Adds 8 decoded lines to the box of visible pixels. */
+static void grow_box(Layer *l, const u16 *line, int y) {
+    for (int i = 0; i < 8; i++, y++, line += l->w) {
+        int a = 0, b = l->w;
+        while (a < b && !line[a]) a++;
+        if (a == b) continue;
+        while (!line[b - 1]) b--;
+        if (a < l->box[0]) l->box[0] = a;
+        if (b > l->box[2]) l->box[2] = b;
+        if (y < l->box[1]) l->box[1] = y;
+        l->box[3] = y + 1;
+    }
+}
+
+int dc_background_bounds(int engine, int bg, int out[4]) {
+    const Layer *l = &sLayers[engine][bg];
+    if (!l->valid || l->box[3] == 0) return 0;
+    for (int i = 0; i < 4; i++) out[i] = l->box[i];
+    return 1;
+}
+
 static bool build_layer(Layer *l) {
     u32 bytes = l->w * l->h * 2;
     /* Another slot than the one the PVR is reading, unless that one is no longer in use. */
@@ -471,11 +493,13 @@ static bool build_layer(Layer *l) {
     pvr_ptr_t vram = l->vram[l->cur];
     for (int i = 0; i < 256; i++) sPal[i] = to_1555(dc_pal_bg[l->engine][i]) | OPAQUE;
     l->rows = 0;
+    l->box[0] = l->w, l->box[1] = l->h, l->box[2] = l->box[3] = 0;
     int w = l->w, last = l->h / 8 - 1;
     u16 *prev = NULL, *cur = sRow[0], *next = sRow[1];
     decode_row(l, 0, cur);
     for (int ty = 0; ty <= last; ty++) {
         if (ty < last) decode_row(l, ty + 1, next);
+        grow_box(l, cur, ty * 8);
         for (int y = 0; y < 8; y++)
             fill_edges(y ? cur + (y - 1) * w : prev ? prev + 7 * w : NULL, cur + y * w,
                        y < 7 ? cur + (y + 1) * w : ty < last ? next : NULL, w);
@@ -523,9 +547,10 @@ static void collect_layers(void) {
     }
 }
 
-static void draw_background(int engine, int bg, bool behind) {
+/* affine: four registers in place of those of the engine, or NULL. */
+static void draw_background(int engine, int bg, bool behind, int layer, const u32 *affine) {
     int count;
-    const DcRegion *r = dc_layout_regions(engine, DC_LAYER_BG0 + bg, &count);
+    const DcRegion *r = dc_layout_regions(engine, layer, &count);
     if (!count) return;
     Layer *l = get_layer(engine, bg);
     if (!l) return;
@@ -544,14 +569,15 @@ static void draw_background(int engine, int bg, bool behind) {
         m.u0 = (REG16(engine, 0x10 + bg * 4) & 511) * iw;
         m.v0 = (REG16(engine, 0x12 + bg * 4) & 511) * ih;
     } else {
-        u32 a = 0x20 + (bg - 2) * 0x10;
+        u32 regs[4], a = 0x20 + (bg - 2) * 0x10;
         float k = 1.0f / 256.0f;
-        m.ux = (s16)REG16(engine, a) * k * iw;
-        m.uy = (s16)REG16(engine, a + 2) * k * iw;
-        m.vx = (s16)REG16(engine, a + 4) * k * ih;
-        m.vy = (s16)REG16(engine, a + 6) * k * ih;
-        m.u0 = ((s32)(REG32(engine, a + 8) << 4) >> 4) * k * iw;
-        m.v0 = ((s32)(REG32(engine, a + 12) << 4) >> 4) * k * ih;
+        for (int i = 0; i < 4; i++) regs[i] = affine ? affine[i] : REG32(engine, a + i * 4);
+        m.ux = (s16)regs[0] * k * iw;
+        m.uy = (s16)(regs[0] >> 16) * k * iw;
+        m.vx = (s16)regs[1] * k * ih;
+        m.vy = (s16)(regs[1] >> 16) * k * ih;
+        m.u0 = ((s32)(regs[2] << 4) >> 4) * k * iw;
+        m.v0 = ((s32)(regs[3] << 4) >> 4) * k * ih;
         bounded = !(REG16(engine, 8 + bg * 2) & 0x2000);
     }
     for (int i = 0; i < count; i++) draw_rect(engine, bit, &s, &m, bounded, 0, 0, SCREEN_W, SCREEN_H, &r[i]);
@@ -718,36 +744,43 @@ static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
 }
 
 /* The visible entries of the sprite table for each priority, the last one first. */
-static struct { u8 count, index[128]; } sVisible[4];
+typedef struct { u8 count, index[128]; } VisibleSprites;
+static VisibleSprites sVisible[4], sSetVisible[4];
 
-static void find_sprites(int engine) {
-    const u16 *o = dc_oam[engine] + 127 * 4;
-    for (int p = 0; p < 4; p++) sVisible[p].count = 0;
-    for (int i = 127; i >= 0; i--, o -= 4) {
+static void find_sprites(const u16 *oam, int entries, VisibleSprites *out) {
+    const u16 *o = oam + (entries - 1) * 4;
+    for (int p = 0; p < 4; p++) out[p].count = 0;
+    for (int i = entries - 1; i >= 0; i--, o -= 4) {
         u32 a0 = o[0];
         __builtin_prefetch(o - 16);
         if ((a0 & 0x300) == 0x200 || (a0 & 0xc00) == 0x800 || a0 >= 0xc000) continue;
         u32 p = o[2] >> 10 & 3;
-        sVisible[p].index[sVisible[p].count++] = (u8)i;
+        out[p].index[out[p].count++] = (u8)i;
     }
 }
 
 /* Draws the sprites of one priority, the first table entry on top. */
-static void draw_sprites(int engine, u32 priority, bool behind) {
+static void draw_sprites(int engine, u32 priority, bool behind, int layer, const DcSpriteSet *set) {
     static const u8 kSize[3][4][2] = {
         { { 8, 8 }, { 16, 16 }, { 32, 32 }, { 64, 64 } },
         { { 16, 8 }, { 32, 8 }, { 32, 16 }, { 64, 32 } },
         { { 8, 16 }, { 8, 32 }, { 16, 32 }, { 32, 64 } },
     };
-    int count, sprites = sVisible[priority].count;
+    const VisibleSprites *visible = &sVisible[priority];
+    if (set) {
+        find_sprites(set->oam, set->count, sSetVisible);
+        visible = &sSetVisible[priority];
+    }
+    int count, sprites = visible->count;
     if (!sprites) return;
-    const DcRegion *regions = dc_layout_regions(engine, DC_LAYER_OBJ, &count);
+    const DcRegion *regions = dc_layout_regions(engine, layer, &count);
     if (!count) return;
-    const u16 *oam = dc_oam[engine];
-    u32 blend = REG16(engine, 0x50), weights = REG16(engine, 0x52), shaded = 0;
+    const u16 *oam = set ? set->oam : dc_oam[engine];
+    u32 blend = set ? set->blend : REG16(engine, 0x50), weights = set ? set->weights : REG16(engine, 0x52);
+    u32 shaded = 0;
     Fade normal = layer_fade(engine, 0x10, false), blended = layer_fade(engine, 0x10, true);
     for (int j = 0; j < sprites; j++) {
-        u32 i = sVisible[priority].index[j], a0 = oam[i * 4], a1 = oam[i * 4 + 1], a2 = oam[i * 4 + 2];
+        u32 i = visible->index[j], a0 = oam[i * 4], a1 = oam[i * 4 + 1], a2 = oam[i * 4 + 2];
         bool affine = a0 & 0x100;
         u32 mode = a0 >> 10 & 3, shape = a0 >> 14;
         int w = kSize[shape][a1 >> 14][0], h = kSize[shape][a1 >> 14][1];
@@ -878,19 +911,36 @@ static void fade_3d(bool visible, bool blend_unit) {
     }
 }
 
+/* The white or black cover of a view while its player is put back on the track. */
+static void fade_halves(void) {
+    for (int i = 0; dc_split && dc_split->active && i < 2; i++) {
+        if (dc_split->fade[i] <= 0.0f) continue;
+        fill(0, i * 240, 640, i * 240 + 240, level(dc_split->fade[i]) << 24 | (dc_split->fade_black[i] ? 0 : 0xffffff));
+    }
+}
+
 /* Backgrounds and sprites of an engine from the lowest priority to the highest. */
 static void draw_engine(int engine) {
     u32 disp = REG32(engine, 0), planes = disp >> 8 & 0x1f;
     bool has_3d = engine == 0 && disp & 8;
     int priority_3d = has_3d && planes & 1 ? REG16(0, 8) & 3 : 4;
+    const DcSplit *split = dc_split && dc_split->active ? dc_split : NULL;
     find_cells(engine);
-    if (planes & 0x10) find_sprites(engine);
+    if (planes & 0x10) find_sprites(dc_oam[engine], 128, sVisible);
     for (int p = 3; p >= 0; p--) {
         for (int bg = 3; bg >= 0; bg--) {
             if (!(planes >> bg & 1) || (int)(REG16(engine, 8 + bg * 2) & 3) != p || (bg == 0 && has_3d)) continue;
-            draw_background(engine, bg, priority_3d <= p && priority_3d < 4);
+            bool behind = priority_3d <= p && priority_3d < 4;
+            bool maps = split && engine == 1 && bg == 2;
+            draw_background(engine, bg, behind, DC_LAYER_BG0 + bg, maps ? split->map[0] : NULL);
+            if (maps) draw_background(engine, bg, behind, DC_LAYER_MAP2, split->map[1]);
         }
-        if (planes & 0x10) draw_sprites(engine, p, priority_3d < p);
+        if (!(planes & 0x10)) continue;
+        draw_sprites(engine, p, priority_3d < p, DC_LAYER_OBJ, NULL);
+        for (int i = 0; split && i < 2; i++) {
+            draw_sprites(engine, p, priority_3d < p, DC_LAYER_SPLIT_EFFECT + i, &split->sprites[engine][i][DC_SET_EFFECT]);
+            draw_sprites(engine, p, priority_3d < p, DC_LAYER_SPLIT_OBJ + i, &split->sprites[engine][i][DC_SET_HUD]);
+        }
     }
 }
 
@@ -929,6 +979,7 @@ void gfx2d_draw(void) {
     } else {
         bool on = (disp >> 16 & 3) != 0;
         fade_3d(on && (disp & 0x108) == 0x108, true);
+        fade_halves();
         if (REG32(1, 0) >> 16 & 3) draw_engine(1);
         if (on) draw_engine(0);
     }

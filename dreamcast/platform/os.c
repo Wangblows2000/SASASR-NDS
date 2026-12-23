@@ -18,7 +18,9 @@
 #include <kos/genwait.h>
 #include <dc/flashrom.h>
 #include <dc/vblank.h>
-#include "dc_platform.h"
+#include <dc/sound/sound.h>
+#include <unistd.h>
+#include "dc_notice.h"
 
 /* The game's heaps take 0x2b2c00 bytes of the main arena, whatever its size is. */
 #define MAIN_ARENA_SIZE 0x300000
@@ -611,8 +613,21 @@ static void on_vblank(uint32_t code, void *data)
 
 /* Runs the game's vblank handler, shows the picture and does the work of one frame. The handler comes
  * first: it uploads the sprites, palettes and screens that belong to this picture. */
+/* For tests: set the variable (play.py: poke) and the free memory goes to the console. */
+vu32 dc_memory_report;
+
+static void report_memory(void)
+{
+    dc_memory_report = 0;
+    struct mallinfo m = mallinfo();
+    u32 unused = _arch_mem_top - 65536 - (u32)sbrk(0);
+    dbglog(DBG_INFO, "free: main %lu KB + %u KB in pieces, video %lu KB, sound %lu KB\n", unused / 1024, m.fordblks / 1024,
+           (u32)pvr_mem_available() / 1024, (u32)snd_mem_available() / 1024);
+}
+
 static void service_vblank(void)
 {
+    if (dc_memory_report) report_memory();
     if (sInService) return;
     sInService = true;
     u32 old = irq_disable();    /* the caller may hold the interrupt lock */
@@ -623,6 +638,7 @@ static void service_vblank(void)
     snd_vblank();
     input_poll();
     vmu_frame();
+    notice_frame();
     sServiced = sVblank;
     irq_restore(old);
     sInService = false;
@@ -853,8 +869,14 @@ static u8 system_language(void)
         [FLASHROM_LANG_FRENCH] = 2, [FLASHROM_LANG_SPANISH] = 5, [FLASHROM_LANG_ITALIAN] = 4,
     };
     flashrom_syscfg_t cfg;
-    if (flashrom_get_syscfg(&cfg) < 0 || (unsigned)cfg.language >= sizeof kLanguage) return 1;
-    return kLanguage[cfg.language];
+    char factory[5];            /* region, language and TV standard as digits */
+    int start, size, code = -1;
+    if (flashrom_get_syscfg(&cfg) >= 0) {
+        code = cfg.language;
+    } else if (flashrom_info(FLASHROM_PT_SYSTEM, &start, &size) == 0 && flashrom_read(start, factory, sizeof factory) >= 0) {
+        code = factory[3] - '0';        /* nothing has been set in the console's menu yet */
+    }
+    return code >= 0 && code < (int)sizeof kLanguage ? kLanguage[code] : 1;
 }
 
 void OS_GetOwnerInfo(OSOwnerInfo *info)
@@ -896,21 +918,60 @@ void OS_Init(void)
     OS_InitAlarm();
 }
 
-void save_shutdown(void);       /* save.c: finishes writing */
+/* --- restart -------------------------------------------------------------------------------------------------- */
+
+/* The program is loaded again from the disc, without the way through the console's start-up. Two words
+ * below the program, where the loader of the disc used to be, say that this was the case. */
+#define RESTART_MARK ((vu32 *)0xac00fff0)
+#define RESTART_MAGIC 0x52535431u
+
+static void restart(void) __attribute__((noreturn));
+static void restart(void)
+{
+    DcFile f;
+    snd_halt();
+    if (sArenaHi[0] != 0 && dc_file_open(&f, "program.bin") && f.size <= MAIN_ARENA_SIZE) {
+        void *image = (void *)(sArenaHi[0] - MAIN_ARENA_SIZE);
+        if (dc_file_read(&f, image, f.size) == f.size) {
+            RESTART_MARK[0] = RESTART_MAGIC;
+            RESTART_MARK[1] = ~RESTART_MAGIC;
+            arch_exec(image, (f.size + 3) & ~3u);
+        }
+    }
+    arch_reboot();
+}
+
+/* True once after a restart. */
+bool dc_was_restarted(void)
+{
+    bool yes = RESTART_MARK[0] == RESTART_MAGIC && RESTART_MARK[1] == ~RESTART_MAGIC;
+    RESTART_MARK[0] = 0;
+    return yes;
+}
+
+void dc_soft_reset(void)
+{
+    bool leave = notice_at_title();
+    notice_finish_saving();
+    if (!leave) restart();
+    snd_halt();
+    arch_set_exit_path(ARCH_EXIT_MENU);
+    arch_exit();
+    for (;;) {}
+}
 
 /* The original reloads the program from the card. */
 void OS_ResetSystem(s32 parameter)
 {
     (void)parameter;
     dbglog(DBG_INFO, "OS_ResetSystem called from %p\n", __builtin_return_address(0));
-    save_shutdown();
-    arch_reboot();
+    notice_finish_saving();
+    restart();
 }
 
 void OS_Terminate(void)
 {
     dbglog(DBG_CRITICAL, "OS_Terminate called from %p\n", __builtin_return_address(0));
-    save_shutdown();
     arch_abort();
 }
 

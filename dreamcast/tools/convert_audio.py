@@ -195,6 +195,16 @@ def encode(lib, x, loop_start, loop_end):
     return out, dec, snr
 
 
+def later_passes_differ(x, start, length, rate):
+    """Some sequences set a volume or pan late in the loop that is still in force when it begins again, so the first
+    pass sounds different from all later ones."""
+    n = int(rate / 2)
+    k = length // n
+    a, b = (np.sqrt((x[s:s + k * n].reshape(k, n, 2) ** 2).mean(axis=1)) + 1e-5 for s in (start, start + length))
+    d = np.abs(20 * np.log10(b / a))[4:]           # the echo of the first pass is in the first seconds
+    return len(d) > 0 and bool((d.max(axis=1) > 1).mean() > 0.02 or np.sqrt((d ** 2).mean()) > 0.25)
+
+
 # --- original cues -------------------------------------------------------------------------------------
 
 def render(lib, sdat, index, voices):
@@ -215,9 +225,9 @@ def render(lib, sdat, index, voices):
         length = max(1, round(span * RATE / 64)) * 64
         rate = length / span
         start = math.ceil(info.loop_start * rate)
-        frames = start + length + WINDOW + FADE + SECTOR_SAMPLES
+        frames = start + 2 * length + WINDOW + FADE + SECTOR_SAMPLES
     out = np.zeros((frames, 2), np.float32)
-    got = lib.dcs_render(*args, rate, voices, 3.0, out.ctypes.data, frames, info)
+    got = lib.dcs_render(*args, rate, voices, 4.0, out.ctypes.data, frames, info)
     out = out[:got] * (vol / 127.0)
     if not length:                                # cut the silence behind the last note
         loud = np.nonzero(np.abs(out).max(axis=1) > 2e-5)[0]
@@ -383,6 +393,9 @@ def convert(job):
                 r.update(source="ROM, original samples", rate=rate, loop=[0, 0], bytes=out.stat().st_size)
                 return r
         r["source"] = "ROM, rendered"
+        if kind == "seq" and not path and length and later_passes_differ(x, start, length, rate):
+            start += length
+            r["source"] += ", first pass kept apart"
         if path:
             scale = RATE / rate
             x, start, length, r["remarks"] = replacement(path, section, r["level"], round(start * scale),
