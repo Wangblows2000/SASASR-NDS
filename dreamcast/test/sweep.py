@@ -4,7 +4,7 @@
   sweep.py [--out DIR] [tracks] [missions] [split] [NAME ...]     default: tracks and missions
   NAME: t0-t26 one track, m1-m56 one mission, s0-s26 one track with two players
 
-"split" runs a few tracks with two players for 400 frames. The lobby is opened once through the menus,
+"split" runs a few tracks with two players who both drive themselves, for 1500 frames with six pictures in one. The lobby is opened once through the menus,
 which needs a memory card with a licence: --vmu FILE (T0000_vmu_save_A1.bin of an earlier run).
 
 Tracks run 600 race frames with 6 racers and --auto, missions 200 frames. Every character drives at
@@ -24,7 +24,7 @@ from PIL import Image, ImageStat
 
 ROOT = Path(__file__).resolve().parents[2]
 RACE = ROOT / "dreamcast/tools/race.py"
-FAULTS = r"WILD JUMP.*|UNALIGNED.*|heap \S+ full.*|.*(?:panic|PANIC|[Uu]nhandled|[Aa]ssert|out of memory).*|stopped:.*|TIMEOUT.*|error .*"
+FAULTS = r"WILD JUMP.*|UNALIGNED.*|heap \S+ full.*|vertex list \d full.*|.*(?:panic|PANIC|[Uu]nhandled|[Aa]ssert|out of memory).*|stopped:.*|TIMEOUT.*|error .*"
 
 
 def options(name):
@@ -34,7 +34,7 @@ def options(name):
     racers = 4 if name[0] == "s" else 6
     chars = ",".join(str((n + i * 3) % 20) for i in range(racers))
     if name[0] == "s":
-        return ["--two", "--track", str(n), "--char", chars, "--racers", "4", "--type", "12" if n < 24 else "14"], 400
+        return ["--two", "--track", str(n), "--char", chars, "--racers", "4", "--type", "12" if n < 24 else "14"], 1500
     return ["--track", str(n), "--char", chars, "--racers", "6"], 600
 
 
@@ -54,6 +54,18 @@ def open_lobby(work, vmu):
     shutil.copy(work / "lobby.png", work.parent / "lobby.png")
 
 
+def sheet(files, to):
+    """One picture, or all in three columns."""
+    if len(files) == 1:
+        shutil.move(files[0], to)
+        return
+    pics = [Image.open(f).convert("RGB") for f in files if f.exists()]
+    all_ = Image.new("RGB", (3 * 640, (len(pics) + 2) // 3 * 480))
+    for i, p in enumerate(pics):
+        all_.paste(p, (i % 3 * 640, i // 3 * 480))
+    all_.save(to)
+
+
 def run(name, out, vmu=None):
     work = out / ("run2" if name[0] == "s" else "run")
     state = work / "state_of"
@@ -64,9 +76,10 @@ def run(name, out, vmu=None):
         state.write_text(build)
         reuse = True
     opt, frames = options(name)
-    drive = ["down:B", "down:B:2"] if name[0] == "s" else []
+    many = [f"{n}" for n in range(250, frames + 1, 250)] if name[0] == "s" else []
+    drive = [x for n in many[:-1] for x in (f"atleast:*gRace+0x7a8:{n}:{frames * 3 + 600}", f"shot:at{n}")]
     cmd = [sys.executable, RACE, *opt, "--auto", "--out", work, "--timeout", "200", *(["--reuse"] if reuse else []), *drive,
-           f"atleast:*gRace+0x7a8:{frames}:{frames * 3 + 600}", "shot:end", "peek:*gRace+0x7a8"]
+           f"atleast:*gRace+0x7a8:{frames}:{frames * 3 + 600}", "shot:end", "peek:*gRace+0x7a8", "peek:dc_list_most:3"]
     start = time.time()
     r = subprocess.run(list(map(str, cmd)), capture_output=True, text=True)
     con = work / "console.txt"
@@ -85,7 +98,7 @@ def run(name, out, vmu=None):
         s = ImageStat.Stat(Image.open(pic).convert("L"))
         if s.mean[0] < 12 or s.stddev[0] < 8:
             faults.append(f"black or empty picture (mean {s.mean[0]:.0f}, deviation {s.stddev[0]:.0f})")
-        shutil.move(pic, out / f"{name}.png")
+        sheet([work / f"at{n}.png" for n in many[:-1]] + [pic], out / f"{name}.png")
     print(f"{name:4} {time.time() - start:4.0f} s ", "; ".join(faults) or "ok", flush=True)
     return not faults
 
