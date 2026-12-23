@@ -14,6 +14,8 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   shots:NAME:COUNT:EVERY series of pictures
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
+  atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same, until it is VALUE or more (signed)
+  dump:SYMBOL[+OFF]:BYTES:NAME      write memory to NAME in DIR
   poke:SYMBOL[+OFF]:VALUE
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
@@ -31,7 +33,7 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-B = ROOT / "build/dc"
+B = ROOT / os.environ.get("DC_BUILD", "build/dc")
 BTN = dict(A=4, B=2, X=0x400, Y=0x200, START=8, UP=0x10, DOWN=0x20, LEFT=0x40, RIGHT=0x80)
 
 LUA = r"""
@@ -99,10 +101,15 @@ local function vblank()
         if k == "save" then flycast.emulator.saveState(s[2]) else flycast.emulator.loadState(s[2]) end
         say(k .. " " .. s[2] .. " frame " .. frame)
         return
+      elseif k == "dump" then
+        local f = io.open(out .. s[4], "wb")
+        for a = s[2], s[2] + s[3] - 1, 4 do f:write(string.pack("<I4", mem.read32(a))) end
+        f:close() i = i + 1
       elseif k == "poke" then mem.write32(s[2], s[3]) i = i + 1
       elseif k == "until" then
         s.n = (s.n or 0) + 1
-        if mem.read32(s[3]) == s[4] then say("reached " .. s[2] .. " frame " .. frame) i = i + 1
+        local v = mem.read32(s[3])
+        if v == s[4] or (s[6] and v < 0x80000000 and v > s[4]) then say("reached " .. s[2] .. " frame " .. frame) i = i + 1
         elseif s.n > s[5] then say("TIMEOUT " .. s[2] .. " frame " .. frame) i = i + 1
         else return end
       elseif k == "done" then say("done frame " .. frame) log:close() i = i + 1 return end
@@ -209,8 +216,10 @@ def parse(steps):
             o.append([k, int(a[0])])
         elif k == "poke":
             o.append(["poke", addr(a[0]), int(a[1], 0)])
-        elif k == "until":
-            o.append(["until", q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600])
+        elif k == "dump":
+            o.append(["dump", addr(a[0]), int(a[1], 0), q(a[2])])
+        elif k in ("until", "atleast"):
+            o.append(["until", q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600, "true" if k == "atleast" else "false"])
         else:
             sys.exit("unknown step " + s)
     o.append(["done"])

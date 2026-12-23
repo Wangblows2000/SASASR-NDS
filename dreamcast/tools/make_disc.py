@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-B = ROOT / "build/dc"
+B = ROOT / os.environ.get("DC_BUILD", "build/dc")
 KOS = Path(os.environ.get("KOS_BASE") or sys.exit("KOS_BASE is not set: source dreamcast/env.sh"))
 TITLE = "SONIC & SEGA ALL-STARS RACING"
 
