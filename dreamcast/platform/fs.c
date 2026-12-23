@@ -6,6 +6,7 @@
  *
  * One worker thread does all disc reads. While a game thread waits for it, the other game threads
  * and the picture go on (dc_os_wait_done). */
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -294,7 +295,8 @@ static Window *find_window(u32 lba)
     return NULL;
 }
 
-/* The cached bytes from lba on; *avail = how many. */
+/* The cached bytes from lba on; *avail = how many. A window begins at a multiple of its size: files that
+ * lie together are often read in descending order, and so are the directories. */
 static const u8 *cached(u32 lba, u32 *avail)
 {
     Window *w = find_window(lba);
@@ -303,11 +305,11 @@ static const u8 *cached(u32 lba, u32 *avail)
         for (int i = 1; i < NUM_WINDOWS; i++) {
             if (sWindow[i].used < w->used) w = &sWindow[i];
         }
-        u32 n = WINDOW_SECTORS;
-        if (sDiscEnd > lba && sDiscEnd - lba < n) n = sDiscEnd - lba;
+        u32 n = WINDOW_SECTORS, first = lba - lba % WINDOW_SECTORS;
+        if (sDiscEnd > lba && sDiscEnd - first < n) n = sDiscEnd - first;
         w->count = 0;
-        disc_read(sWindowData[w - sWindow], lba, n);
-        w->lba = lba;
+        disc_read(sWindowData[w - sWindow], first, n);
+        w->lba = first;
         w->count = n;
         w->used = ++sWindowClock;
     }
@@ -406,16 +408,39 @@ static void host_scan(const char *path, u32 hash)
 
 /* --- building the index ------------------------------------------------------------------------------ */
 
+/* The directories lie together, about 270 sectors, but the scan goes to and fro between parents and
+ * children: keep what has been read until the index is complete. */
+#define INDEX_WINDOWS 12
+#define INDEX_SECTORS 32
+
+static u8 *sIndexData;
+static u32 sIndexLba[INDEX_WINDOWS], sIndexNext;
+
 static const u8 *index_read(u32 lba)
 {
-    u32 avail;
-    return cached(lba, &avail);
+    u32 first = lba - lba % INDEX_SECTORS, i;
+    if (sIndexData == NULL || first < sDiscBase) {
+        u32 avail;
+        return cached(lba, &avail);
+    }
+    for (i = 0; i < INDEX_WINDOWS && sIndexLba[i] != first; i++) {}
+    if (i == INDEX_WINDOWS) {
+        i = sIndexNext++ % INDEX_WINDOWS;
+        disc_read(sIndexData + i * INDEX_SECTORS * SECTOR, first, INDEX_SECTORS);
+        sIndexLba[i] = first;
+    }
+    return sIndexData + (i * INDEX_SECTORS + lba % INDEX_SECTORS) * SECTOR;
 }
 
 static bool index_disc(void)
 {
     if (!find_disc(&sDiscBase, &sDiscMark)) return false;
-    return index_iso(index_read, sDiscBase, "data", &sDiscEnd);
+    memset(sIndexLba, 0, sizeof sIndexLba);
+    sIndexData = memalign(32, INDEX_WINDOWS * INDEX_SECTORS * SECTOR);
+    bool ok = index_iso(index_read, sDiscBase, "data", &sDiscEnd);
+    free(sIndexData);
+    sIndexData = NULL;
+    return ok;
 }
 
 /* Start with an open lid, after a restart: there is no font yet except the one of the console. */
