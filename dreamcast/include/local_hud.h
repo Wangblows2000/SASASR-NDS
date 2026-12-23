@@ -17,6 +17,7 @@ extern "C" {
 void LocalHud_Init(void *racer2);                 /* after the first HUD was set up */
 void LocalHud_Shutdown(void);
 void LocalHud_UpdateScene(void);                  /* the messages of player 2, every game step */
+void LocalHud_ShowPlace(int player, s32 place);   /* finish sign in the view of a player */
 BOOL LocalHud_DrawScenes(s32 list);               /* FALSE: one picture, draw as usual */
 BOOL LocalHud_Draw(void *hud, s32 steps);         /* sprites of both players; FALSE: draw as usual */
 void LocalHud_KeepView(int player);               /* after the 3D view of a player was drawn */

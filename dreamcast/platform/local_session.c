@@ -103,6 +103,8 @@ static struct {
     s32 section[LOCAL_PLAYERS];
     Racer *racers[LOCAL_PLAYERS];
     LocalHudState hud[LOCAL_PLAYERS];
+    u8 placeShown[LOCAL_PLAYERS];
+    s32 finishWait;         /* frames until the results open */
     u16 stamp;
 } sSplit;
 
@@ -1026,6 +1028,37 @@ void LocalMode_SendResults(void)
         if (sSplit.racers[i] != NULL && sSplit.racers[i]->isFinished)
             Race_SendRacerResult(gRace, sSplit.racers[i]);
     }
+}
+
+/* Frames between the finish of the second player and the results, which show only the first view. */
+#define FINISH_FRAMES 150
+
+/* Every player sees the finish sign and the place in the own view. Once both had time to do so
+ * the computer racers that are still on the way get their times estimated, as in a race of one
+ * player, and TRUE is returned. */
+BOOL LocalMode_IsRaceOver(void)
+{
+    s32 last = 0;
+    int i;
+
+    for (i = 0; i < LOCAL_PLAYERS; i++) {
+        const Racer *r = sSplit.racers[i];
+        if (r->isFinished && !sSplit.placeShown[i]) {
+            sSplit.placeShown[i] = 1;
+            sSplit.finishWait = FINISH_FRAMES;
+            LocalHud_ShowPlace(i, r->racePosition);
+        }
+        if (r->raceTime > last)
+            last = r->raceTime;
+    }
+    if (!LocalSession_AreHumansFinished() || --sSplit.finishWait > 0)
+        return FALSE;
+    GameMode_EstimateAiFinishTimes(NULL, (void *)last);
+    for (i = 0; i < gRace->racerCount; i++) {
+        if (!RACER(i)->isFinished)
+            Racer_FinishRace(RACER(i), 1, 0);
+    }
+    return TRUE;
 }
 
 /* GameMode_UpdateTimeWarning, but for either human. */

@@ -238,7 +238,8 @@ static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over e
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
 static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
 
-/* Messages of a player: in the middle of the view, effects over the whole screen stretched to it. */
+/* Messages of a player: in the middle of the view. What is as wide as the screen (effects, black
+ * bars) is stretched to the view. */
 static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f, 2 } };
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
@@ -322,7 +323,7 @@ static const Place *choose(const Box *b, s32 layer) {
     float w = b->x1 - b->x0, h = b->y1 - b->y0, cy = (b->y0 + b->y1) * 0.5f;
     BOOL whole = w >= 250.0f && h >= 180.0f;
     if (b->x1 <= 0.0f || b->x0 >= 256.0f || b->y1 <= 0.0f || b->y0 >= 192.0f) return NULL;
-    if (sMerged >= HALF) return whole ? &kHalfFull[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
+    if (sMerged >= HALF) return w >= 250.0f ? &kHalfFull[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
     if (sList == 0) {
         if (layer >= LAYER_BACKGROUND || whole) {
             if (sKind == KIND_BOOT) return NULL;

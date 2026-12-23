@@ -68,13 +68,12 @@ void NetRaceMode_Update(UnkStruct_02023b90 *p) {
         }
     }
 #ifdef PLATFORM_DC
-    /* The results open when both humans are done; the timer then ends the race of the others. */
-    if (p->f8[0xacc] != 0 && LocalSession_AreHumansFinished()) {
+    /* The results open when both humans are done. */
+    if (LocalMode_IsRaceOver()) {
         Race_SetState((UnkStruct_02030c44_Race_SetState *)(*(u8 * *)&gRace), 3);
         Hud_HideOverlays();
         ResultsPanel_Open(*(void **)((*(u8 * *)&gRace) + 0x58), *(u32 *)(p->f8 + 0xb58));
         LocalMode_SendResults();
-        Race_SetTimer((s32)(*(u8 * *)&gRace), 1, 0);
     }
 #endif
 }

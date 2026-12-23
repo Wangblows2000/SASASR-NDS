@@ -3,6 +3,9 @@
  * The HUD globals of the game are exchanged as a whole: gRace->hud, the scene manager with the
  * message scene, the registry that finds the objects of that scene, and three element pointers.
  * Texture, sprite and text data is shared by both players. */
+#include "engine/Graphics/Ui/UiRenderer.h"
+#include "engine/Graphics/Ui/UiTexture.h"
+#include "game/Results/ResultsPanel.h"
 #include "local_hud.h"
 #include "local_session.h"
 
@@ -70,6 +73,7 @@ static struct {
     u8 drawing;
     PlayerView views[LOCAL_PLAYERS];
     Racer *racer2;
+    UiTextureDef place;         /* finish place of player 2; the scenes share the resource */
 } sHud;
 
 DcSplit *dc_split;
@@ -257,6 +261,27 @@ void LocalHud_UpdateScene(void)
     LocalHud_Select(1);
     UiSceneManager_Update(&gUiSceneManager);
     LocalHud_Select(0);
+}
+
+/* The finish sign with the place, as ResultsPanel_Open shows it. */
+void LocalHud_ShowPlace(int player, s32 place)
+{
+    int before;
+    UiTexture *sign;
+    if (sHud.second == NULL)
+        return;
+    if (place < 1) place = 1;
+    if (place > 6) place = 6;
+    before = LocalHud_Select(player);
+    sign = (UiTexture *)UiObjectRegistry_Find(&gUiObjects, 0x8d273a4a);
+    if (player == 1 && sign != NULL && sign->textureDef != &sHud.place) {
+        sHud.place = *sign->textureDef;
+        sign->textureDef = &sHud.place;
+    }
+    UiSceneManager_SwapTexture((s32)&gUiSceneManager, 0x8d273a4a, kResultsPlaceTextures[place - 1], 0);
+    UiSceneManager_SetTexture((s32)&gUiSceneManager, 0x8d273a4a, kResultsPlaceTextures[place - 1]);
+    UiSceneManager_PlayAnim(&gUiSceneManager, 0x91081d04, 0x60b1fef3, 0x797fa9cc, 0, 1);
+    LocalHud_Select(before);
 }
 
 /* The pause menu belongs to the same scene. It is for both players and fills the picture; the

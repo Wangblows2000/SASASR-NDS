@@ -47,6 +47,7 @@ BOOL LocalSession_AreHumansFinished(void);
 BOOL LocalMode_UpdateEliminator(void *mode);      /* rules for two humans; FALSE = no local race */
 BOOL LocalMode_TimeOutEliminator(void *mode);
 BOOL LocalMode_UpdateBattle(void *mode);
+BOOL LocalMode_IsRaceOver(void);
 void LocalMode_SendResults(void);
 
 /* --- input --------------------------------------------------------------------------------- */
