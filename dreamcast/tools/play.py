@@ -17,7 +17,9 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   poke:SYMBOL[+OFF]:VALUE
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
-The serial console of the game goes to DIR/console.txt."""
+The serial console of the game goes to DIR/console.txt.
+--audio records the sound output to DIR/audio.wav; frame F of steps.txt is at about F / 59.94 seconds
+after the start; save and load begin a new recording. Blocks of silence that the recorder put in are cut out and counted."""
 import argparse
 import bisect
 import os
@@ -26,6 +28,7 @@ import signal
 import subprocess
 import sys
 import time
+import wave
 import zlib
 import struct
 from pathlib import Path
@@ -241,12 +244,35 @@ def png(raw):
     raw.unlink()
 
 
+def wav(raw):
+    """Raw recording to WAV. A late emulator leaves whole blocks of zeros between two samples of running sound; a pause of
+    the game does not end exactly at the edges of a block."""
+    n, d = 4096, raw.read_bytes()
+    blocks = [d[i:i + n] for i in range(0, len(d) - n + 1, n)]
+    zero, keep, i = bytes(n), [], 0
+    while i < len(blocks):
+        j = i
+        while j < len(blocks) and blocks[j] == zero:
+            j += 1
+        if j > i and (i == 0 or j == len(blocks) or blocks[i - 1][-16:] == zero[:16] or blocks[j][:16] == zero[:16]):
+            keep += blocks[i:j]
+        if j < len(blocks):
+            keep.append(blocks[j])
+        i = j + 1
+    with wave.open(str(raw.with_suffix(".wav")), "wb") as w:
+        w.setparams((2, 2, 44100, 0, "NONE", ""))
+        w.writeframes(b"".join(keep))
+    raw.unlink()
+    print(f"audio: {len(keep) * n / 176400:.2f} s, {len(blocks) - len(keep)} blocks of the recorder removed")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--image", default=str(B / "gdi/sasr.gdi"))
     p.add_argument("--out", default=str(B / "play"))
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--file")
+    p.add_argument("--audio", action="store_true")
     p.add_argument("steps", nargs="*")
     a = p.parse_args()
     steps = a.steps + (Path(a.file).read_text().split() if a.file else [])
@@ -257,6 +283,9 @@ def main():
     lua = out / "steps.lua"
     lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1))
     env = dict(os.environ, EMU_HOME=str(out / "emu"))
+    if a.audio:
+        env["EMU_AUDIO"] = str(out / "audio.raw")
+        (out / "audio.raw").unlink(missing_ok=True)
     with open(out / "console.txt", "wb") as con:
         e = subprocess.Popen([ROOT / "dreamcast/tools/emu.sh", a.image, lua], stdout=con, stderr=subprocess.STDOUT, env=env,
                              cwd=ROOT, start_new_session=True)
@@ -286,6 +315,8 @@ def main():
         print("\n".join(stacks(f"thread {'0' * 64} 2 0 {m[1]} {m[2]} 0\nstack {m[5]}").splitlines()[:30]))
     for m in re.finditer(r"UNALIGNED (\w+) (\w+) pc (\w+) pr (\w+)", con):
         print(m[0], "in", where(int(m[3], 16)), "from", where(int(m[4], 16)))
+    if a.audio and (out / "audio.raw").exists():
+        wav(out / "audio.raw")
     for r in out.glob("*.raw"):
         png(r)
     print(stacks(log.read_text()) if log.exists() else "no steps ran")
