@@ -1,6 +1,6 @@
 # HANDOFF.md — current state and next actions
 
-Branch: `main`. The file merge happens on `source-merge` (see its README).
+Branch: `source-merge`, started from `main` (one C file per function). Purpose: see README.md.
 
 ## State
 
