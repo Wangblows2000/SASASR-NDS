@@ -608,6 +608,7 @@ static void on_vblank(uint32_t code, void *data)
     SHARED32(0x02fffc3c)++;     /* the frame counter that game code reads directly */
     sVblank++;
     dc_os_event();
+    thd_schedule(true);         /* now, not at the next timer tick */
 }
 
 /* Runs the game's vblank handler, shows the picture and does the work of one frame. The handler comes

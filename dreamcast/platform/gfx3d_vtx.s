@@ -291,8 +291,8 @@
 	TEST	_vtx_run_test_tab, 1
 
 ! --- transforms vertices for the code that assembles and clips polygons ---
-! r4 points to a VtxGather: 0 v, 4 end, 8 d (OutVert), 12 e (VtxExtra: w, z + w, outcode), 16 argb (one
-! colour per vertex), 20 us, vs, zs, 32 lim. v, d, e and argb are moved on.
+! r4 points to a VtxGather: 0 v, 4 end, 8 d (OutVert), 12 e (VtxExtra: w, z + w, outcode, -), 16 argb (one
+! colour per vertex), 20 us, vs, zs, 32 lim, 48 any (all outcodes or-ed). v, d, e and argb are moved on.
 	.section .text.gfx3d_vtx_gather, "ax"
 	.globl	_vtx_gather
 	.align	5
@@ -300,12 +300,14 @@ _vtx_gather:
 	mov.l	r8, @-r15
 	mov.l	r9, @-r15
 	mov.l	r10, @-r15
+	mov.l	r11, @-r15
 	fmov.s	fr12, @-r15
 	fmov.s	fr13, @-r15
 	fmov.s	fr14, @-r15
 	fmov.s	fr15, @-r15
 	mov	r4, r0
 	mov.l	r4, @-r15
+	mov.l	@(48,r4), r11
 	add	#20, r0
 	mov.l	@(4,r4), r8
 	fmov.s	@r0+, fr6
@@ -389,9 +391,10 @@ _vtx_gather:
 	mov.w	@r4+, r2
 	xor	r10, r1
 	mov.l	r1, @(8,r6)
+	or	r1, r11
 	cmp/hs	r8, r4
 	bf/s	1b
-	add	#12, r6
+	add	#16, r6
 
 	mov.l	@r15+, r3
 	add	#-16, r4
@@ -399,10 +402,137 @@ _vtx_gather:
 	mov.l	r5, @(8,r3)
 	mov.l	r6, @(12,r3)
 	mov.l	r7, @(16,r3)
+	mov.l	r11, @(48,r3)
 	fmov.s	@r15+, fr15
 	fmov.s	@r15+, fr14
 	fmov.s	@r15+, fr13
 	fmov.s	@r15+, fr12
+	mov.l	@r15+, r11
+	mov.l	@r15+, r10
+	mov.l	@r15+, r9
+	rts
+	mov.l	@r15+, r8
+
+! --- the same for vertices in another order: the last word of a DlVert is the place * 32. d and e stay ---
+	.section .text.gfx3d_vtx_scatter, "ax"
+	.globl	_vtx_scatter
+	.align	5
+_vtx_scatter:
+	mov.l	r8, @-r15
+	mov.l	r9, @-r15
+	mov.l	r10, @-r15
+	mov.l	r11, @-r15
+	mov.l	r12, @-r15
+	mov.l	r13, @-r15
+	fmov.s	fr12, @-r15
+	fmov.s	fr13, @-r15
+	fmov.s	fr14, @-r15
+	fmov.s	fr15, @-r15
+	mov	r4, r0
+	mov.l	r4, @-r15
+	mov.l	@(48,r4), r11
+	add	#20, r0
+	mov.l	@(4,r4), r8
+	fmov.s	@r0+, fr6
+	mov.l	@(8,r4), r12
+	fmov.s	@r0+, fr7
+	mov.l	@(12,r4), r13
+	fmov.s	@r0+, fr8
+	mov.l	@(16,r4), r7
+	fmov.s	@r0+, fr9
+	mov.l	@r4, r4
+	fmov.s	@r0+, fr10
+	fmov.s	@r0+, fr11
+	fmov.s	@r0+, fr12
+	mov	#-32, r0
+	fldi0	fr15
+	shll8	r0
+	fmov.s	@r4+, fr0
+	shll16	r0			! 0xe0000000: vertex
+	fmov.s	@r4+, fr1
+	add	#16, r8			! the loop reads ahead
+	fmov.s	@r4+, fr2
+	fldi1	fr3
+	mov.w	@r4+, r3
+	ftrv	xmtrx, fv0
+	mov.w	@r4+, r2
+	mov	#0, r9
+	mov	#0x20, r10
+	.align	2
+! The first part of the next vertex is done while the comparisons of this one finish.
+1:	lds	r3, fpul
+	mov	#0, r1
+	float	fpul, fr4
+	mov.l	@r4+, r5
+	lds	r2, fpul
+	mov	r4, r3
+	mov	r5, r6
+	add	r12, r5
+	shlr	r6
+	movca.l	r0, @r5
+	add	#28, r3
+	float	fpul, fr5
+	add	r13, r6
+	pref	@r3
+	fcmp/gt	fr15, fr3		! not near: z > 0
+	fmov	fr2, fr13		! w
+	fmov	fr2, fr14
+	add	#32, r5
+	fmul	fr2, fr2
+	mov.l	@r7+, r2
+	fadd	fr13, fr14
+	mov.l	r9, @-r5
+	rotcl	r1
+	fmul	fr6, fr4
+	mov.l	r2, @-r5
+	fsrra	fr2
+	fcmp/gt	fr14, fr3		! far: z > 2 w
+	add	#8, r6
+	fmul	fr7, fr5
+	fmul	fr2, fr0
+	fmov.s	fr3, @-r6
+	fmul	fr2, fr1
+	fmov.s	fr13, @-r6
+	rotcl	r1
+	fmul	fr8, fr2
+	fmov.s	fr5, @-r5
+	fcmp/gt	fr0, fr9		! left
+	fmov.s	fr4, @-r5
+	fmov.s	fr2, @-r5
+	fmov.s	fr1, @-r5
+	rotcl	r1
+	fcmp/gt	fr10, fr0		! right
+	fmov.s	fr0, @-r5
+	fmov.s	@r4+, fr0
+	rotcl	r1
+	fcmp/gt	fr1, fr11		! top
+	fldi1	fr3
+	rotcl	r1
+	fcmp/gt	fr12, fr1		! bottom
+	fmov.s	@r4+, fr1
+	fmov.s	@r4+, fr2
+	mov.w	@r4+, r3
+	ftrv	xmtrx, fv0
+	rotcl	r1
+	mov.w	@r4+, r2
+	xor	r10, r1
+	mov.l	r1, @(8,r6)
+	or	r1, r11
+	cmp/hs	r8, r4
+	bf	1b
+
+	mov.l	@r15+, r3
+	add	#-16, r4
+	mov.l	r4, @r3
+	mov.l	r7, @(16,r3)
+	mov.l	r11, @(48,r3)
+	fmov.s	@r15+, fr15
+	fmov.s	@r15+, fr14
+	fmov.s	@r15+, fr13
+	fmov.s	@r15+, fr12
+	mov.l	@r15+, r13
+	mov.l	@r15+, r12
+	mov.l	@r15+, r11
 	mov.l	@r15+, r10
 	mov.l	@r15+, r9
 	rts

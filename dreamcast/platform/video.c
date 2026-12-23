@@ -36,6 +36,7 @@ static void on_vblank(uint32_t code, void *data) {
     (void)code; (void)data;
     dc_vblank_count++;
     genwait_wake_all((void *)&dc_vblank_count);
+    thd_schedule(true);     /* or the main thread would go on only at the next timer tick, up to 10 ms later */
 }
 
 static void wait_vblank(void) {
