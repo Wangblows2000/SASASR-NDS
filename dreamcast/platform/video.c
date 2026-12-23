@@ -7,6 +7,7 @@
  * memory (KOS vertex DMA mode), so the order of submission between lists is free. */
 #include "gfx3d.h"
 #include "dc_notice.h"
+#include <arch/timer.h>
 #include <kos/genwait.h>
 #include <string.h>
 
@@ -21,6 +22,7 @@ GfxOut gfx_out[GL_COUNT];
 bool dc_frame_open;
 u32 dc_frame_number = 2;
 volatile u32 dc_vblank_count;
+volatile u32 dc_frame_end_us;       /* work at the end of the last frame, read by MainLoop_RunFrame */
 
 /* The part of each of the two vertex buffers that 3D polygons fill, for frames without new ones. */
 static struct { u8 *start; u32 size; } sDrawn[2][GL_COUNT];
@@ -99,6 +101,7 @@ static void repeat_picture(void) {
 
 void dc_frame_end(void) {
     float r, g, b;
+    u32 start = (u32)timer_us_gettime64();
     if (!dc_frame_open && R_SWAP == 0 && SHOWS_3D()) {
         repeat_picture();
     } else {
@@ -119,5 +122,6 @@ void dc_frame_end(void) {
     sBuffer ^= 1;
     dc_frame_open = false;
     dc_frame_number++;
+    dc_frame_end_us = (u32)timer_us_gettime64() - start;
     wait_vblank();
 }

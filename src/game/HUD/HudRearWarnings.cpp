@@ -101,6 +101,14 @@ typedef struct {
     s32 fa0;
 } Obj_02009c78_HudRearWarnings_Update;
 
+/* Place of a sign on the bottom edge, 0x1000 = the width of the picture. On the Dreamcast the race
+ * times and the map are in the corners, so the signs share the part between them. */
+#ifdef PLATFORM_DC
+#define SIGN_X(side) (0x600 + ((side) * 0x480 >> 12))
+#else
+#define SIGN_X(side) (side)
+#endif
+
 #pragma thumb on
 void HudRearWarnings_Update(HudRearWarnings *o, Racer_02009c78_HudRearWarnings_Update *self)
 {
@@ -185,7 +193,7 @@ void HudRearWarnings_Update(HudRearWarnings *o, Racer_02009c78_HudRearWarnings_U
         ((void (*)(void *, u32, u32))UiSceneManager_SetAnimOverrides)(((u8 *)&gUiSceneManager), id, 0x82);
         s = ((UiKeyframe * (*)(void *, u32))UiSceneManager_EditTransform)(((u8 *)&gUiSceneManager), id);
         if (s != NULL) {
-            s->x = t3;
+            s->x = SIGN_X(t3);
             s->y = 0xea4;
             s->a = FX_Mul(0xff000, 0x1000 - o->racers[i].distance) >> 12;
         }
@@ -203,7 +211,7 @@ void HudRearWarnings_Update(HudRearWarnings *o, Racer_02009c78_HudRearWarnings_U
         ((void (*)(void *, u32, u32))UiSceneManager_SetAnimOverrides)(((u8 *)&gUiSceneManager), id, 0x82);
         s = ((UiKeyframe * (*)(void *, u32))UiSceneManager_EditTransform)(((u8 *)&gUiSceneManager), id);
         if (s != NULL) {
-            s->x = t5;
+            s->x = SIGN_X(t5);
             s->y = 0xdaa;
             if (o->racers[i].distance > 0x800) {
                 s->a = (u8)FX_Mul(0xff000, 0x1000 - o->projectiles[i].distance) << 1;

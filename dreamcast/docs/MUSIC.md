@@ -8,7 +8,7 @@ streams the result from the disc as AICA 4-bit ADPCM.
     python3 dreamcast/tools/convert_audio.py --only seq07 --force --wav /tmp/listen
 
 It needs Python 3 with numpy, a C compiler and the extracted ROM in `extract/eur/files`. It writes
-`build/dc/disc/data/music/*.dcs` (184 MB) and the measurements in `build/dc/music.json`, both outside git.
+`build/dc/disc/data/music/*.dcs` (190 MB) and the measurements in `build/dc/music.json`, both outside git.
 `--wav` also writes what the Dreamcast will play, with ten seconds after the jump back.
 
 ## What the converter keeps
@@ -23,6 +23,13 @@ The game never changes the tempo or pitch of the music, also not in the last lap
 A loop jumps back without a gap. The file loops a little later than the notes, so that the echo of
 the first pass is not repeated, and the converter searches an ending after which the ADPCM decoder
 is in the very state it had at the loop start. It checks this with a decoder for every file.
+
+Five sequences (seq19, seq28, seq30, seq31, seq32) set a volume or pan late in the loop that stays in
+force when the loop begins again, so the DS plays their first pass a little differently from all later
+ones. Their files hold both passes and loop over the second.
+
+The ADPCM encoder tries 16 paths at a time and shapes the noise: it takes noise out of the band from
+8 to 16 kHz, where the music is soft, and leaves more in the bass, where the music covers it.
 
 ## Sequences
 
@@ -69,7 +76,9 @@ Peak 1.0 is full scale of the DS (louder peaks clip there); level is the loudnes
 | seq33 | credits | Front end: credits screen (script) | 0:58.195 | 0:00.000 | 0:58.195 | 1.24 | -12.7 |
 | seq34 | raceintro | Course fly-by before the race | 0:32.884 | 0:06.577 | 0:32.884 | 1.52 | -9.0 |
 
-Source of all: `Audio/ssr.sdat`. The game plays music at volume 70 of 127, at 35 in the pause menu.
+Source of all: `Audio/ssr.sdat`. The game plays music at volume 70 of 127, the course fly-by (seq34) at
+100. After a pause it comes back at 35 and then at 70. During a pause the volume is 0 and the tempo 1/256; during
+an all-star move the volume is 0 and the music runs on. The port keeps a headroom of 0.75 for all sounds.
 
 ## Streamed cues
 

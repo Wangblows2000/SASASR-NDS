@@ -5,6 +5,7 @@
  * both players on this console and no transport. With no local game open every function answers
  * as the original did with networking switched off. */
 #include "local_session.h"
+#include "local_hud.h"
 
 #include "engine/Audio/STAudio.h"
 #include "engine/Core/Lookup2Hash.h"
@@ -19,6 +20,7 @@
 #include "game/HUD/Hud.h"
 #include "game/Menu/FrontEnd.h"
 #include "game/Menu/ScriptNetwork.h"
+#include "game/Menu/ScriptParams.h"
 #include "game/Menu/ScriptRace.h"
 #include "game/Network/NetEventQueue.h"
 #include "game/Network/NetHeap.h"
@@ -30,6 +32,7 @@
 #include "game/Race/GameMode.h"
 #include "game/Race/Race.h"
 #include "game/Racer/Racer.h"
+#include "game/Results/RaceResults.h"
 #include "game/Results/ResultsPanel.h"
 #include "game/Save/GameData.h"
 
@@ -88,6 +91,7 @@ static struct {
     s8 shownCell;       /* cell that carries the mark of player 2, -1 = none */
     s8 current;         /* player whose racer code runs, -1 = none */
     u8 padReady;
+    u8 duel;            /* no computer racers */
     Pad pad;            /* controller 2 */
 } sLocal = { .shownCell = -1, .current = -1 };
 
@@ -98,6 +102,8 @@ static struct {
     s32 section[LOCAL_PLAYERS];
     Racer *racers[LOCAL_PLAYERS];
     LocalHudState hud[LOCAL_PLAYERS];
+    u8 placeShown[LOCAL_PLAYERS];
+    s32 finishWait;         /* frames until the results open */
     u16 stamp;
 } sSplit;
 
@@ -287,14 +293,24 @@ void NetManager_SendPacket(UnkStruct_020431f4_NetManager_SendPacket *o, s32 pack
 static BOOL pressed(s32 counter) { return counter == 1; }
 static BOOL repeated(s32 counter) { return counter == 1 || (counter > 20 && counter % 6 == 0); }
 
-/* Row order of the character screen as character numbers; the same table is in the script. */
-static const u8 kGridCharacter[GRID_COLUMNS * GRID_ROWS] = {
-    0, 1, 10, 8, 6, 14, 13, 2, 7, 9, 16, 19, 17, 12, 15, 4, 5, 18, 3, 11
+/* Cells of the character screen in row order: racer keys of the parameter file, as in the script. */
+static const s32 kGridRacer[GRID_COLUMNS * GRID_ROWS] = {
+    53101445, 1413828183, 909366932, -1520838191, -1883632654, 1019656461, 1813534482, 915799591,
+    -132856920, 1148217397, -534267612, 635623066, -404389548, -414449508, 896835133, -971705636,
+    2006382485, -1010174560, 1209612346, -485111262
 };
 
+/* The number of the racer comes from the parameter file, the way the script asks for it. */
 static BOOL cell_owned(int cell)
 {
-    return SaveData_IsRacerOwned((u8 *)gGameData + 0x174, kGridCharacter[cell]);
+    struct { u8 head[0xc]; const u32 *args; s32 count; u32 value, type; u8 spare[8]; } call;
+    const u32 args[3] = { (u32)kGridRacer[cell], 0x17fd3550, 0xfbe46712 };
+
+    memset(&call, 0, sizeof(call));
+    call.args = args;
+    call.count = 3;
+    ScriptParams_GetRacerParam(NULL, (void *)&call);
+    return SaveData_IsRacerOwned((u8 *)gGameData + 0x174, call.value);
 }
 
 static u32 object_key(const char *prefix, int cell)
@@ -588,14 +604,26 @@ BOOL LocalSession_IsActive(void)
     return manager() != NULL && manager()->link != NULL;
 }
 
+/* Both players share one licence, so it gets the miles of the one who did better. The result list
+ * has player 1 first and then the others in the order of the grid, which player 2 leads. */
+int LocalSession_BestHuman(void)
+{
+    u8 *list;
+    if (!LocalSession_IsActive() || gRaceResults == NULL)
+        return 0;
+    list = (u8 *)RaceResults_GetCurrent((s32)gRaceResults);
+    return ResultList_GetRank(list, 1) < ResultList_GetRank(list, 0);
+}
+
 BOOL LocalSession_IsRace(void)
 {
     return sSplit.racers[1] != NULL;
 }
 
 /* Script_StartScript passes every menu change through here. The wireless "join a game" list, the
- * single-card menu and the Wi-Fi menus have no meaning on one console: the first two open the
- * lobby of a new game (what "create a game" did), the others lead to the group menu. */
+ * single-card menu and the Wi-Fi menus have no meaning on one console. These entries and the Wi-Fi
+ * entry of the main menu open the lobby of a new game (what "create a game" did), without computer
+ * racers for the join entry, which is named a duel. The Wi-Fi menu leads to the main menu. */
 u32 LocalSession_RedirectScript(u32 key)
 {
     enum {
@@ -605,13 +633,18 @@ u32 LocalSession_RedirectScript(u32 key)
         LOBBY_SERVER = 0x69589736,
         WFC_CONNECT = 0xcd26588d,
         NWFC_MENU = 0x55468db7,
-        GROUP_MENU = 0xff0adad5
+        MAIN_MENU = 0x5e20e9d3
     };
     u8 call[0x20];
     s32 zero = 0;
     void *args = &zero;
 
     switch (key) {
+    case WFC_CONNECT:
+        memset(call, 0, sizeof(call));
+        memcpy(call + 0xc, &args, sizeof(args));
+        ScriptRace_SetWfcMode(0, call);
+        /* fall through */
     case NETWORK_JOIN:
     case SINGLE_CARD:
         if (LocalSession_IsActive())
@@ -619,16 +652,19 @@ u32 LocalSession_RedirectScript(u32 key)
         memset(call, 0, sizeof(call));
         ScriptNet_ResetSession();
         ScriptNet_ResetPlayers();
+        /* the network menu, which is left out, began the results of the session */
+        RaceResults_Reset((UnkStruct_02020020 *)gRaceResults);
+        gRaceResults->raceCount = 1;
         ScriptNet_StartWirelessHost(NULL, call);
-        return LocalSession_IsActive() ? LOBBY_SERVER : GROUP_MENU;
+        sLocal.duel = key == NETWORK_JOIN;
+        return LocalSession_IsActive() ? LOBBY_SERVER : MAIN_MENU;
     case NETWORK_LOBBY:
         return LOBBY_SERVER;
-    case WFC_CONNECT:
     case NWFC_MENU:
         memset(call, 0, sizeof(call));
         memcpy(call + 0xc, &args, sizeof(args));
         ScriptRace_SetWfcMode(0, call);
-        return GROUP_MENU;
+        return MAIN_MENU;
     default:
         return key;
     }
@@ -647,7 +683,7 @@ void LocalSession_OnRacerAdded(void)
     if (!LocalSession_IsActive() || type[last] != TYPE_NETWORK)
         return;
     type[last] = TYPE_HUMAN;
-    if (*mode != MODE_RACE && *mode != MODE_ELIMINATOR)
+    if (sLocal.duel || (*mode != MODE_RACE && *mode != MODE_ELIMINATOR))
         return;
     while (*count < MAX_LOCAL_RACERS) {
         ScriptRace_AddRandomAiRacer();
@@ -699,10 +735,10 @@ void LocalSession_UpdatePads(void)
         s32 *to = &gPad->a;
         const s32 *from = &two->a;
         for (i = 0; i <= &two->down - &two->a; i++) {
-            if (to[i] == 0)
+            if (to[i] == 0 || from[i] == 1)     /* a new press counts although the other one holds it */
                 to[i] = from[i];
         }
-    } else if (gPad->start == 0) {
+    } else if (gPad->start == 0 || two->start == 1) {
         gPad->start = two->start;
     }
 }
@@ -726,6 +762,7 @@ void LocalPlayer_Enter(LocalContext *saved, const void *racer)
     int player = LocalSession_IsRace() ? player_of(racer) : -1;
 
     saved->player = sLocal.current;
+    saved->hud = (s8)LocalHud_Select(player >= 0 ? player : sLocal.current > 0);
     saved->changed = player >= 0;
     if (player < 0)
         return;
@@ -745,6 +782,7 @@ void LocalPlayer_Enter(LocalContext *saved, const void *racer)
 
 void LocalPlayer_Leave(const LocalContext *saved)
 {
+    LocalHud_Select(saved->hud);
     if (!saved->changed)
         return;
     sLocal.current = saved->player;
@@ -756,6 +794,11 @@ void LocalPlayer_Leave(const LocalContext *saved)
 int LocalPlayer_Current(void)
 {
     return sLocal.current > 0 ? sLocal.current : 0;
+}
+
+BOOL LocalPlayer_InRacer(void)
+{
+    return sLocal.current >= 0;
 }
 
 void LocalSplit_Init(void)
@@ -783,10 +826,12 @@ void LocalSplit_Init(void)
     CameraManager_SetTarget((u8 *)sSplit.second, (s32)sSplit.racers[1]);
     CameraManager_SetCamera((Obj_020103c4_CameraManager_SetCamera *)sSplit.second, 0, 0);
     Racer_InitSounds(sSplit.racers[1]);
+    LocalHud_Init(sSplit.racers[1]);
 }
 
 void LocalSplit_Shutdown(void)
 {
+    LocalHud_Shutdown();
     if (sSplit.second != NULL) {
         CameraManager_dtor((void **)sSplit.second);
         _ZdlPv(sSplit.second);
@@ -944,6 +989,7 @@ static void draw_view(void *list, s32 steps, int player, CameraManager *cameras)
     gLocalView = player + 1;
     gfx3d_set_viewport(0, player * 240, 640, 240);
     RenderList_Draw(list, steps);
+    LocalHud_KeepView(player);
     gRace->cameras = first;
     gDisplay->fovy = fovy;
     memcpy(game, &saved, 0x24);
@@ -989,6 +1035,46 @@ void LocalMode_SendResults(void)
         if (sSplit.racers[i] != NULL && sSplit.racers[i]->isFinished)
             Race_SendRacerResult(gRace, sSplit.racers[i]);
     }
+}
+
+/* Frames between the finish of the second player and the results, which show only the first view. */
+#define FINISH_FRAMES 150
+
+/* Every player sees the finish sign and the place in the own view. TRUE once both are done and
+ * had the time to see it. */
+static BOOL humans_are_done(void)
+{
+    int i;
+    for (i = 0; i < LOCAL_PLAYERS; i++) {
+        const Racer *r = sSplit.racers[i];
+        if (r->isFinished && !sSplit.placeShown[i]) {
+            sSplit.placeShown[i] = 1;
+            sSplit.finishWait = FINISH_FRAMES;
+            LocalHud_ShowPlace(i, r->racePosition);
+        }
+    }
+    return LocalSession_AreHumansFinished() && --sSplit.finishWait <= 0;
+}
+
+/* At the end the computer racers that are still on the way get their times estimated, as in a race
+ * of one player. */
+BOOL LocalMode_IsRaceOver(void)
+{
+    s32 last = 0;
+    int i;
+
+    if (!humans_are_done())
+        return FALSE;
+    for (i = 0; i < LOCAL_PLAYERS; i++) {
+        if (sSplit.racers[i]->raceTime > last)
+            last = sSplit.racers[i]->raceTime;
+    }
+    GameMode_EstimateAiFinishTimes(NULL, (void *)last);
+    for (i = 0; i < gRace->racerCount; i++) {
+        if (!RACER(i)->isFinished)
+            Racer_FinishRace(RACER(i), 1, 0);
+    }
+    return TRUE;
 }
 
 /* GameMode_UpdateTimeWarning, but for either human. */
@@ -1074,8 +1160,10 @@ BOOL LocalMode_UpdateEliminator(void *mode)
                 Racer_FinishRace(RACER(i), 1, 0);
             }
         }
-        open_results(mode, 0x10);
+        if (humans_are_done())
+            open_results(mode, 0x10);
     } else {
+        humans_are_done();              /* the sign of the one who is out */
         for (i = 0; i < LOCAL_PLAYERS; i++) {
             const Racer *r = sSplit.racers[i];
             if (!r->isFinished && racing == r->racePosition) {
@@ -1127,7 +1215,7 @@ BOOL LocalMode_UpdateBattle(void *mode)
         if (r->isEliminated && !r->isHidden)
             remove_player(r);
     }
-    if (LocalSession_AreHumansFinished())
+    if (humans_are_done())
         open_results(mode, 0x20);
     return TRUE;
 }

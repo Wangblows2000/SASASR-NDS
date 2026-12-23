@@ -39,6 +39,20 @@ is 2.5 output pixels in both directions. 3D is drawn at the full 640×480. The
 content of the second DS screen is placed on the same picture by the layout
 table in `gfx2d_layout.c`.
 
+## Menus
+
+The menus are the game's own: bytecode scripts (`FrontEndScripts.sbn`) that
+play scenes of UI packages (`Resource/SumoToolResources/Assets`). Two tools
+change these files on the way to the disc: `patch_ui.py` texts, button names
+and button pictures in all languages, `patch_scripts.py` the menu structure
+(the network entries go, "multiplayer" opens the lobby of the two-player game).
+Both check that they find the expected original.
+
+`gfx2d_layout.c` decides where each quad goes: the card of the former upper
+screen to the left, the list of the lower one to the right, title and button
+hints at full width. Scenes that need something else have their own case, and
+groups of a scene can be placed by the key of the group (`kGroups`).
+
 ## Time
 
 The game runs one update per vblank at 60 Hz and falls back to two updates per

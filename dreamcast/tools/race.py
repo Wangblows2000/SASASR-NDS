@@ -16,6 +16,7 @@
   --seed N         start of the random numbers: the same race every time
   --ds             run the original (needs py-desmume, see ds_play.py)
   --reuse          start from the emulator state that the last run left in DIR (same build only)
+  --audio          record the sound (see play.py and ds_play.py)
   --print          only print the steps, for use in other scripts
   --out DIR  --timeout SECONDS
 
@@ -138,7 +139,7 @@ def main():
     p.add_argument("--char", default="0")
     for name, value in (("racers", 6), ("type", 0), ("laps", 3), ("pickup", 0), ("difficulty", 0), ("traps", 1), ("items", 1), ("seed", 1), ("timeout", 280), ("mission", 0)):
         p.add_argument("--" + name, type=int, default=value)
-    for name in ("auto", "intro", "ds", "reuse", "print", "list", "missions"):
+    for name in ("auto", "intro", "ds", "reuse", "audio", "print", "list", "missions"):
         p.add_argument("--" + name, action="store_true")
     p.add_argument("--out", default=str(HERE.parents[1] / "build/dc/race"))
     p.add_argument("steps", nargs="*")
@@ -157,7 +158,7 @@ def main():
         print(" ".join(s))
         return
     tool = [HERE / "ds_play.py", "--out", a.out] if a.ds else [HERE / "play.py", "--out", a.out, "--timeout", str(a.timeout)]
-    sys.exit(subprocess.run([sys.executable, *tool, *s]).returncode)
+    sys.exit(subprocess.run([sys.executable, *tool, *(["--audio"] if a.audio else []), *s]).returncode)
 
 
 main()
