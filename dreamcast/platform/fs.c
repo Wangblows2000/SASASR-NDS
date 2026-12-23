@@ -21,6 +21,7 @@ void dc_os_loading_tick(void);
 #define WINDOW_SECTORS 16                       /* read ahead of small reads */
 #define NUM_WINDOWS 4
 #define DIRECT_SECTORS 64                       /* longest single transfer */
+#define KEEP_FREE (1024 * 1024)                 /* main memory that dc_files_keep leaves */
 
 /* --- index of all files and directories (no KOS calls in this part) --------------------------------- */
 
@@ -511,9 +512,89 @@ static void submit(const FsEntry *e, u32 pos, void *dst, u32 len, volatile bool 
     sem_signal(&sWork);
 }
 
+/* --- groups of files in main memory (voices.c). Only the main thread uses these functions; the worker fills
+ * the memory a piece at a time, so that other reads get their turn. */
+
+#define MAX_KEPT 8
+
+static struct {
+    u32 first, count;                           /* sectors on the disc */
+    u32 loaded;                                 /* how many of them are in memory */
+    u8 *data;
+} sKept[MAX_KEPT];
+static int sKeptCount;
+static volatile bool sPieceDone = true;
+static u32 *sPieceOwner, sPieceSectors;
+
+static bool kept_copy(const FsEntry *e, u32 pos, void *dst, u32 len)
+{
+    for (int i = 0; i < sKeptCount; i++) {
+        u32 at = e->where - sKept[i].first;
+        if (at < sKept[i].count && at * SECTOR + pos + len <= sKept[i].loaded * SECTOR) {
+            memcpy(dst, sKept[i].data + at * SECTOR + pos, len);
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The sectors of a file, or false when it does not come from the disc. */
+bool dc_file_sectors(const char *path, u32 *first, u32 *end)
+{
+    const FsEntry *e = index_find(hash_path(path));
+    if (!sOnDisc || e == NULL || e->size == FS_IS_DIR) return false;
+    *first = e->where;
+    *end = e->where + (e->size + SECTOR - 1) / SECTOR;
+    return true;
+}
+
+/* False when there is no memory for them. */
+bool dc_files_keep(u32 first, u32 end)
+{
+    for (int i = 0; i < sKeptCount; i++) {
+        if (sKept[i].first == first) return true;
+    }
+    u8 *data = sKeptCount < MAX_KEPT && dc_memory_free() > (end - first) * SECTOR + KEEP_FREE
+                   ? memalign(32, (end - first) * SECTOR) : NULL;
+    if (data == NULL) return false;
+    sKept[sKeptCount].first = first;
+    sKept[sKeptCount].count = end - first;
+    sKept[sKeptCount].loaded = 0;
+    sKept[sKeptCount++].data = data;
+    return true;
+}
+
+/* Once per frame: takes over the piece that is ready and asks for the next one. */
+void dc_files_keep_frame(void)
+{
+    if (!sPieceDone) return;
+    if (sPieceOwner != NULL) *sPieceOwner += sPieceSectors;
+    sPieceOwner = NULL;
+    for (int i = 0; i < sKeptCount; i++) {
+        u32 at = sKept[i].loaded, n = sKept[i].count - at;
+        if (n == 0) continue;
+        if (n > DIRECT_SECTORS) n = DIRECT_SECTORS;
+        FsEntry piece = { .where = sKept[i].first + at };
+        sPieceOwner = &sKept[i].loaded;
+        sPieceSectors = n;
+        submit(&piece, 0, sKept[i].data + at * SECTOR, n * SECTOR, &sPieceDone);
+        return;
+    }
+}
+
+/* Frees the memory; false while the worker still writes to it. */
+bool dc_files_drop(void)
+{
+    if (!sPieceDone) return false;
+    sPieceOwner = NULL;
+    while (sKeptCount > 0) free(sKept[--sKeptCount].data);
+    return true;
+}
+
 static void read_now(const FsEntry *e, u32 pos, void *dst, u32 len)
 {
     volatile bool done;
+    if (kept_copy(e, pos, dst, len)) return;
     if (sOnDisc && mutex_trylock(&sDiscLock) == 0) {
         bool hit = all_cached(e->where, pos, len);
         if (hit) disc_copy(e->where, pos, dst, len);

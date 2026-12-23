@@ -616,12 +616,13 @@ static void on_vblank(uint32_t code, void *data)
 /* For tests: set the variable (play.py: poke) and the free memory goes to the console. */
 vu32 dc_memory_report;
 
+u32 dc_memory_free(void) { return _arch_mem_top - 65536 - (u32)sbrk(0); }
+
 static void report_memory(void)
 {
     dc_memory_report = 0;
     struct mallinfo m = mallinfo();
-    u32 unused = _arch_mem_top - 65536 - (u32)sbrk(0);
-    dbglog(DBG_INFO, "free: main %lu KB + %u KB in pieces, video %lu KB, sound %lu KB\n", unused / 1024, m.fordblks / 1024,
+    dbglog(DBG_INFO, "free: main %lu KB + %u KB in pieces, video %lu KB, sound %lu KB\n", dc_memory_free() / 1024, m.fordblks / 1024,
            (u32)pvr_mem_available() / 1024, (u32)snd_mem_available() / 1024);
 }
 
@@ -638,6 +639,7 @@ static void service_vblank(void)
     snd_vblank();
     input_poll();
     vmu_frame();
+    voices_frame();
     notice_frame();
     sServiced = sVblank;
     irq_restore(old);

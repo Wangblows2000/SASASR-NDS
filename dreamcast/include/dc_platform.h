@@ -49,6 +49,7 @@ void gfx2d_draw(void);               /* called by dc_frame_end */
 /* --- sound (snd.c) ---------------------------------------------------------------------------- */
 void snd_init_dc(void);
 void snd_vblank(void);
+u32 dc_memory_free(void);                             /* os.c: bytes of main memory, without small pieces */
 
 /* --- files (fs.c) ------------------------------------------------------------------------------- */
 typedef struct {
@@ -57,6 +58,11 @@ typedef struct {
 } DcFile;
 bool dc_file_open(DcFile *f, const char *path);       /* path below the data directory */
 u32 dc_file_read(DcFile *f, void *dst, u32 len);
+bool dc_file_sectors(const char *path, u32 *first, u32 *end);
+bool dc_files_keep(u32 first, u32 end);               /* these sectors go to main memory */
+void dc_files_keep_frame(void);
+bool dc_files_drop(void);
+void voices_frame(void);                              /* voices.c */
 
 /* What keeps the disc from being read; notice.c tells the player. */
 enum { DISC_OK, DISC_OPEN, DISC_ERROR };

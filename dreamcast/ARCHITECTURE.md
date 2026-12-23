@@ -27,6 +27,7 @@ extracted ROM and converted for the disc by `dreamcast/tools/`.
 | `gfx3d*.c` | geometry commands, matrices, lighting, fog, display-list compiler, texture cache |
 | `gfx2d*.c` | background and sprite layers of both former screens as PVR quads, screen layout |
 | `snd*.c` | channels, sequencer/music streams, movie audio on the AICA |
+| `voices.c` | keeps the shouts of the racers in memory during a race |
 | `os.c`, `mi.c`, `fs.c`, `misc.c` | threads, time, memory, files, clock |
 | `input.c`, `vmu.c`, `save.c` | controllers, rumble, VMU screen, saves |
 | `runtime.c` | compiler helper functions |
@@ -82,3 +83,5 @@ DS Y (left) is X. Prompt text and button graphics follow the same mapping.
 - Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
   tick, up to 10 ms, and misses the vertical blank.
 - `disc_order.txt` is the order of the files on the disc. A seek takes longer than reading 100 KB.
+  During a race only the music is read: `voices.c` puts the shouts of the racers into main memory while the
+  camera flies over the track.
