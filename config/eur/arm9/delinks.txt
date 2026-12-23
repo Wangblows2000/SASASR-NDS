@@ -33383,3 +33383,56 @@ src/w665/func_02095110.c:
 src/w67/func_020b0688.c:
     complete
     .text       start:0x020b0594 end:0x020b0784
+
+src/NitroMain.c:
+    complete
+    .text       start:0x02003000 end:0x020030d0
+
+src/asm/func_020d66f4.c:
+    complete
+    .text       start:0x020d66f4 end:0x020d66fc
+
+src/asm/func_020d8e9c.c:
+    complete
+    .text       start:0x020d8e9c end:0x020d8eb4
+
+src/w661/func_02019818.c:
+    complete
+    .text       start:0x02019818 end:0x0201a424
+
+src/w667/func_0200cc04.c:
+    complete
+    .text       start:0x0200cc04 end:0x0200cc90
+
+src/w668/func_02040758.c:
+    complete
+    .text       start:0x02040758 end:0x020407b0
+
+src/w668/func_02051358.c:
+    complete
+    .text       start:0x02051358 end:0x0205138c
+
+src/w668/func_020a7218.c:
+    complete
+    .text       start:0x020a7218 end:0x020a7264
+
+src/w668/func_020c0b54.c:
+    complete
+    .text       start:0x020c0b54 end:0x020c0b80
+
+src/w690/func_020e1e90.c:
+    complete
+    .text       start:0x020e1e90 end:0x020e2334
+
+src/w700/func_0205e33c.c:
+    complete
+    .text       start:0x0205e33c end:0x0205e478
+    .bss        start:0x02118b74 end:0x02118ba8
+
+src/w701/func_02030384.c:
+    complete
+    .text       start:0x02030384 end:0x02030c44
+
+src/w702/func_020c3dc4.c:
+    complete
+    .text       start:0x020c3dc4 end:0x020c409c

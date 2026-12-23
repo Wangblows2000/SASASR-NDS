@@ -10,7 +10,7 @@ void func_020e9590(void);
 void func_0203835c(void);
 void func_020ea2a0(void);
 void func_01fffab8(void);
-void main(void);
+void NitroMain(void);
 
 asm void Entry(void) {
     mov ip, #0x4000000
@@ -83,7 +83,7 @@ asm void Entry(void) {
     bl func_020e9590
     bl func_0203835c
     bl func_020ea2a0
-    ldr r1, =main
+    ldr r1, =NitroMain
     ldr lr, =0xffff0000
     bx r1
 }
