@@ -274,7 +274,11 @@ def main():
             try:
                 e.wait(5)
             except subprocess.TimeoutExpired:
-                os.killpg(e.pid, signal.SIGKILL)
+                pass
+        try:        # the emulator may outlive the script that started it
+            os.killpg(e.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
     # The emulator's own messages are mixed into the serial output: keep them apart.
     con = (out / "console.txt").read_text(errors="replace")
     pat = r"\d\d:\d\d:\d{3} [\w./-]+:\d+ [A-Z]\[[^\n]*\n"
