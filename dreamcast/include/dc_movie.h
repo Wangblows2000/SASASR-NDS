@@ -19,9 +19,6 @@ s32 dc_movie_frame(void);
 
 void dc_movie_close(void);
 
-/* Directory with the converted game files; "/cd/data". */
-extern const char *dc_movie_dir;
-
 /* For tests: since dc_movie_open. */
 typedef struct DcMovieStats {
     u32 vblanks, shown, dropped;    /* dropped: pictures that were never drawn */

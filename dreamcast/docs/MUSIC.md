@@ -8,7 +8,7 @@ streams the result from the disc as AICA 4-bit ADPCM.
     python3 dreamcast/tools/convert_audio.py --only seq07 --force --wav /tmp/listen
 
 It needs Python 3 with numpy, a C compiler and the extracted ROM in `extract/eur/files`. It writes
-`build/dc/disc/music/*.dcs` (184 MB) and the measurements in `build/dc/music.json`, both outside git.
+`build/dc/disc/data/music/*.dcs` (184 MB) and the measurements in `build/dc/music.json`, both outside git.
 `--wav` also writes what the Dreamcast will play, with ten seconds after the jump back.
 
 ## What the converter keeps

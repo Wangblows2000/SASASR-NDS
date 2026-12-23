@@ -15,8 +15,10 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
   poke:SYMBOL[+OFF]:VALUE
+  threads                print every thread with its call stack (guessed from return addresses)
 The serial console of the game goes to DIR/console.txt."""
 import argparse
+import bisect
 import os
 import re
 import signal
@@ -79,6 +81,18 @@ local function vblank()
         local t = {}
         for j = 0, s[4] - 1 do t[#t + 1] = string.format("%08x", mem.read32(s[3] + j * 4)) end
         say(string.format("peek %s frame %d: %s", s[2], frame, table.concat(t, " "))) i = i + 1
+      elseif k == "threads" then
+        local t, n = mem.read32(s[2]), 0
+        while t ~= 0 and n < 24 do
+          local sp, w = mem.read32(t + 0xa0 + 60), {}
+          for j = 0, 7 do w[#w + 1] = string.format("%08x", mem.read32(t + 0x150 + j * 4)) end
+          say(string.format("thread %s %d %08x %08x %08x %08x", table.concat(w), mem.read32(t + 0x128), t, mem.read32(t), mem.read32(t + 4), sp))
+          w = {}
+          for j = 0, 511 do local a = sp + j * 4 if a >= 0x8c000000 and a < 0x8d000000 then w[#w + 1] = string.format("%08x", mem.read32(a)) end end
+          say("stack " .. table.concat(w, " "))
+          t, n = mem.read32(t + 0x100), n + 1
+        end
+        i = i + 1
       elseif k == "poke" then mem.write32(s[2], s[3]) i = i + 1
       elseif k == "until" then
         s.n = (s.n or 0) + 1
@@ -100,6 +114,41 @@ def symbols():
     nm = next((p for p in (os.environ.get("KOS_NM"), "/opt/toolchains/dc/sh-elf/bin/sh-elf-nm") if p and os.path.exists(p)), "nm")
     t = subprocess.run([nm, B / "sasr.elf"], capture_output=True, text=True).stdout
     return {m[2].removeprefix("_"): int(m[1], 16) for m in re.finditer(r"^(\w+) \w (\S+)$", t, re.M)}
+
+
+def stacks(text):
+    """Turn the raw 'thread' and 'stack' lines into names."""
+    elf = (B / "sasr.elf").read_bytes()
+    sym = sorted((v, k) for k, v in symbols().items() if 0x8c010000 <= v < 0x8d000000)
+    keys = [v for v, _ in sym]
+    phoff, phn = struct.unpack_from("<I", elf, 28)[0], struct.unpack_from("<H", elf, 44)[0]
+    seg = [struct.unpack_from("<8I", elf, phoff + i * 32) for i in range(phn)]
+    end = symbols().get("etext", 0x8d000000)
+
+    def code(a):
+        for _, off, va, _, fs, _, _, _ in seg:
+            if va <= a < va + fs - 1:
+                return struct.unpack_from("<H", elf, off + a - va)[0]
+        return 0
+
+    def name(a):
+        i = bisect.bisect_right(keys, a) - 1
+        return f"{sym[i][1]}+{a - keys[i]:#x}" if i >= 0 else hex(a)
+
+    out = []
+    for ln in text.splitlines():
+        w = ln.split()
+        if ln.startswith("thread "):
+            label = b"".join(struct.pack("<I", int(w[1][i:i + 8], 16)) for i in range(0, 64, 8)).split(b"\0")[0].decode("latin-1")
+            out.append(f"thread {label} state {w[2]} pc {name(int(w[4], 16))} pr {name(int(w[5], 16))}")
+        elif ln.startswith("stack "):
+            for x in w[1:]:
+                a = int(x, 16)
+                if 0x8c010000 <= a < end and not a & 1 and (code(a - 4) & 0xf0ff == 0x400b or code(a - 4) & 0xf000 == 0xb000 or code(a - 4) & 0xf0ff == 0x0003):
+                    out.append("    " + name(a))
+        else:
+            out.append(ln)
+    return "\n".join(out)
 
 
 def bits(names):
@@ -141,6 +190,8 @@ def parse(steps):
             o.append(["shots", q(a[0]), a[1], a[2]])
         elif k == "peek":
             o.append(["peek", q(a[0]), addr(a[0]), a[1] if len(a) > 1 else 1])
+        elif k == "threads":
+            o.append(["threads", addr("thd_list")])
         elif k == "poke":
             o.append(["poke", addr(a[0]), int(a[1], 0)])
         elif k == "until":
@@ -186,7 +237,7 @@ def main():
     steps = a.steps + (Path(a.file).read_text().split() if a.file else [])
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    for f in [*out.glob("*.raw"), out / "steps.txt"]:
+    for f in [*out.glob("*.raw"), *out.glob("*.png"), out / "steps.txt"]:
         f.unlink(missing_ok=True)
     lua = out / "steps.lua"
     lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1))
@@ -194,6 +245,7 @@ def main():
     with open(out / "console.txt", "wb") as con:
         e = subprocess.Popen([ROOT / "dreamcast/tools/emu.sh", a.image, lua], stdout=con, stderr=subprocess.STDOUT, env=env,
                              cwd=ROOT, start_new_session=True)
+        signal.signal(signal.SIGTERM, lambda *_: (os.killpg(e.pid, signal.SIGKILL), sys.exit(1)))
         end = time.time() + a.timeout
         log = out / "steps.txt"
         while time.time() < end and e.poll() is None:
@@ -213,9 +265,13 @@ def main():
     pat = r"\d\d:\d\d:\d{3} [\w./-]+:\d+ [A-Z]\[[^\n]*\n"
     (out / "emulator.txt").write_text("".join(re.findall(pat, con)))
     (out / "console.txt").write_text(re.sub(pat, "", con))
+    # Reported by our emulator build (see docs): name the caller.
+    for m in re.finditer(r"WILD JUMP to (\w+) pr (\w+) sp (\w+)\n(.*)\nstack(.*)", con):
+        print(f"WILD JUMP to {m[1]}\n{m[4]}")
+        print("\n".join(stacks(f"thread {'0' * 64} 2 0 {m[1]} {m[2]} 0\nstack {m[5]}").splitlines()[:30]))
     for r in out.glob("*.raw"):
         png(r)
-    print(log.read_text() if log.exists() else "no steps ran")
+    print(stacks(log.read_text()) if log.exists() else "no steps ran")
 
 
 if __name__ == "__main__":

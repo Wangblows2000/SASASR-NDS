@@ -50,6 +50,14 @@ void gfx2d_draw(void);               /* called by dc_frame_end */
 void snd_init_dc(void);
 void snd_vblank(void);
 
+/* --- files (fs.c) ------------------------------------------------------------------------------- */
+typedef struct {
+    s32 id;                          /* -1: not open */
+    u32 pos, size;                   /* pos may be set directly */
+} DcFile;
+bool dc_file_open(DcFile *f, const char *path);       /* path below the data directory */
+u32 dc_file_read(DcFile *f, void *dst, u32 len);
+
 /* --- input, VMU --------------------------------------------------------------------------------- */
 void input_init(void);
 void input_poll(void);               /* once per frame, before Pad_Update */

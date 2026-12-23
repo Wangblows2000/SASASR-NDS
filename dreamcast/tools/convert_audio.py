@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the streamed sound of the Dreamcast port from the user's own extracted ROM.
 
-    convert_audio.py [--files extract/eur/files] [--out build/dc/disc/music] [--only seq01,sonic]
+    convert_audio.py [--files extract/eur/files] [--out build/dc/disc/data/music] [--only seq01,sonic]
                      [--replace DIR [--map FILE]] [--wav DIR] [--jobs N] [--force]
 
 Every sequence of Audio/ssr.sdat becomes seqNN.dcs: played offline at 44.1 kHz stereo by
@@ -408,7 +408,7 @@ def convert(job):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--files", default=str(ROOT / "extract/eur/files"), help="extracted files of the ROM")
-    ap.add_argument("--out", default=str(ROOT / "build/dc/disc/music"))
+    ap.add_argument("--out", default=str(ROOT / "build/dc/disc/data/music"))
     ap.add_argument("--only", help="comma-separated cues, for example seq07,credits")
     ap.add_argument("--replace", help="directory with own recordings")
     ap.add_argument("--map", help="INI file that assigns recordings to cues")

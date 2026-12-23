@@ -43,7 +43,7 @@ typedef struct {
     volatile bool wanted, hold;
     volatile float vol[2];
     /* reader thread */
-    file_t fd;
+    DcFile file;
     u32 file_pos, end_pos, loop_pos;      /* in the data, bytes; loop_pos ~0: no loop */
     volatile u32 loaded;                  /* request that hdr and the ring belong to */
     volatile bool ready, eof, failed;
@@ -65,7 +65,7 @@ static u8 sRing[SND_NUM_STREAMS][MAIN_RING] __attribute__((aligned(32)));
 static u32 sSplit[2][MAX_COPY / 4] __attribute__((aligned(32)));
 static semaphore_t sReaderWake = SEM_INITIALIZER(0);
 
-const char *snd_music_dir = "/cd/music";
+const char *snd_music_dir = "music";
 
 static u32 group_samples(const Stream *s) { return s->hdr.codec == CODEC_ADPCM ? 2 * GROUP : GROUP; }
 
@@ -74,13 +74,12 @@ static u32 group_samples(const Stream *s) { return s->hdr.codec == CODEC_ADPCM ?
 static bool open_stream(Stream *s, const char *name, u32 start_ms) {
     char path[96];
     snprintf(path, sizeof(path), "%s/%s.dcs", snd_music_dir, name);
-    s->fd = fs_open(path, O_RDONLY);
-    if (s->fd == FILEHND_INVALID) {
+    if (!dc_file_open(&s->file, path)) {
         dbglog(DBG_WARNING, "sound: %s not found\n", path);
         return false;
     }
     Header *h = &s->hdr;
-    if (fs_read(s->fd, h, sizeof(*h)) != (ssize_t)sizeof(*h) || memcmp(h->magic, "DCS1", 4) != 0 ||
+    if (dc_file_read(&s->file, h, sizeof(*h)) != sizeof(*h) || memcmp(h->magic, "DCS1", 4) != 0 ||
         h->channels != 2 || h->codec > CODEC_PCM8 || h->rate == 0) {
         dbglog(DBG_WARNING, "sound: %s is not a stream\n", path);
         return false;
@@ -96,12 +95,12 @@ static bool open_stream(Stream *s, const char *name, u32 start_ms) {
     u32 first = h->codec == CODEC_PCM8 ? start_ms * (h->rate / 100) / 10 / per_group : 0;
     s->file_pos = first * (2 * GROUP) < s->end_pos ? first * (2 * GROUP) : 0;
     s->played = s->file_pos / (2 * GROUP) * per_group;
-    return fs_seek(s->fd, h->data_offset + s->file_pos, SEEK_SET) >= 0;
+    s->file.pos = h->data_offset + s->file_pos;
+    return true;
 }
 
 static void close_stream(Stream *s) {
-    if (s->fd != FILEHND_INVALID) fs_close(s->fd);
-    s->fd = FILEHND_INVALID;
+    s->file.id = -1;
 }
 
 /* Reads one block. Returns false when there is nothing to do. */
@@ -127,7 +126,7 @@ static bool reader_step(Stream *s) {
         s->loaded = request;
         return true;
     }
-    if (s->fd == FILEHND_INVALID || s->eof) return false;
+    if (s->file.id < 0 || s->eof) return false;
     u32 fill = s->written - s->taken;
     if (fill >= PRIME_SIZE) s->ready = true;
     if (MAIN_RING - fill < READ_SIZE) return false;
@@ -138,13 +137,13 @@ static bool reader_step(Stream *s) {
     if (s->file_pos & 2047) size = 2048 - (s->file_pos & 2047);
     if (size > MAIN_RING - offset) size = MAIN_RING - offset;
     if (size > s->end_pos - s->file_pos) size = s->end_pos - s->file_pos;
-    ssize_t got = size ? fs_read(s->fd, s->ring + offset, size) : 0;
+    u32 got = size ? dc_file_read(&s->file, s->ring + offset, size) : 0;
     if (got > 0) {
         got &= ~(2 * GROUP - 1);
         s->file_pos += got;
         s->written += got;
     }
-    if (got <= 0) {
+    if (got == 0) {
         if (size) dbglog(DBG_WARNING, "sound: read error in %s\n", s->name);
         s->eof = s->ready = true;
     } else if (s->file_pos >= s->end_pos) {
@@ -152,7 +151,7 @@ static bool reader_step(Stream *s) {
             s->eof = s->ready = true;
         } else {
             s->file_pos = s->loop_pos;
-            fs_seek(s->fd, s->hdr.data_offset + s->loop_pos, SEEK_SET);
+            s->file.pos = s->hdr.data_offset + s->loop_pos;
         }
     }
     return true;
@@ -291,7 +290,7 @@ void dcs_tick(void) {
 bool dcs_setup(void) {
     for (int i = 0; i < SND_NUM_STREAMS; i++) {
         Stream *s = &sStream[i];
-        s->fd = FILEHND_INVALID;
+        s->file.id = -1;
         s->vol[0] = s->vol[1] = 1.0f;
         for (int k = 0; k < 2; k++) {
             s->aica[k] = snd_mem_malloc(AICA_RING);

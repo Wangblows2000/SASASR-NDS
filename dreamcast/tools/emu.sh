@@ -19,6 +19,8 @@ Dreamcast.Region = 2
 Dreamcast.Language = ${EMU_LANGUAGE:-1}
 Debug.SerialConsoleEnabled = yes
 FastGDRomLoad = no
+Debug.GDBEnabled = ${EMU_GDB:+yes}
+Debug.GDBPort = ${EMU_GDB:-3263}
 [log]
 SH4 = no
 Verbosity = 3

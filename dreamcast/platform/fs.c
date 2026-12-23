@@ -395,13 +395,22 @@ static u32 sFirst, sUsed;                       /* protected by irq_disable */
 static semaphore_t sWork = SEM_INITIALIZER(0);
 static semaphore_t sSpace = SEM_INITIALIZER(NUM_REQUESTS);
 
-static void perform(const Request *r)
+/* Long reads give the lock back between parts, so that music streaming gets its turn. */
+static void read_locked(u32 where, u32 pos, u8 *dst, u32 len)
 {
-    mutex_lock(&sDiscLock);
-    if (sOnDisc) disc_copy(r->where, r->pos, r->dst, r->len);
-    else host_copy(r->where, r->pos, r->dst, r->len);
-    mutex_unlock(&sDiscLock);
+    while (len != 0) {
+        u32 n = len > DIRECT_SECTORS * SECTOR ? DIRECT_SECTORS * SECTOR : len;
+        mutex_lock(&sDiscLock);
+        if (sOnDisc) disc_copy(where, pos, dst, n);
+        else host_copy(where, pos, dst, n);
+        mutex_unlock(&sDiscLock);
+        pos += n;
+        dst += n;
+        len -= n;
+    }
 }
+
+static void perform(const Request *r) { read_locked(r->where, r->pos, r->dst, r->len); }
 
 static void *worker(void *unused)
 {
@@ -445,6 +454,29 @@ static void read_now(const FsEntry *e, u32 pos, void *dst, u32 len)
     }
     submit(e, pos, dst, len, &done);
     dc_os_wait_done(&done);
+}
+
+/* --- files for other platform modules (music, movie) --------------------------------------------------------
+ * All disc access goes through this file: a second reader (the KOS file system) would reset the drive
+ * under a running transfer. Callable from any thread. */
+
+bool dc_file_open(DcFile *f, const char *path)
+{
+    const FsEntry *e = index_find(hash_path(path));
+    f->id = e != NULL && e->size != FS_IS_DIR ? e - sEntry : -1;
+    f->pos = 0;
+    f->size = f->id >= 0 ? e->size : 0;
+    return f->id >= 0;
+}
+
+/* Returns the number of bytes read, less than len only at the end of the file. */
+u32 dc_file_read(DcFile *f, void *dst, u32 len)
+{
+    if (f->id < 0 || f->pos >= f->size) return 0;
+    if (len > f->size - f->pos) len = f->size - f->pos;
+    read_locked(sEntry[f->id].where, f->pos, dst, len);
+    f->pos += len;
+    return len;
 }
 
 /* --- original interface ------------------------------------------------------------------------------------- */

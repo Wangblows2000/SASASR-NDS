@@ -39,6 +39,7 @@ void OS_WaitVBlankIntr(void);
 #define SOUND_LEFT 1024u                    /* samples; a ring with less and no new data stops the clock */
 #define SETTLE 30000                        /* the driver reports a new channel's position after this time */
 #define PICTURE_LEAD 40000                  /* from here to the middle of the scan-out two frames later */
+#define HALF_FRAME 8000                     /* half a screen frame */
 
 typedef struct {
     char magic[4];                          /* "DCM1" */
@@ -49,12 +50,11 @@ typedef struct {
     u32 picture_bytes;
 } Header;
 
-const char *dc_movie_dir = "/cd/data";
 DcMovieStats dc_movie_stats;
 
 static struct {
     Header hdr;
-    file_t fd;
+    DcFile file;
     /* reader; both counters only grow */
     kthread_t *reader;
     semaphore_t room;
@@ -67,6 +67,7 @@ static struct {
     pvr_poly_hdr_t poly[2][TILES];
     u32 buffer;                             /* texture set on the screen */
     s32 shown;
+    u32 shown_at;                           /* dc_vblank_count */
     /* sound */
     u32 ring;                               /* address in sound memory, 0: silent movie */
     u32 vol;
@@ -97,9 +98,9 @@ static void *reader_thread(void *arg) {
         sem_wait(&m.room);
         if (m.quit) break;
         u8 *dst = sound_of(m.loaded);
-        ssize_t size = sound_size(m.loaded) + PICTURE_BYTES;
-        if (fs_read(m.fd, dst, size) != size) {
-            dbglog(DBG_WARNING, "movie: read error at picture %lu\n", m.loaded);
+        u32 size = sound_size(m.loaded) + PICTURE_BYTES;
+        if (dc_file_read(&m.file, dst, size) != size) {
+            dbglog(DBG_WARNING, "movie: file ends at picture %lu\n", m.loaded);
             break;
         }
         m.loaded++;
@@ -180,7 +181,7 @@ static void run(void) {
         s64 heard = (s64)(m.base + m.played) * 1000000 / m.hdr.sample_rate;
         s32 drift = (s32)(heard - m.clock);
         if (abs(drift) > dc_movie_stats.maxDrift) dc_movie_stats.maxDrift = abs(drift);
-        m.clock += abs(drift) > 50000 ? drift : drift / 16;
+        m.clock += abs(drift) > 50000 ? drift : drift / 32;
     }
     while (m.fed - m.played < AHEAD && feed()) {}
     if (m.fed - m.played < SOUND_LEFT) pause_for_disc();
@@ -222,9 +223,13 @@ static void draw(void) {
     gfx_out[GL_OP].p = p;
 }
 
-/* Chooses the picture for the clock and brings it to video memory. */
+/* Chooses the picture for the clock and brings it to video memory. A picture stays for a whole number
+ * of screen frames, normally always the same; it changes half a screen frame early or late rather than
+ * after a different number, so that motion stays even while sound and screen slowly drift apart. */
 static void choose(void) {
-    s32 due = (s32)((m.clock + PICTURE_LEAD) * m.hdr.rate_num / ((s64)m.hdr.rate_den * 1000000));
+    bool full = dc_vblank_count - m.shown_at >= (60 * m.hdr.rate_den + m.hdr.rate_num / 2) / m.hdr.rate_num;
+    s64 time = m.clock + PICTURE_LEAD + (full ? HALF_FRAME : -HALF_FRAME);
+    s32 due = (s32)(time * m.hdr.rate_num / ((s64)m.hdr.rate_den * 1000000));
     if (due >= (s32)m.loaded) due = m.loaded - 1;
     if (due <= m.shown) return;
     m.buffer ^= 1;
@@ -232,6 +237,7 @@ static void choose(void) {
     dc_movie_stats.shown++;
     dc_movie_stats.dropped += due - m.shown - 1;
     m.shown = due;
+    m.shown_at = dc_vblank_count;
 }
 
 /* --- interface --------------------------------------------------------------------------------------------- */
@@ -240,14 +246,13 @@ static bool open_file(const char *path) {
     char name[96];
     const char *dot = strrchr(path, '.');
     int n = dot ? dot - path : (int)strlen(path);
-    snprintf(name, sizeof(name), "%s/%.*s.dcm", dc_movie_dir, n, path);
-    m.fd = fs_open(name, O_RDONLY);
-    if (m.fd == FILEHND_INVALID) {
+    snprintf(name, sizeof(name), "%.*s.dcm", n, path);
+    if (!dc_file_open(&m.file, name)) {
         dbglog(DBG_WARNING, "movie: %s not found\n", name);
         return false;
     }
     static u8 sector[SECTOR] __attribute__((aligned(32)));
-    bool ok = fs_read(m.fd, sector, SECTOR) == SECTOR;
+    bool ok = dc_file_read(&m.file, sector, SECTOR) == SECTOR;
     memcpy(&m.hdr, sector, sizeof(m.hdr));
     ok = ok && memcmp(m.hdr.magic, "DCM1", 4) == 0 && m.hdr.width == WIDTH && m.hdr.height == HEIGHT &&
          m.hdr.picture_bytes == PICTURE_BYTES && m.hdr.frames && m.hdr.rate_num && m.hdr.rate_den && m.hdr.sample_rate;
@@ -260,7 +265,6 @@ s32 dc_movie_open(const char *path) {
     memset(&m, 0, sizeof(m));
     memset(&dc_movie_stats, 0, sizeof(dc_movie_stats));
     m.shown = -1;
-    m.fd = FILEHND_INVALID;
     sem_init(&m.room, SLOTS);
     if (!open_file(path)) goto fail;
     m.slots = memalign(32, SLOTS * SLOT_BYTES);
@@ -309,7 +313,6 @@ void dc_movie_close(void) {
         sem_signal(&m.room);
         thd_join(m.reader, NULL);
     }
-    if (m.fd != FILEHND_INVALID) fs_close(m.fd);
     if (m.ring) {
         thd_sleep(5);                       /* until the driver has stopped the channel */
         snd_mem_free(m.ring);
@@ -320,5 +323,4 @@ void dc_movie_close(void) {
     free(m.slots);
     sem_destroy(&m.room);
     memset(&m, 0, sizeof(m));
-    m.fd = FILEHND_INVALID;
 }

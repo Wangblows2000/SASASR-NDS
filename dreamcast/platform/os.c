@@ -901,6 +901,7 @@ void save_shutdown(void);       /* save.c: finishes writing */
 void OS_ResetSystem(s32 parameter)
 {
     (void)parameter;
+    dbglog(DBG_INFO, "OS_ResetSystem called from %p\n", __builtin_return_address(0));
     save_shutdown();
     arch_reboot();
 }

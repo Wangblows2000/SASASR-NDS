@@ -124,6 +124,10 @@ void *Heap_Alloc(u32 tag, u32 size) {
         ret = b + 1;
         n = (HeapBlock *)((u8 *)ret + size);
         while ((u8 *)(n + 1) >= h->base + h->size) {
+#ifdef PLATFORM_DC
+            extern void dc_heap_full(u32 tag, u32 size, const void *heap);
+            dc_heap_full(tag, size, h);
+#endif
         }
         b->tag = tag;
         n->heap = h;

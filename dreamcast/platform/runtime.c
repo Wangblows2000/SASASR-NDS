@@ -197,3 +197,15 @@ s32 _s32_div_f(s32 n, s32 d)
             "\t.previous\n")
 WRAP_DIV("__sdivsi3_i4i");
 WRAP_DIV("__udivsi3_i4i");
+
+/* The original spins forever when a game heap is full. Say what happened, then stop. */
+void dc_heap_full(u32 tag, u32 size, const void *heap)
+{
+    const struct { u8 *base, *cur, *top; u32 size; } *h = heap;
+    dbglog(DBG_CRITICAL, "heap %p full: tag %lu asks for %lu, used %lu of %lu\n", heap, tag, size,
+           (u32)(h->cur - h->base), h->size);
+    for (const u32 *b = (const u32 *)h->base; b && b[2]; b = (const u32 *)b[2]) {
+        dbglog(DBG_CRITICAL, "  %p tag %lu size %lu\n", (const void *)b, b[3], b[2] - (u32)b);
+    }
+    arch_panic("game heap full");
+}
