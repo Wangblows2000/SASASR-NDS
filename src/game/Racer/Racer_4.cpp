@@ -1745,6 +1745,9 @@ void Racer_SetHitImmunity(s32 p0, s32 p1) {
 #define I32(o, off) (*(s32 *)((u8 *)(o) + (off)))
 #define U8F(o, off) (*(u8 *)((u8 *)(o) + (off)))
 #define PTR(o, off) (*(u8 **)((u8 *)(o) + (off)))
+#ifdef PLATFORM_DC
+static u8 *sAllStarStreamOwner;         /* racer whose move the streamed cue belongs to */
+#endif
 
 struct Vec_0202999c {
     fx32 x, y, z;
@@ -1899,18 +1902,10 @@ extern "C" void Racer_UpdatePickup(u8 *o)
             if (PTR(o, 0x76c) != 0)
                 ASFXProp_SetState((UnkStruct_0203b75c *)PTR(o, 0x76c), 5);
 #ifdef PLATFORM_DC
-            /* Two players can be in an all-star move at once and share the stream: the last one ends it.
-             * Otherwise the second end cuts the fade-out short and the race music stays silent. */
-            BOOL shared = FALSE;
-            if (LocalSession_IsRace()) {
-                s32 n = I32((*(u8 * *)&gRace), 0x774);
-                for (s32 k = 0; k < n; k++) {
-                    u8 *r = (u8 *)gRacers[k];
-                    if (r != (u8 *)o && I32(r, 0x958) > 0)     /* frames left of the move */
-                        shared = TRUE;
-                }
-            }
-            if (!shared)
+            /* Two players can be in an all-star move at once and share the stream: only the racer who
+             * started it ends it. Otherwise the first end stops the music of the other player, and a second
+             * end during the fade-out cuts it short on a path that leaves the race music silent. */
+            if (!LocalSession_IsRace() || sAllStarStreamOwner == (u8 *)o)
 #endif
             AudioManager_StopRevengeMusic((UnkStruct_0205f20c *)(*(u8 * *)&gAudioManager));
             I32(o, 0x82c) = 0;
@@ -2089,6 +2084,9 @@ extern "C" void Racer_UpdatePickup(u8 *o)
         I32(o, 0x958) = 600;
         AudioUtil_SNPrintf(buf, 0x40, data_0210676c, data_02106140[I32(o, 0x83c)].w[0]);
         Debug_Printf(data_02106774, buf);
+#ifdef PLATFORM_DC
+        sAllStarStreamOwner = (u8 *)o;
+#endif
         AudioManager_StartRevengeMusic((UnkStruct_0205f1c0 *)(*(u8 * *)&gAudioManager), (void *)((u32 (*)(const char *))Audio_HashString)(buf));
         ((void (*)(u32, s32, s32))STAudio_Play)(0x60c4cf08, 0, 0);
         if (I32(o, 0x834) == 0) {
