@@ -1,6 +1,6 @@
 # HANDOFF.md — current state and next actions
 
-Branch: `claude/sasr-phase-b` (first branch in the repo; nothing on `main`).
+Branch: `main`. The file merge happens on `source-merge` (see its README).
 
 ## State
 
