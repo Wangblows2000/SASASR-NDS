@@ -79,8 +79,8 @@ void ge_run(u32 first, const u32 *p, const u32 *end);   /* packed command words 
 void ge_update_clip(void);
 void ge_restore(u32 level);                     /* MTX_RESTORE */
 u32 ge_light(u32 normal);                       /* NORMAL parameter -> 0x00rrggbb */
-/* Colours with alpha for leading NORMAL words; returns how many were done (the rest needs ge_light).
- * out may be the same as normals. */
+/* Colours with alpha for DLV_LIT words. Returns n, or 0 when ge_light has to do them one by one. out may
+ * be the same as normals. */
 u32 ge_light_table(u32 *out, const u32 *normals, u32 n);
 void ge_update_counters(void);
 
@@ -115,15 +115,26 @@ void gfx3d_begin_prim(void);                    /* latch polygon attributes, wri
 /* Strips without state changes between them. DLV_END marks the last vertex of a strip. Below it is
  * 0x00rrggbb, or with colors != 0 an index into the DlVert.col words that follow the DlBatch. */
 typedef struct {
-    u32 n, colors;
+    u32 n, colors, lit;             /* lit: colour words at the beginning that are DLV_LIT */
     float center[3], extent[3];     /* box around all vertices */
     float radius;                   /* sphere around the box */
 } DlBatch;
 #define DLV_END  0x10000000u
 #define DL_BATCH_COLORS 256         /* most colour words of a batch */
 void gfx3d_batch(const DlBatch *b, const DlVert *v);
-/* A whole primitive of at most DL_GATHER_MAX vertices with matrix changes between them. */
-#define DL_GATHER_MAX 192
+/* Primitives with matrix changes between their vertices, the skins of the characters. The vertices are
+ * in the order of their matrices. Behind the DlSkin: its groups, the lengths of its strips, and one
+ * DlVert.col word per vertex. DlVert.col is the place in the strips * 32 there. */
+typedef struct { u32 restore, n, lit; } DlGroup;    /* word offset of the level or DL_NONE; lit: only DLV_LIT */
+typedef struct {
+    u32 n, groups, strips;
+    u32 last_restore;               /* what the last MTX_RESTORE was, or DL_NONE */
+    u32 last_normal;                /* DlVert.col word of the last vertex with a normal, or 0 */
+} DlSkin;
+#define DL_NONE 0xffffffffu
+#define DL_GATHER_MAX 192           /* vertices */
+void gfx3d_skin(const DlSkin *s, const DlVert *v, const u32 *dl);
+/* The same one by one, for primitives with other commands between their vertices. */
 void gfx3d_mixed_begin(u32 type);
 void gfx3d_mixed_verts(const DlVert *v, u32 n);
 void gfx3d_mixed_end(void);
