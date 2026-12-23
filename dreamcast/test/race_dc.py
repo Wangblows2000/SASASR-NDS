@@ -14,7 +14,7 @@ import play
 import race_setup
 
 OFF = dict(cmd=0, seed=4, updates=8, trace=0xc, dump=0x10, autopilot=0x14, tick=0x18, races=0x1c, stop=0x20, repeat=0x24,
-           endDelay=0x28, finished=0x34, vary=0x38, setup=0x140)
+           endDelay=0x28, finished=0x34, vary=0x38, star=0x3c, setup=0x140)
 
 
 def main():
@@ -47,7 +47,8 @@ def main():
         st.append(f"dump:dc_test_trace:{a.trace * 280}:trace.bin")
     f = Path(a.out)
     f.mkdir(parents=True, exist_ok=True)
-    (f / "trace.bin").unlink(missing_ok=True)
+    for x in ("trace.bin", "trace.txt", "final.bin", "dump.bin"):
+        (f / x).unlink(missing_ok=True)
     (f / "in.txt").write_text("\n".join(st))
     r = subprocess.run([sys.executable, Path(__file__).resolve().parents[1] / "tools/play.py", "--out", a.out, "--timeout", str(a.timeout),
                         "--file", f / "in.txt"]).returncode

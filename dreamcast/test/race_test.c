@@ -12,7 +12,7 @@
 /* Offsets are used by race_dc.py. */
 volatile struct {
     s32 cmd;            /* 00: 1 start a race with "setup", 2 load mission setup W(setup,0xcc) and start,
-                         *     3 only write the settings of all missions to dc_test_dump */
+                         *     3 only collect the settings of all missions */
     u32 seed;           /* 04 */
     s32 updates;        /* 08: updates per drawn frame while racing, 0 = as the game */
     s32 trace;          /* 0c: fill dc_test_trace */
@@ -27,13 +27,16 @@ volatile struct {
     u32 fuzz;           /* 2c: random state of autopilot 2 */
     u32 keys;           /* 30: DS key bits of autopilot 2 */
     s32 finished;       /* 34: updates since the race is over */
-    s32 vary;           /* 38: every repeated race takes the next of the 24 tracks */
-    s32 unused[65];     /* 3c */
+    s32 vary;           /* 38: 1: every repeated race takes the next of the 24 tracks, 2: the next mission */
+    s32 star;           /* 3c: each racer in turn has full all-star energy for this many updates */
+    s32 unused[64];     /* 40 */
     u8 setup[0x13c];    /* 140 */
 } __attribute__((aligned(32))) dc_test = { .endDelay = 120 };
 
 #define DUMP_UPDATES 2
-u8 dc_test_dump[DUMP_UPDATES][8][0xd80] __attribute__((aligned(32)));
+u8 dc_test_dump[DUMP_UPDATES][8][0x1000] __attribute__((aligned(32)));
+
+u8 dc_test_missions[55][0x13c] __attribute__((aligned(32)));
 
 /* State before each update: Race.state | racers << 8, two random states, camera, 8 words for each racer. */
 #define TRACE_UPDATES 12000
@@ -77,7 +80,7 @@ static void start(void) {
             GameData_ResetRaceSetup(gGameData);
             W(gGameData, 0xacc + 0xcc) = m;
             ScriptRace_LoadMission();
-            memcpy(&dc_test_dump[0][0][m * 0x13c], gGameData + 0xacc, 0x13c);
+            memcpy(dc_test_missions[m], gGameData + 0xacc, 0x13c);
         }
         return;
     }
@@ -105,7 +108,7 @@ static u32 checksum(const u8 *p, int n) {
 
 void __wrap_Race_Init(void *race) {
     struct mallinfo m = mallinfo();
-    dbglog(DBG_INFO, "T init race %ld type %ld track %ld/%ld heap %d (%d from system), game heaps %ld %ld\n", dc_test.races, W(gGameData, 0xb08),
+    dbglog(DBG_INFO, "T init race %ld type %ld mission %ld track %ld/%ld heap %d (%d from system), game heaps %ld %ld\n", dc_test.races, W(gGameData, 0xb08), W(gGameData, 0xb98),
            W(gGameData, 0xb88), W(gGameData, 0xb8c), m.uordblks, m.arena, W(gHeaps, 4) - W(gHeaps, 0), W(gHeaps, 0x14) - W(gHeaps, 0x10));
     if (dc_test.races) {
         seed(gRandom, dc_test.seed);
@@ -143,6 +146,9 @@ void __wrap_Race_Update(void *race) {
             u8 *d = dc_test_dump[t - dc_test.dumpFrom][i];
             memcpy(d, gRacers[i], 0xc74);
             memcpy(d + 0xc74, (void *)W(gRacers[i], W(gRacers[i], 0x834) ? 0x6a0 : 0x6a4), 0xb4);
+            memcpy(d + 0xd28, (void *)W(gRacers[i], 0x764), 0x120);     /* RacerAnimator and AnimPlayer */
+            s32 model = W(gRacers[i], B(gRacers[i], 0xc50) ? 0xc4c : 0x40);
+            if (model) memcpy(d + 0xe48, (void *)W(model, 0x10), 0xb0);
         }
     dc_test.tick++;
     __real_Race_Update(race);
@@ -160,7 +166,9 @@ void __wrap_Race_Update(void *race) {
     if (dc_test.repeat && ((dc_test.stopAt && t >= dc_test.stopAt) || dc_test.finished > dc_test.endDelay)) {
         dc_test.repeat--;
         dc_test.seed++;
-        if (dc_test.vary) {
+        if (dc_test.vary == 2) {
+            memcpy((void *)dc_test.setup, dc_test_missions[(W(dc_test.setup, 0xcc) + 1) % 55], 0x13c);
+        } else if (dc_test.vary) {
             s32 k = W(dc_test.setup, 0xbc) * 3 + W(dc_test.setup, 0xc0) + 1;
             W(dc_test.setup, 0xbc) = k % 24 / 3;
             W(dc_test.setup, 0xc0) = k % 3;
@@ -177,6 +185,8 @@ void __wrap_EntityManager_Update(void *m) {
         gRandom[0] = dc_test.seed + dc_test.tick * 0x9e3779b9;
         gRandom[1] = gRandom[0] ^ 0x5bd1e995;
     }
+    if (dc_test.star && W(gRace, 0x774) > 0)
+        W(gRacers[dc_test.tick / dc_test.star % W(gRace, 0x774)], 0x928) = 10000;
     if (dc_test.autopilot == 1 && W(gRace, 0x77c) == 1)         /* closes the text before a mission */
         W(gPad, 0) = dc_test.tick % 32 == 0;
     if (dc_test.autopilot == 2) {
