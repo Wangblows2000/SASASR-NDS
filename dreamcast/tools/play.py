@@ -15,6 +15,10 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
   poke:SYMBOL[+OFF]:VALUE
+  pad:PORT:on|off        plug a controller into port 1..4 or pull it out
+  slot:PORT:SLOT:WHAT    put vmu, rumble or none into slot 1 or 2 of a controller
+  disc:open  disc:close  open the disc lid; put the same disc in again
+  dump:SYMBOL[+OFF]:N:NAME  write N bytes of memory to NAME.bin
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
 The serial console of the game goes to DIR/console.txt."""
@@ -99,6 +103,17 @@ local function vblank()
         if k == "save" then flycast.emulator.saveState(s[2]) else flycast.emulator.loadState(s[2]) end
         say(k .. " " .. s[2] .. " frame " .. frame)
         return
+      elseif k == "pad" then flycast.config.maple.setDeviceType(s[2], s[3]) say("pad " .. s[2] .. " " .. s[3] .. " frame " .. frame) i = i + 1
+      elseif k == "slot" then flycast.config.maple.setSubDeviceType(s[2], s[3], s[4]) say("slot " .. s[2] .. " " .. s[3] .. " " .. s[4] .. " frame " .. frame) i = i + 1
+      elseif k == "disc" then
+        i = i + 1 waitn = 2
+        if s[2] == "open" then flycast.emulator.openGdrom() else flycast.emulator.insertGdrom(flycast.state.media) end
+        say("disc " .. s[2] .. " frame " .. frame)
+        return
+      elseif k == "dump" then
+        local f = io.open(out .. s[4] .. ".bin", "wb")
+        for j = 0, s[3] - 1 do f:write(string.char(mem.read8(s[2] + j))) end
+        f:close() i = i + 1
       elseif k == "poke" then mem.write32(s[2], s[3]) i = i + 1
       elseif k == "until" then
         s.n = (s.n or 0) + 1
@@ -207,6 +222,14 @@ def parse(steps):
             o.append(["threads", addr("thd_list")])
         elif k in ("save", "load"):
             o.append([k, int(a[0])])
+        elif k == "pad":
+            o.append(["pad", a[0], 0 if a[1] == "on" else 10])
+        elif k == "slot":
+            o.append(["slot", a[0], a[1], {"vmu": 1, "rumble": 3, "none": 10}[a[2]]])
+        elif k == "disc":
+            o.append(["disc", q(a[0])])
+        elif k == "dump":
+            o.append(["dump", addr(a[0]), int(a[1], 0), q(a[2])])
         elif k == "poke":
             o.append(["poke", addr(a[0]), int(a[1], 0)])
         elif k == "until":
