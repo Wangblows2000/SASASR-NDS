@@ -189,13 +189,15 @@ static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..18
 static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
 static const Place kTable = { -2, 79.3f, 1.3f, 1 };       /* results: leaves a gap between its markers and the list */
 static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
-static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
-static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
+static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half */
+static const Place kControlsTabs = { 320, 243.4f, 1.2f, 1 };    /* the tabs below it, to the right of the hint */
+static const Place kControlsHint = { 8, 188, 1.4f, 1 };         /* up to 290 wide in Spanish */
 static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
 static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
-static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
+static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below the large logo */
 
+#define CONTROLS_TABS_TOP 116.0f
 #define FOOTER_TOP 168.0f       /* button hints on the lower screen */
 #define HEADER_CENTRE 34.0f     /* title and line on the upper screen */
 #define LAYER_BACKGROUND 240    /* from here on: full-screen backgrounds */
@@ -309,7 +311,8 @@ static const Place *choose(const Box *b, s32 layer) {
         if (sKind == KIND_BOOT) return &kBootLogos;
         if (sKind == KIND_TITLE || sKind == KIND_CREDITS) return &kFull;
         if (b->y0 >= FOOTER_TOP && h <= 24.0f) return &kFull;
-        return sKind == KIND_CONTROLS ? &kControlsLower : &kList;
+        if (sKind == KIND_CONTROLS) return cy >= CONTROLS_TABS_TOP ? &kControlsTabs : &kControlsLower;
+        return &kList;
     }
     if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
