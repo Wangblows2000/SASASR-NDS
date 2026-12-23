@@ -873,6 +873,7 @@ static const int kScale[8] = { 230, 230, 230, 230, 307, 409, 512, 614 };
 
 typedef struct { s32 value, step; } AdpcmState;
 
+
 /* Returns 0 for codes on whose saturation decoders might disagree. */
 static inline int adpcm_apply(AdpcmState *s, int code) {
     s32 d = (s->step * (2 * (code & 7) + 1)) >> 3;
@@ -900,18 +901,31 @@ void dcs_decode(const u8 *codes, long n, s16 *out) {
     }
 }
 
-typedef struct { AdpcmState s; double cost; int parent, code; } Node;
+/* The cost of a path is the energy of its error after this filter. It counts errors in the treble more,
+ * so the noise moves from there, where the music is soft, to the bass, where the music hides it, and
+ * above 16 kHz. */
+static const float sShape1 = -0.1f, sShape2 = 0.6375f; /* zeros at 0.75 and -0.85 */
+
+typedef struct { AdpcmState s; float e1, e2; double cost; int parent, code; } Node; /* e1, e2: last errors */
 
 static int node_cmp(const void *a, const void *b) {
     double x = ((const Node *)a)->cost, y = ((const Node *)b)->cost;
     return x < y ? -1 : x > y;
 }
 
+static inline void add_error(Node *q, s32 target) {
+    float e = (float)(target - q->s.value), w = e - sShape1 * q->e1 - sShape2 * q->e2;
+    q->cost += w * w;
+    q->e2 = q->e1;
+    q->e1 = e;
+}
+
 /* Expands every beam state by its best codes and keeps the `width` cheapest different states. */
 static int beam_step(const Node *beam, int n, s32 target, Node *next, int width, Node *tmp, int spread) {
     int m = 0;
     for (int i = 0; i < n; i++) {
-        s32 diff = target - beam[i].s.value;
+        s32 want = target - (s32)lrintf(sShape1 * beam[i].e1 + sShape2 * beam[i].e2);
+        s32 diff = want - beam[i].s.value;
         int sign = diff < 0 ? 8 : 0;
         s32 mag = diff < 0 ? -diff : diff;
         int k = (int)(((s64)mag * 4) / beam[i].s.step);
@@ -920,8 +934,7 @@ static int beam_step(const Node *beam, int n, s32 target, Node *next, int width,
             int code = c < 0 ? ((-c - 1) | (sign ^ 8)) : (c > 7 ? 7 : c) | sign;
             if (c > 7 && c != k - spread && k - spread < 7) continue;
             if (!adpcm_apply(&q.s, code)) continue;
-            double e = (double)(target - q.s.value);
-            q.cost += e * e;
+            add_error(&q, target);
             q.parent = i;
             q.code = code;
             tmp[m++] = q;
@@ -932,8 +945,8 @@ static int beam_step(const Node *beam, int n, s32 target, Node *next, int width,
             for (int code = 0; code < 16; code++) {
                 Node q = beam[i];
                 if (!adpcm_apply(&q.s, code)) continue;
-                double e = (double)(target - q.s.value);
-                q.cost += e * e; q.parent = i; q.code = code;
+                add_error(&q, target);
+                q.parent = i; q.code = code;
                 tmp[m++] = q;
             }
     }
@@ -979,7 +992,7 @@ static int beam_step(const Node *beam, int n, s32 target, Node *next, int width,
     return count;
 }
 
-#define BEAM 8
+#define BEAM 16 /* the parent index has 4 bits */
 #define WIDE 2048
 
 static void encode_from(const s16 *pcm, long n, AdpcmState start, u8 *codes) {
@@ -987,7 +1000,7 @@ static void encode_from(const s16 *pcm, long n, AdpcmState start, u8 *codes) {
     Node *cur = a, *nxt = b;
     int count = 1;
     u8 *back = malloc((size_t)n * BEAM);
-    a[0] = (Node){ start, 0, 0, 0 };
+    a[0] = (Node){ .s = start };
     for (long i = 0; i < n; i++) {
         count = beam_step(cur, count, pcm[i], nxt, BEAM, tmp, 1);
         for (int j = 0; j < count; j++) back[i * BEAM + j] = (u8)(nxt[j].parent << 4 | nxt[j].code);
@@ -1022,7 +1035,7 @@ int dcs_encode(const s16 *pcm, long n, long loop_len, long window, u8 *codes) {
     Node *cur = malloc(sizeof(Node) * WIDE), *nxt = malloc(sizeof(Node) * WIDE), *tmp = malloc(sizeof(Node) * WIDE * 16);
     u32 *back = malloc(sizeof(u32) * WIDE * (size_t)window);
     int count = 1, found = 0;
-    cur[0] = (Node){ start, 0, 0, 0 };
+    cur[0] = (Node){ .s = start };
     for (long i = 0; i < window && !found; i++) {
         count = beam_step(cur, count, pcm[w0 + i], nxt, WIDE, tmp, 1);
         for (int j = 0; j < count; j++) back[i * WIDE + j] = (u32)nxt[j].parent << 4 | (u32)nxt[j].code;
