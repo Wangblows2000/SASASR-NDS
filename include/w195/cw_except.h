@@ -8,7 +8,7 @@ extern "C" {
 #endif
 
 /* Unwinder context of the CodeWarrior ARM C++ exception runtime
- * (filled by func_020ea6dc, walked by func_020ea1f0). */
+ * (filled by __rethrow, walked by func_020ea1f0). */
 typedef struct ExcContext {
     u32 unk0;
     u32 unk4;

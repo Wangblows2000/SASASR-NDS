@@ -3,7 +3,7 @@
 
 #pragma thumb on
 
-void func_020ea288(u8 *p0) {
+void __end__catch(u8 *p0) {
     s32 t0 = *(u32 *)p0;
     if (t0 != 0) {
         s32 t1 = *(u32 *)((u8 *)p0 + 0x8);
