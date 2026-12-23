@@ -13,10 +13,11 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   shot:NAME              write NAME.png from the displayed framebuffer in video memory
   shots:NAME:COUNT:EVERY series of pictures
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
+                         *SYMBOL+OFF: OFF bytes into the object that the pointer SYMBOL points to (all steps)
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
-  atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same, until it is VALUE or more (signed)
+  atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   dump:SYMBOL[+OFF]:BYTES:NAME      write memory to NAME in DIR
-  poke:SYMBOL[+OFF]:VALUE
+  poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
 The serial console of the game goes to DIR/console.txt."""
@@ -64,6 +65,8 @@ local function shot(name)
   f:close()
   say("shot " .. name .. " frame " .. frame)
 end
+-- An address is a number, or {pointer, offset}.
+local function at(a) if type(a) == "table" then return mem.read32(a[1]) + a[2] end return a end
 local function vblank()
   frame = frame + 1
   while true do
@@ -81,8 +84,8 @@ local function vblank()
       elseif k == "shot" then shot(s[2]) i = i + 1
       elseif k == "shots" then seq = { name = s[2], count = s[3], every = s[4], n = 0 } i = i + 1
       elseif k == "peek" then
-        local t = {}
-        for j = 0, s[4] - 1 do t[#t + 1] = string.format("%08x", mem.read32(s[3] + j * 4)) end
+        local t, a = {}, at(s[3])
+        for j = 0, s[4] - 1 do t[#t + 1] = string.format("%08x", mem.read32(a + j * 4)) end
         say(string.format("peek %s frame %d: %s", s[2], frame, table.concat(t, " "))) i = i + 1
       elseif k == "threads" then
         local t, n = mem.read32(s[2]), 0
@@ -102,14 +105,15 @@ local function vblank()
         say(k .. " " .. s[2] .. " frame " .. frame)
         return
       elseif k == "dump" then
-        local f = io.open(out .. s[4], "wb")
-        for a = s[2], s[2] + s[3] - 1, 4 do f:write(string.pack("<I4", mem.read32(a))) end
+        local f, b = io.open(out .. s[4], "wb"), at(s[2])
+        for a = b, b + s[3] - 1, 4 do f:write(string.pack("<I4", mem.read32(a))) end
         f:close() i = i + 1
-      elseif k == "poke" then mem.write32(s[2], s[3]) i = i + 1
-      elseif k == "until" then
+      elseif k == "poke" then mem.write32(at(s[2]), s[3]) i = i + 1
+      elseif k == "pokeb" then mem.write8(at(s[2]), s[3]) i = i + 1
+      elseif k == "until" or k == "atleast" then
         s.n = (s.n or 0) + 1
-        local v = mem.read32(s[3])
-        if v == s[4] or (s[6] and v < 0x80000000 and v > s[4]) then say("reached " .. s[2] .. " frame " .. frame) i = i + 1
+        local v = mem.read32(at(s[3]))
+        if v == s[4] or (k == "atleast" and v > s[4] and v < 0x80000000) then say("reached " .. s[2] .. " frame " .. frame) i = i + 1
         elseif s.n > s[5] then say("TIMEOUT " .. s[2] .. " frame " .. frame) i = i + 1
         else return end
       elseif k == "done" then say("done frame " .. frame) log:close() i = i + 1 return end
@@ -184,6 +188,9 @@ def parse(steps):
 
     def addr(e):
         nonlocal sym
+        if e[0] == "*":
+            name, _, off = e[1:].partition("+")
+            return "{%d,%d}" % (addr(name), int(off or "0", 0))
         name, _, off = e.partition("+")
         if name.startswith("0x"):
             a = int(name, 16)
@@ -214,12 +221,12 @@ def parse(steps):
             o.append(["threads", addr("thd_list")])
         elif k in ("save", "load"):
             o.append([k, int(a[0])])
-        elif k == "poke":
-            o.append(["poke", addr(a[0]), int(a[1], 0)])
+        elif k in ("poke", "pokeb"):
+            o.append([k, addr(a[0]), int(a[1], 0)])
         elif k == "dump":
             o.append(["dump", addr(a[0]), int(a[1], 0), q(a[2])])
         elif k in ("until", "atleast"):
-            o.append(["until", q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600, "true" if k == "atleast" else "false"])
+            o.append([k, q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600])
         else:
             sys.exit("unknown step " + s)
     o.append(["done"])
