@@ -7,8 +7,8 @@
  * Race: the 3D view fills the picture. The upper-screen elements were designed around the car and
  * stay where they are (item on the left, position and lap on the right, rear warnings below).
  * From the lower screen only the information is kept, not its background: timers in the free space
- * at the top centre, the map in the lower right corner, battle health at the right edge above the
- * map. Nothing covers the car or the road ahead.
+ * at the top centre, mission stars in the lower left corner, the map in the lower right corner,
+ * battle health at the right edge above the map. Nothing covers the car or the road ahead.
  *
  * Menus: the game draws both screens with the 3D engine. The lower screen has the lists the player
  * uses, the upper one a title and a card that describes the selection. They are put together as
@@ -89,8 +89,9 @@ static const Row kRows[] = {
     /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 32, 206, 2, 1.75f, 1.75f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 32, 213, 48, 1.75f, 1.75f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 32, 171, 4, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 32, 171, 4, 1.5f, 1.5f, 0 } },
+    /* The mission clock of the upper screen is at the top centre. */
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 442, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 442, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 554, 0, 1.5f, 1.5f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 554, 0, 1.5f, 1.5f, 0 } },
 
