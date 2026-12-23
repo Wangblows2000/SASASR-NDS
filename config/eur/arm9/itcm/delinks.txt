@@ -92,3 +92,16 @@ src/w729/func_01ffd528.c:
 src/w731/func_01ff88d0.c:
     complete
     .text       start:0x01ff88d0 end:0x01ff90d8
+
+src/w730/func_01ff8118.c:
+    complete
+    .text       start:0x01ff8114 end:0x01ff88d0
+    .bss        start:0x01ffff20 end:0x01ffff24
+
+src/w721/func_01ffced8.c:
+    complete
+    .text       start:0x01ffced8 end:0x01ffd0b0
+
+src/w732/func_01ffb00c.c:
+    complete
+    .text       start:0x01ffb00c end:0x01ffced8
