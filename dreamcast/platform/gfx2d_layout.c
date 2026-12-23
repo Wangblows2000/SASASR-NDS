@@ -6,9 +6,10 @@
  *
  * Race: the 3D view fills the picture. The upper-screen elements were designed around the car and
  * stay where they are (item on the left, position and lap on the right, rear warnings below).
- * From the lower screen only the information is kept, not its background: timers in the free space
- * at the top centre, mission stars in the lower left corner, the map in the lower right corner,
- * battle health at the right edge above the map. Nothing covers the car or the road ahead.
+ * From the lower screen only the information is kept, not its background: timers or mission stars in
+ * the lower left corner, the map in the lower right corner, battle health at the right edge above the
+ * map. The top centre stays free for the messages and the mission clock of the upper screen, the
+ * bottom edge for the rear warnings, and the map is below the pause menu.
  *
  * Menus: the game draws both screens with the 3D engine. The lower screen has the lists the player
  * uses, the upper one a title and a card that describes the selection. They are put together as
@@ -87,18 +88,17 @@ static const Row kRows[] = {
     { LAYOUT_RESULTS, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
 
     /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 32, 206, 2, 1.75f, 1.75f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 32, 213, 48, 1.75f, 1.75f, 0 } },
-    /* The mission clock of the upper screen is at the top centre. */
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 442, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 442, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 554, 0, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 554, 0, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 22, 8, 368, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 22, 14, 404, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
 
     /* The map scrolls below the local racer, who stays at (128, 120). */
-    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 52, 196, 188, 454, 294, 1.25f, 1.25f, 0 } },
+    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 52, 196, 188, 461, 278, 1.2f, 1.2f, 0 } },
     /* An arena is shown whole, at (69..184, 50..166). */
-    { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 40, 196, 176, 454, 294, 1.25f, 1.25f, 0 } },
+    { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 40, 196, 176, 461, 278, 1.2f, 1.2f, 0 } },
 
     /* The wide gap between the names and the times is left out. */
     { LAYOUT_RESULTS, SUB, L(OBJ), HUD_ANY, { 12, 14, 52, 184, 460, 130, 1.25f, 1.25f, 0.5f } },
