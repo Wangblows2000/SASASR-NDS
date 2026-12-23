@@ -187,6 +187,7 @@ typedef struct Place {
 static const Place kFull = { 0, 0, 2.5f, 0 };
 static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..182) at (14..322, 131..332) */
 static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
+static const Place kTable = { -2, 79.3f, 1.3f, 1 };       /* results: leaves a gap between its markers and the list */
 static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
 static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
 static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
@@ -206,6 +207,7 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
     { 0x7d54f558, &kCard },     /* SEGA miles in the shop: racers, courses, music */
     { 0xdc374598, &kCard },
     { 0xd59fdd99, &kCard },
+    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix */
     { 0x03d5d701, NULL },       /* signal strength of the wireless link, upper and lower screen */
     { 0xc2072951, NULL },
 };
