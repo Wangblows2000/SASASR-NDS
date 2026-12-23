@@ -36,6 +36,10 @@ void NetRaceMode_Init(UnkStruct_02023b04 *p) {
         if (*(s32 *)(p->f8 + 0x834) == 0) break;
     }
     p->fc = 0;
+#ifdef PLATFORM_DC
+    /* The wireless race had no room for the race time. */
+    Hud_AddElement(*(void **)((*(u8 * *)&gRace) + 0x4c), 2, (s32)NULL);
+#endif
     Hud_AddElement(*(void **)((*(u8 * *)&gRace) + 0x4c), 9, (s32)NULL);
     tmp = kNetRaceCounterFlags;
     Hud_AddElement(*(void **)((*(u8 * *)&gRace) + 0x4c), 1, (s32)&tmp);
