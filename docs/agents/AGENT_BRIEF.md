@@ -425,3 +425,24 @@ Aggregates and address-taken locals sit above these. Locals of an inlined functi
   outside the `if` (func_02003e4c).
 - **Several call sites of one inline getter:** keep one shared getter. Separately tuned copies
   scored better but were a dead end (func_02003e4c).
+
+### Added from w720-w733 (ITCM)
+
+- **Dead stores to a vector temporary while its values stay in registers:** build it through
+  `((fx32 *)this)[n]` in the constructor or `operator=`, or through an inline with an `s32 *o`
+  output called with `(s32 *)&vec` (func_01ffced8, func_01ffe95c). The same cast pins a vector in
+  memory; if the target splits it into scalars, assign x, y, z by name (func_01ff90ec).
+- **Products computed in z, y, x order:** they are arguments of one setter call, evaluated right to
+  left. In x, y, z order they are separate statements (func_01ffedd4).
+- **Global-address loads missing at many block heads:** one vector copy far away can cause all of
+  them. Try a plain-struct copy in place of `operator=` (func_01ff90ec).
+- **`idx * size` shared where the target recomputes it, or the reverse:** change the index type, or
+  cast one use. `int` and `s32` (long) behave differently (func_01ffd528, func_01ff88d0).
+- **Spill slot of a loop counter too high:** declare it `int` where the others are s32
+  (func_01fff010).
+- **A pool word that points into the code section:** a function-local static with a run-time
+  initialiser. Its guard word is in .bss (func_01ff8118, func_01ffced8).
+- **Offset not folded into the load (`add rA,base,#ofs; ldr [rA,#8]`):** read through a local
+  pointer inside the inline, not through the parameter (func_01ffe3c0, func_01ff88d0).
+- **Slot order by inline depth:** the caller's named locals come first, then temporaries, then
+  locals of inlines, with deeper inlines lower (func_01ffd528, func_01ffe3c0).

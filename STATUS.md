@@ -1,26 +1,24 @@
 # STATUS.md — measured progress
 
-Source: `ninja` (SHA-1 gate), `ninja verify`, `ninja report`, `python3 tools/project.py progress`.
+Source: `ninja` (SHA-1 gate), `ninja verify`, `ninja report`, `python3 tools/analysis/coverage.py`.
 
 | Item | Value |
 | ---- | ----- |
 | ROM SHA-1 rebuild | identical (`8e89863a…`) |
 | GNU-ld relink | all sections match |
-| Functions (dsd) | 8,493 (main 8,466, ITCM 27) |
-| Code bytes | 985,142 |
-| Functions matched (registered TU, integrate.py count) | 7,898 (C 7,767, asm 128, asm_fallback 3) |
-| Code bytes matched | 688,956 (69.93 %; C 673,140, asm 15,524, asm_fallback 292) |
-| Unregistered main-module functions | 301 (168,744 bytes) |
-| Functions in C but unmatched | 0 tracked (near-misses: build/eur/reports/templates_nearmiss.jsonl) |
-| Functions still original bytes (asm gaps) | 1,665 |
-| Named functions | 50 (29 with evidence entries in symbol_evidence.yaml) |
-| Data recovered | none yet (all .rodata/.data/.bss in gap objects) |
+| Functions (dsd) | 8,491 (main 8,464, ITCM 27), 985,144 code bytes |
+| Functions built from source | 8,473 (C 8,326, asm 144, asm_fallback 3) |
+| Code bytes built from source | 985,068 (99.99 %; C 962,638, asm 22,138, asm_fallback 292) |
+| Functions kept as original bytes | 18 BIOS call wrappers (76 bytes) in the secure area 0x02000000–0x02000800, by design |
+| Byte-exact, but C partly inferred or contrived | listed in docs/inferred_sources.md |
+| Named functions | 56 (29 with evidence entries in symbol_evidence.yaml) |
+| Data recovered | almost none: .rodata/.data/.bss are still original bytes, except globals a source file defines |
 | Overlays | none in this ROM |
-| Compiler | dsi/1.1 default (verified); 2.0/sp2p3 for library clusters via `// cc:` (research 0003) |
+| Compiler | dsi/1.1 default; dsi/1.2 for a few files, 2.0/sp2p3 for library clusters via `// cc:` (research 0003) |
 
-Matches come from generated tiers (`src/auto`, `src/clones`) and agent workers (`src/w*`) (generated tier,
-`src/auto/`). Six `__sinit_*` lifts were rejected: they live in `.init` and
-need C++ static-initialiser TUs (build/agents/rejected/).
+"Built from source" means: match.py reports the same bytes, the file is registered in delinks.txt,
+and the ROM SHA-1 and the relink both pass with it linked in.
 
-Undercount: objdiff scores some ROM-verified functions below 100 % (e.g. Thumb `bl` to ARM
-routines that the linker turns into `blx`, and `_fdiv` with its in-code table), so they are not counted.
+objdiff undercounts. It scores about 300 of these functions below 100 % although the linked ROM is
+identical, so `ninja report` and `project.py progress` show about 83 % of code bytes. The few that
+were sampled differ only in how labels, `bl`/`blx` and in-code tables are displayed.
