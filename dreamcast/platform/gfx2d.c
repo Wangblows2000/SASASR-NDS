@@ -735,6 +735,18 @@ static void find_sprites(const u16 *oam, int entries, VisibleSprites *out) {
     }
 }
 
+/* The DS puts all sprites into one picture before it blends it, so a blended sprite that lies exactly
+ * on another one does not show twice. The tiles of the rainbow before the camera rely on it. */
+static bool same_sprite(const u16 *oam, u32 a, u32 b) {
+    const u16 *p = oam + a * 4, *q = oam + b * 4;
+    if (p[0] != q[0] || p[2] != q[2]) return false;
+    if (!(p[0] & 0x100)) return p[1] == q[1];
+    if ((p[1] ^ q[1]) & 0xc1ff) return false;
+    p = oam + (p[1] >> 9 & 31) * 16 + 3;
+    q = oam + (q[1] >> 9 & 31) * 16 + 3;
+    return p[0] == q[0] && p[4] == q[4] && p[8] == q[8] && p[12] == q[12];
+}
+
 /* Draws the sprites of one priority, the first table entry on top. */
 static void draw_sprites(int engine, u32 priority, bool behind, int layer, const DcSpriteSet *set) {
     static const u8 kSize[3][4][2] = {
@@ -754,6 +766,8 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
     const u16 *oam = set ? set->oam : dc_oam[engine];
     u32 blend = set ? set->blend : REG16(engine, 0x50), weights = set ? set->weights : REG16(engine, 0x52);
     u32 shaded = 0;
+    int mixed = 0;
+    u8 mixed_index[8];
     Fade normal = layer_fade(engine, 0x10, false), blended = layer_fade(engine, 0x10, true);
     for (int j = 0; j < sprites; j++) {
         u32 i = visible->index[j], a0 = oam[i * 4], a1 = oam[i * 4 + 1], a2 = oam[i * 4 + 2];
@@ -764,9 +778,18 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
         if (affine && a0 & 0x200) bw *= 2, bh *= 2;
         int x = a1 & 511, y = a0 & 255;
         if (x >= 256) x -= 512;
-        if (y >= SCREEN_H) y -= 256;                    /* reaches in from above */
+        /* Lines count modulo 256: a box may reach in from above, a tall one at both ends. */
+        bool twice = y < SCREEN_H && y + bh > 256;
+        if (y >= SCREEN_H) y -= 256;
         if (x + bw <= 0 || x >= SCREEN_W || y + bh <= 0) continue;
+        if (mode == 1) {
+            int k = 0;
+            while (k < mixed && !same_sprite(oam, i, mixed_index[k])) k++;
+            if (k < mixed) continue;
+            if (mixed < 8) mixed_index[mixed++] = (u8)i;
+        }
 
+again:;
         Sprite *s = NULL;
         Style style = { .list = behind ? PVR_LIST_PT_POLY : PVR_LIST_TR_POLY };
         Map m = { 0 };
@@ -806,6 +829,11 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
                      level(r->shade * normal.scale) << 24);
             }
             draw_rect(engine, 0x10, &style, &m, affine, x, y, x + bw, y + bh, r);
+        }
+        if (twice) {
+            twice = false;
+            y -= 256;
+            goto again;
         }
     }
 }
