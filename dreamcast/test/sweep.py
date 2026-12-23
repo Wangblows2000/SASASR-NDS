@@ -76,7 +76,7 @@ def run(name, out, vmu=None):
     if not reuse and "save 9" in text:
         state.write_text(build)
     if re.search(r"^done", text, re.M):     # the emulator itself may crash while it is being closed
-        text = re.sub(r"\n[^\n]*(?:SIGSEGV|Fatal error : segfault)[^\n]*", "", text)
+        text = re.sub(r"\n[^\n]*(?:SIGSEGV|Fatal error : segfault|on X server)[^\n]*", "", text)
     faults = list(dict.fromkeys(m[0].strip()[:150] for m in re.finditer(FAULTS, text)))
     pic = work / "end.png"
     if not pic.exists():
