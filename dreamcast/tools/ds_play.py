@@ -42,7 +42,7 @@ def main():
 
     def addr(x):
         if x[0] == "*":
-            name, _, off = x[1:].partition("+")
+            name, _, off = x[1:].rpartition("+") if x[1] == "*" else x[1:].partition("+")
             return mem.read_long(addr(name)) + int(off or "0", 0)
         name, _, off = x.partition("+")
         return (int(name, 16) if name.startswith("0x") else sym[name]) + int(off or "0", 0)
