@@ -6,6 +6,7 @@
  * order the game chose and costs less than per-pixel sorting. All lists are collected in main
  * memory (KOS vertex DMA mode), so the order of submission between lists is free. */
 #include "gfx3d.h"
+#include "dc_notice.h"
 #include <kos/genwait.h>
 #include <string.h>
 
@@ -110,6 +111,7 @@ void dc_frame_end(void) {
         pvr_vertbuf_written(kLists[i].list, sDrawn[sBuffer][i].size);
     }
     gfx2d_draw();
+    notice_draw();
     gfx3d_background(&r, &g, &b);
     pvr_set_bg_color(r, g, b);
     gfx3d_apply_fog();

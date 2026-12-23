@@ -7,18 +7,20 @@
  * overwritten.
  *
  * Every save has a random number. A card with a save of another number is left alone, so a save
- * that was not loaded is never destroyed. */
+ * that was not loaded is never destroyed. Problems become events that notice.c shows; a damaged save
+ * is only replaced after the player has agreed. */
 #include <stdlib.h>
 #include <string.h>
 #include <dc/vmu_pkg.h>
 #include <dc/vmufs.h>
 #include <kos/rtc.h>
-#include "dc_platform.h"
+#include "dc_notice.h"
 
 #define IMAGE_SIZE 0x10000
 #define SETTLE_MS 1000                          /* wait for more changes before writing */
 #define SETTLE_MAX_MS 5000
-#define RETRY_MS 2000                           /* look for a usable card again */
+#define START_BLOCKS 6                          /* free blocks that a new save needs */
+#define RETRY_MS 2000                           /* after a failed write to a card that is still there */
 
 /* KallistiOS changes threads only every 10 ms, so the save thread computes in short pieces and the
  * game does not wake up late. */
@@ -43,10 +45,10 @@ static void breathe(void)
 
 static u32 hash3(const u8 *p) { return ((p[0] | p[1] << 8 | p[2] << 16) * 2654435761u) >> 20; }
 
-/* work: HASH_SIZE + n entries. Returns the packed size. */
-static u32 pack(const u8 *src, u32 n, u8 *dst, u32 *work)
+/* work: HASH_SIZE + MAX_DISTANCE entries. n is at most 0x10000. Returns the packed size. */
+static u32 pack(const u8 *src, u32 n, u8 *dst, u16 *work)
 {
-    u32 *head = work, *prev = work + HASH_SIZE; /* positions + 1, 0 = none */
+    u16 *head = work, *prev = work + HASH_SIZE; /* positions + 1, 0 = none; prev is a ring */
     u32 pos = 0, out = 0, flags = 0, bit = 8;
     memset(head, 0, HASH_SIZE * sizeof *head);
     u32 pause = PIECE;
@@ -73,7 +75,9 @@ static u32 pack(const u8 *src, u32 n, u8 *dst, u32 *work)
                     from = c - 1;
                     if (len == limit) break;
                 }
-                c = prev[c - 1];
+                u32 older = prev[(c - 1) % MAX_DISTANCE];
+                if (older >= c) break;          /* its place in the ring has been used again */
+                c = older;
             }
         }
         if (best >= MIN_COPY) {
@@ -88,8 +92,8 @@ static u32 pack(const u8 *src, u32 n, u8 *dst, u32 *work)
         for (; best != 0; best--, pos++) {
             if (pos + MIN_COPY <= n) {
                 u32 h = hash3(src + pos);
-                prev[pos] = head[h];
-                head[h] = pos + 1;
+                prev[pos % MAX_DISTANCE] = head[h];
+                head[h] = (u16)(pos + 1);
             }
         }
         bit++;
@@ -156,41 +160,38 @@ static bool sDirty, sFlush;
 static u64 sFirstChange, sLastChange;
 static semaphore_t sWake = SEM_INITIALIZER(0);
 static volatile int sStatus;
+static bool sOnCard;                            /* a card has held this save during this run */
+static bool sReplaceDamaged;                    /* the player agreed */
+static volatile int sEventId;                   /* NoticeId for the main thread */
+static int sEventA, sEventB;
+static int sNeeded, sFree;                      /* blocks, when a card is full */
 
-/* --- icon: a chequered flag on a pole, two pictures -------------------------------------------------------- */
-
-static u8 sIcon[2][512];
-static const u16 kIconPalette[16] = { 0x0000, 0xf111, 0xffff, 0xfbbb, 0xf444, 0xf07d, 0xf999 };
-
-static void draw_icon(void)
+static void send_event(int id)
 {
-    static const s8 kWave[2][24] = {
-        { 0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 0, 0, -1, -1, -2, -2, -2, -2, -1, -1, 0, 0, 1, 1 },
-        { 0, 0, -1, -1, -2, -2, -2, -2, -1, -1, 0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 0, 0, -1, -1 },
-    };
-    for (int frame = 0; frame < 2; frame++) {
-        for (int y = 0; y < 32; y++) {
-            for (int x = 0; x < 32; x++) {
-                int c = 0;
-                if (x >= 3 && x <= 4 && y >= 2) c = x == 3 ? 6 : 4;         /* pole */
-                if (y >= 30 && x <= 9) c = 5;                              /* foot */
-                if (x >= 5 && x < 29) {
-                    int v = y - 5 - kWave[frame][x - 5];
-                    if (v >= 0 && v < 16) {
-                        bool white = ((x - 5) / 4 + v / 4) & 1;
-                        bool shade = kWave[frame][x - 5] < 0;
-                        c = white ? (shade ? 3 : 2) : (shade ? 4 : 1);
-                    }
-                }
-                sIcon[frame][y * 16 + x / 2] |= x & 1 ? c : c << 4;
-            }
-        }
-    }
+    sEventA = sNeeded;
+    sEventB = sFree;
+    sEventId = id;
+}
+
+/* --- icon: the picture of the original in the console's menu (make_tree.py takes it from the ROM) --- */
+
+static struct {
+    u16 palette[16];                            /* ARGB4444 */
+    u8 pixels[512];
+} sIcon;
+
+static void load_icon(void)
+{
+    DcFile f;
+    if (dc_file_open(&f, "vmu_icon.bin")) dc_file_read(&f, &sIcon, sizeof sIcon);
 }
 
 /* --- card files ---------------------------------------------------------------------------------------------- */
 
-/* Reads and checks one file. Returns 1 and the header, 0 = no such file, -1 = damaged or unreadable. */
+static bool still_there(const maple_device_t *dev) { return dev->valid && maple_enum_dev(dev->port, dev->unit) == dev; }
+
+/* Reads and checks one file. Returns 1 and the header, 0 = no such file, -1 = damaged, -2 = the card
+ * itself cannot be read. */
 static int read_file(maple_device_t *dev, const char *name, SaveHeader *h, u8 *image)
 {
     void *file = NULL;
@@ -198,6 +199,7 @@ static int read_file(maple_device_t *dev, const char *name, SaveHeader *h, u8 *i
     vmu_pkg_t pkg;
     int r = vmufs_read(dev, name, &file, &size);
     if (r == -2) return 0;
+    if (r == -1 || (r < 0 && !still_there(dev))) return -2;
     if (r < 0) return -1;
     r = -1;
     if (vmu_pkg_parse(file, size, &pkg) == 0 && pkg.data_len >= (int)sizeof *h) {
@@ -216,6 +218,7 @@ static int read_file(maple_device_t *dev, const char *name, SaveHeader *h, u8 *i
 typedef struct {
     int newest;                                 /* index in kFile, -1 = no valid save */
     int found;                                  /* bit per file that exists, valid or not */
+    bool unreadable;                            /* no card format, or it is gone */
     SaveHeader header;                          /* of the newest */
 } CardState;
 
@@ -224,10 +227,12 @@ static void examine(maple_device_t *dev, CardState *s, u8 *image, u8 *scratch)
 {
     s->newest = -1;
     s->found = 0;
+    s->unreadable = false;
     for (int i = 0; i < 2; i++) {
         SaveHeader h;
         int r = read_file(dev, kFile[i], &h, scratch);
-        if (r != 0) s->found |= 1 << i;
+        if (r == -2) s->unreadable = true;
+        else if (r != 0) s->found |= 1 << i;
         if (r == 1 && (s->newest < 0 || (s32)(h.sequence - s->header.sequence) > 0)) {
             s->newest = i;
             s->header = h;
@@ -244,7 +249,7 @@ static int write_card(maple_device_t *dev, const CardState *card)
     u8 *file = NULL;
     int size = 0;
     u8 *data = malloc(sizeof(SaveHeader) + PACKED_MAX(IMAGE_SIZE));
-    u32 *work = malloc((HASH_SIZE + IMAGE_SIZE) * sizeof *work);
+    u16 *work = malloc((HASH_SIZE + MAX_DISTANCE) * sizeof *work);
     if (data != NULL && work != NULL) {
         SaveHeader h = { .id = sSaveId, .sequence = sSequence + 1, .imageSize = IMAGE_SIZE };
         memcpy(h.magic, kMagic, 4);
@@ -252,12 +257,12 @@ static int write_card(maple_device_t *dev, const CardState *card)
         h.packedSize = pack(sSnapshot, IMAGE_SIZE, data + sizeof h, work);
         memcpy(data, &h, sizeof h);
         vmu_pkg_t pkg = {
-            .desc_short = "RACING SAVE", .desc_long = "Racing progress and settings",
-            .app_id = "SASASR-DC", .icon_cnt = 2, .icon_anim_speed = 12,
+            .desc_short = "SEGA ALL-STARS", .desc_long = "Sonic & SEGA All-Stars Racing",
+            .app_id = "SASASR-DC", .icon_cnt = 1, .icon_anim_speed = 0,
             .eyecatch_type = VMUPKG_EC_NONE, .data_len = sizeof h + h.packedSize,
-            .icon_data = sIcon[0], .data = data,
+            .icon_data = sIcon.pixels, .data = data,
         };
-        memcpy(pkg.icon_pal, kIconPalette, sizeof kIconPalette);
+        memcpy(pkg.icon_pal, sIcon.palette, sizeof sIcon.palette);
         if (vmu_pkg_build(&pkg, &file, &size) < 0) file = NULL;
     }
     free(work);
@@ -276,6 +281,9 @@ static int write_card(maple_device_t *dev, const CardState *card)
     int free_blocks = vmufs_free_blocks(dev);
     int need = size / VMU_BLOCK_SIZE;
     int r = -7;
+    sNeeded = need;
+    sFree = free_blocks < 0 ? 0 : free_blocks;
+    if (free_blocks >= need || (free_blocks >= 0 && card->found != 0)) sStatus = SAVE_WRITING;
     /* a damaged file or the older of two under the target name only wastes room */
     if (free_blocks >= 0 && (card->found >> target & 1) && vmufs_delete(dev, kFile[target]) == 0) {
         free_blocks = vmufs_free_blocks(dev);
@@ -302,61 +310,128 @@ static int write_card(maple_device_t *dev, const CardState *card)
 static int write_any(void)
 {
     int status = SAVE_NO_CARD;
-    maple_device_t *dev, *empty = NULL;
-    CardState card, emptyState = { .newest = -1 };
+    maple_device_t *dev, *usable[8];
+    CardState card, state[8];
+    int count = 0;
     u8 *scratch = malloc(IMAGE_SIZE);
     if (scratch == NULL) return SAVE_ERROR;
     for (int i = 0; (dev = maple_enum_type(i, MAPLE_FUNC_MEMCARD)) != NULL; i++) {
         examine(dev, &card, NULL, scratch);
-        if (card.newest >= 0 && card.header.id != sSaveId) {
-            if (status == SAVE_NO_CARD) status = SAVE_OTHER;
-            continue;
-        }
-        if (card.newest >= 0) {
+        if (card.newest >= 0 && card.header.id == sSaveId) {
             if ((s32)(card.header.sequence - sSequence) > 0) sSequence = card.header.sequence;
             free(scratch);
             return write_card(dev, &card);
         }
-        /* a card with our file or with room for it */
-        if (empty == NULL || (emptyState.found == 0 && card.found != 0)) {
-            empty = dev;
-            emptyState = card;
+        if (card.unreadable) {
+            if (status == SAVE_NO_CARD && still_there(dev)) status = SAVE_ERROR;
+        } else if (card.newest >= 0) {
+            if (status == SAVE_NO_CARD || status == SAVE_ERROR) status = SAVE_OTHER;
+        } else if (card.found != 0 && !sReplaceDamaged) {
+            if (status != SAVE_OTHER) status = SAVE_DAMAGED;
+        } else if (count < 8) {
+            usable[count] = dev;
+            state[count++] = card;
         }
     }
     free(scratch);
-    return empty != NULL ? write_card(empty, &emptyState) : status;
+    for (int i = 0; i < count; i++) {
+        int r = write_card(usable[i], &state[i]);
+        if (r == SAVE_OK) return r;
+        if (r == SAVE_FULL || status == SAVE_NO_CARD) status = r;
+    }
+    return status;
+}
+
+/* A bit for every memory card that is plugged in. */
+static u32 card_mask(void)
+{
+    maple_device_t *dev;
+    u32 mask = 0;
+    for (int i = 0; (dev = maple_enum_type(i, MAPLE_FUNC_MEMCARD)) != NULL; i++) mask |= 1u << (dev->port * 6 + dev->unit);
+    return mask;
+}
+
+/* A card came while there is nothing to write. A save that nobody has loaded yet is worth a question. */
+static void look_for_save(void)
+{
+    maple_device_t *dev;
+    CardState card;
+    if (sOnCard) return;
+    u8 *scratch = malloc(IMAGE_SIZE);
+    if (scratch == NULL) return;
+    for (int i = 0; (dev = maple_enum_type(i, MAPLE_FUNC_MEMCARD)) != NULL; i++) {
+        examine(dev, &card, NULL, scratch);
+        if (card.newest >= 0 && card.header.id != sSaveId) {
+            sStatus = SAVE_OTHER;
+            send_event(NOTICE_OTHER_SAVE);
+            break;
+        }
+    }
+    free(scratch);
+}
+
+/* What the player has to know after a try. */
+static void report(int before, int status, bool newChanges)
+{
+    static const u8 kEvent[] = {
+        [SAVE_OK] = NOTICE_SAVED, [SAVE_NO_CARD] = NOTICE_REMOVED, [SAVE_FULL] = NOTICE_FULL,
+        [SAVE_OTHER] = NOTICE_OTHER_SAVE, [SAVE_DAMAGED] = NOTICE_DAMAGED, [SAVE_ERROR] = NOTICE_WRITE_ERROR,
+    };
+    if (status != before) {
+        if (status != SAVE_OK) dbglog(DBG_WARNING, "save: %s\n", save_status_text(status));
+        send_event(kEvent[status]);
+    } else if (status != SAVE_OK && status != SAVE_NO_CARD && newChanges) {
+        send_event(NOTICE_NOT_SAVED);
+    }
 }
 
 static void *save_thread(void *unused)
 {
-    u64 retry = 0;
+    u64 retry = 0, tried = 0;
+    u32 cards = card_mask();
+    int failure = SAVE_OK;
     (void)unused;
     sBackground = true;
     for (;;) {
         sem_wait_timed(&sWake, 500);
+        u32 mask = card_mask();
+        bool newCard = (mask & ~cards) != 0;
+        cards = mask;
         mutex_lock(&sLock);
         u64 now = timer_ms_gettime64();
-        bool go = sDirty && (sFlush || ((now - sLastChange >= SETTLE_MS ||
-                                         now - sFirstChange >= SETTLE_MAX_MS) && now >= retry));
+        bool newChanges = sDirty && sLastChange > tried;
+        bool settled = now - sLastChange >= SETTLE_MS || now - sFirstChange >= SETTLE_MAX_MS;
+        bool go = sDirty && (sFlush || newCard || (newChanges && settled) || (failure == SAVE_ERROR && now >= retry));
         if (go) {
             memcpy(sSnapshot, sImage, IMAGE_SIZE);
             sDirty = false;
+            tried = now;
         }
         mutex_unlock(&sLock);
         if (go) {
             int before = sStatus;
-            sStatus = SAVE_WRITING;
+            if (newCard) thd_sleep(300);        /* the plug may still be moving */
             int status = write_any();
-            if (status != SAVE_OK) {
-                if (status != before) dbglog(DBG_WARNING, "save: %s\n", save_status_text(status));
+            if (status == SAVE_ERROR) {
+                thd_sleep(500);                 /* until a missing card is noticed */
+                cards = card_mask();
+                if (cards == 0) status = SAVE_NO_CARD;
+            }
+            if (status == SAVE_OK) {
+                sOnCard = true;
+                sReplaceDamaged = false;
+            } else {
                 mutex_lock(&sLock);
                 sDirty = true;
                 mutex_unlock(&sLock);
                 retry = timer_ms_gettime64() + RETRY_MS;
-            } else {
-                retry = 0;
             }
+            failure = status;
             sStatus = status;
+            report(before, status, newChanges);
+        } else if (newCard) {
+            thd_sleep(300);
+            look_for_save();
         }
         sFlush = false;
     }
@@ -378,40 +453,87 @@ const char *save_status_text(int status)
     }
 }
 
-/* Writes the last changes before a restart. Gives up after 20 seconds. */
-void save_shutdown(void)
+/* The next message for the player, once. */
+int save_event(int *a, int *b)
 {
-    if (!sDirty && sStatus != SAVE_WRITING) return;
-    for (int i = 0; i < 200 && (i == 0 || sFlush || sStatus == SAVE_WRITING); i++) {
-        if (i == 0) {
-            sFlush = true;
-            sem_signal(&sWake);
-        }
-        thd_sleep(100);
+    int id = sEventId;
+    *a = sEventA;
+    *b = sEventB;
+    sEventId = NOTICE_NONE;
+    return id;
+}
+
+int save_event_waiting(void) { return sEventId; }
+
+void save_answer(int notice, bool yes)
+{
+    if (!yes) return;
+    if (notice == NOTICE_DAMAGED) {
+        sReplaceDamaged = true;
+        sFlush = true;
+        sem_signal(&sWake);
+    } else if (notice == NOTICE_OTHER_SAVE) {
+        sDirty = false;                         /* the player gives this progress up */
+        dc_soft_reset();
     }
 }
 
-/* Loads the newest save of the first card that has one. */
-void save_init(void)
+/* Starts writing the last changes. TRUE while it is worth waiting. */
+bool save_flush(void)
+{
+    static bool asked;
+    if (sStatus == SAVE_WRITING || sFlush) return true;
+    if (!sDirty || asked) return false;
+    asked = true;
+    sFlush = true;
+    sem_signal(&sWake);
+    return true;
+}
+
+/* Loads the save of the first card that has one; of several copies the newest. */
+void save_load(void)
 {
     maple_device_t *dev;
     CardState card;
-    bool loaded = false, damaged = false;
-    draw_icon();
-    memset(sImage, 0xff, IMAGE_SIZE);           /* an unused chip */
-    int i = 0;
-    for (; !loaded && (dev = maple_enum_type(i, MAPLE_FUNC_MEMCARD)) != NULL; i++) {
-        examine(dev, &card, sImage, sSnapshot);
+    bool loaded = false, damaged = false, unreadable = false;
+    int i = 0, best = 0;
+    u8 *work = malloc(2 * IMAGE_SIZE);
+    if (work == NULL) arch_panic("save: no memory");
+    for (; (dev = maple_enum_type(i, MAPLE_FUNC_MEMCARD)) != NULL; i++) {
+        examine(dev, &card, work, work + IMAGE_SIZE);
         if (card.newest >= 0) {
+            if (loaded && (card.header.id != sSaveId || (s32)(card.header.sequence - sSequence) <= 0)) continue;
+            memcpy(sImage, work, IMAGE_SIZE);
             loaded = true;
             sSaveId = card.header.id;
             sSequence = card.header.sequence;
+        } else if (card.unreadable) {
+            unreadable = true;
         } else if (card.found != 0) {
             damaged = true;
+        } else {
+            int n = vmufs_free_blocks(dev);
+            if (n >= best) best = n + 1;        /* 0 = no usable card */
         }
     }
-    sStatus = loaded ? SAVE_OK : damaged ? SAVE_DAMAGED : i == 0 ? SAVE_NO_CARD : SAVE_OK;
-    if (!loaded) sSaveId = (u32)rtc_unix_secs() * 2654435761u ^ (u32)timer_us_gettime64();
+    free(work);
+    sOnCard = loaded;
+    sNeeded = START_BLOCKS;
+    sFree = best > 0 ? best - 1 : 0;
+    if (loaded) sStatus = SAVE_OK;
+    else if (i == 0) sStatus = SAVE_NO_CARD, send_event(NOTICE_NO_VMU);
+    else if (damaged) sStatus = SAVE_DAMAGED, send_event(NOTICE_DAMAGED);
+    else if (best > START_BLOCKS) sStatus = SAVE_OK;
+    else if (best > 0) sStatus = SAVE_FULL, send_event(NOTICE_FULL);
+    else if (unreadable) sStatus = SAVE_ERROR, send_event(NOTICE_WRITE_ERROR);
+}
+
+void save_init(void)
+{
+    load_icon();
+    memset(sImage, 0xff, IMAGE_SIZE);           /* an unused chip */
+    sSaveId = (u32)rtc_unix_secs() * 2654435761u ^ (u32)timer_us_gettime64();
+    save_load();
     kthread_attr_t attr = { .create_detached = true, .stack_size = 0x4000, .prio = PRIO_DEFAULT + 2, .label = "save" };
     if (thd_create_ex(&attr, save_thread, NULL) == NULL) arch_panic("save: no memory");
 }

@@ -18,7 +18,7 @@
 #include <kos/genwait.h>
 #include <dc/flashrom.h>
 #include <dc/vblank.h>
-#include "dc_platform.h"
+#include "dc_notice.h"
 
 /* The game's heaps take 0x2b2c00 bytes of the main arena, whatever its size is. */
 #define MAIN_ARENA_SIZE 0x300000
@@ -622,6 +622,7 @@ static void service_vblank(void)
     snd_vblank();
     input_poll();
     vmu_frame();
+    notice_frame();
     sServiced = sVblank;
     irq_restore(old);
     sInService = false;
@@ -895,21 +896,60 @@ void OS_Init(void)
     OS_InitAlarm();
 }
 
-void save_shutdown(void);       /* save.c: finishes writing */
+/* --- restart -------------------------------------------------------------------------------------------------- */
+
+/* The program is loaded again from the disc, without the way through the console's start-up. Two words
+ * below the program, where the loader of the disc used to be, say that this was the case. */
+#define RESTART_MARK ((vu32 *)0xac00fff0)
+#define RESTART_MAGIC 0x52535431u
+
+static void restart(void) __attribute__((noreturn));
+static void restart(void)
+{
+    DcFile f;
+    snd_halt();
+    if (sArenaHi[0] != 0 && dc_file_open(&f, "program.bin") && f.size <= MAIN_ARENA_SIZE) {
+        void *image = (void *)(sArenaHi[0] - MAIN_ARENA_SIZE);
+        if (dc_file_read(&f, image, f.size) == f.size) {
+            RESTART_MARK[0] = RESTART_MAGIC;
+            RESTART_MARK[1] = ~RESTART_MAGIC;
+            arch_exec(image, (f.size + 3) & ~3u);
+        }
+    }
+    arch_reboot();
+}
+
+/* True once after a restart. */
+bool dc_was_restarted(void)
+{
+    bool yes = RESTART_MARK[0] == RESTART_MAGIC && RESTART_MARK[1] == ~RESTART_MAGIC;
+    RESTART_MARK[0] = 0;
+    return yes;
+}
+
+void dc_soft_reset(void)
+{
+    bool leave = notice_at_title();
+    notice_finish_saving();
+    if (!leave) restart();
+    snd_halt();
+    arch_set_exit_path(ARCH_EXIT_MENU);
+    arch_exit();
+    for (;;) {}
+}
 
 /* The original reloads the program from the card. */
 void OS_ResetSystem(s32 parameter)
 {
     (void)parameter;
     dbglog(DBG_INFO, "OS_ResetSystem called from %p\n", __builtin_return_address(0));
-    save_shutdown();
-    arch_reboot();
+    notice_finish_saving();
+    restart();
 }
 
 void OS_Terminate(void)
 {
     dbglog(DBG_CRITICAL, "OS_Terminate called from %p\n", __builtin_return_address(0));
-    save_shutdown();
     arch_abort();
 }
 

@@ -58,21 +58,46 @@ typedef struct {
 bool dc_file_open(DcFile *f, const char *path);       /* path below the data directory */
 u32 dc_file_read(DcFile *f, void *dst, u32 len);
 
+/* What keeps the disc from being read; notice.c tells the player. */
+enum { DISC_OK, DISC_OPEN, DISC_ERROR };
+int dc_disc_trouble(void);
+
+/* --- movie (movie.c) ---------------------------------------------------------------------------- */
+bool dc_movie_is_open(void);
+
 /* --- input, VMU --------------------------------------------------------------------------------- */
 void input_init(void);
 void input_poll(void);               /* once per frame, before Pad_Update */
 u16 input_ds_keys(int player);       /* held buttons in DS PAD_* bits, after the A/B and X/Y swap */
 void input_analog(int player, int *x, int *y); /* stick, -127..127, right and down positive */
 bool input_connected(int player);
+maple_device_t *input_pad(int player); /* its controller, NULL = none */
+void input_hold(bool on);            /* the game sees no buttons; those held at the end count again after release */
+u16 input_pressed(void);             /* buttons that went down in this frame, also while the game is held */
+u16 input_pressed_by(int player);
+bool input_reset_requested(void);    /* A + B + X + Y + Start, once per press */
 void vmu_screen_init(void);          /* vmu.c; KallistiOS itself has a function vmu_init */
 void vmu_frame(void);
 
 /* --- save data on the memory card (save.c) -------------------------------------------------------- */
 enum { SAVE_OK, SAVE_WRITING, SAVE_NO_CARD, SAVE_FULL, SAVE_OTHER, SAVE_DAMAGED, SAVE_ERROR };
-void save_init(void);                /* loads the save; before the game starts */
+void save_init(void);                /* loads the save; before the game starts, after the file system */
+void save_load(void);                /* again, when a card has come before the start */
 int save_status(void);
-const char *save_status_text(int status); /* English message, "" when all is well */
-void save_shutdown(void);            /* writes the last changes before a restart */
+const char *save_status_text(int status); /* for the log */
+int save_event(int *a, int *b);      /* NoticeId for the player and its numbers, once */
+int save_event_waiting(void);
+void save_answer(int notice, bool yes);
+bool save_flush(void);               /* writes the last changes now; true while it is not finished */
+
+/* --- messages (notice.c, dc_notice.h) and restart (os.c) --------------------------------------------- */
+bool notice_at_title(void);
+void notice_finish_saving(void);     /* waits for save_flush with a picture on the screen */
+void dc_soft_reset(void) __attribute__((noreturn)); /* back to the title; from the title to the console's menu */
+bool dc_was_restarted(void);         /* true once after a restart */
+void dc_skip_intro(void);            /* input.c: presses the button until the title is there */
+void snd_mute(bool on);              /* snd.c */
+void snd_halt(void);
 
 #ifdef __cplusplus
 }

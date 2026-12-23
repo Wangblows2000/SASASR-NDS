@@ -32,6 +32,7 @@ def iso(out, boot, ip, lba):
     """ISO 9660 with Rock Ridge and Joliet names; addresses are absolute from the start of the disc."""
     tree = B / "disc"
     shutil.copy(boot, tree / "1ST_READ.BIN")
+    shutil.copy(B / "1st_read.bin", tree / "data/program.bin")  # for the restart, never scrambled
     run("genisoimage", "-quiet", "-C", f"0,{lba}", "-V", "SASR", "-r", "-J", "-joliet-long", "-l", "-G", ip, "-o", out, tree)
     (tree / "1ST_READ.BIN").unlink()
 

@@ -330,7 +330,7 @@ static void draw(Screen *s, const u8 *r)
 
 static maple_device_t *find_screen(int player)
 {
-    maple_device_t *pad = maple_enum_type(player, MAPLE_FUNC_CONTROLLER);
+    maple_device_t *pad = input_pad(player);
     if (pad == NULL) return NULL;
     for (int unit = 1; unit < MAPLE_UNIT_COUNT; unit++) {
         maple_device_t *dev = maple_enum_dev(pad->port, unit);
