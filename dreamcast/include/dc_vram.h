@@ -52,6 +52,7 @@ enum {
 };
 enum { DC_SHOW_2D, DC_SHOW_3D_ONLY, DC_SHOW_BITMAP }; /* result of dc_layout_select */
 
+int dc_background_bounds(int engine, int bg, int out[4]); /* x0 y0 x1 y1 of what is drawn on it; 0 if unknown */
 int dc_layout_select(void);             /* chooses the layout for this frame */
 const DcRegion *dc_layout_regions(int engine, int layer, int *count); /* count 0: hidden */
 

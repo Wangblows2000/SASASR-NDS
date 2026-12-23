@@ -652,6 +652,9 @@ u32 LocalSession_RedirectScript(u32 key)
         memset(call, 0, sizeof(call));
         ScriptNet_ResetSession();
         ScriptNet_ResetPlayers();
+        /* the network menu, which is left out, began the results of the session */
+        RaceResults_Reset((UnkStruct_02020020 *)gRaceResults);
+        gRaceResults->raceCount = 1;
         ScriptNet_StartWirelessHost(NULL, call);
         sLocal.duel = key == NETWORK_JOIN;
         return LocalSession_IsActive() ? LOBBY_SERVER : MAIN_MENU;

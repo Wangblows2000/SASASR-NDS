@@ -27,15 +27,17 @@ FILE = "FrontEnd/FrontEndScripts.sbn"
 SHA1 = "617c4e6e1d5dfaa092d5b0f48cdf712fcb43e63f"
 
 # operations used here
-PUSH_U32, PUSH_INT32, PUSH_STR, CALL, JUMP, POP, NEW, PUSH_INT8 = 2, 1, 4, 18, 21, 24, 34, 81
+PUSH_U32, PUSH_INT32, PUSH_STR, CALL, JUMP, POP, NEW, PUSH_INT8, SET_GLOBAL = 2, 1, 4, 18, 21, 24, 34, 81, 45
 TYPE_ARRAY = 8
 # functions: library << 8 | index
 HIDE_OBJECT, NET_STOP, NET_RESET = 0x11, 0x710, 0x711
 
 # script and text keys (hashes of their names)
-MAIN_MENU, GROUP_MENU, NETWORK_JOIN = 0x5E20E9D3, 0xFF0ADAD5, 0xA3EE885B
+# (the lobby key is that of the Wi-Fi connection; LocalSession_RedirectScript opens the lobby for it)
+MAIN_MENU, GROUP_MENU, TWO_PLAYER_LOBBY = 0x5E20E9D3, 0xFF0ADAD5, 0xCD26588D
 TEXT_SPLIT, TEXT_SHOPPING, TEXT_LICENSE, TEXT_OPTIONS = 0xA129793F, 0x18154CB3, 0x2855513B, 0xD6C8C543
 TEXT_FRIENDS, TEXT_TEST_TRACK = 0x29C279CB, 0x2C24B18A
+GAME_TYPE, GAME_NETWORK = 0xF06BDD7F, 6     # script variable and its value
 NEVER = 99              # no list has this entry
 
 
@@ -123,7 +125,7 @@ def main_menu(s):
     # by meaning: descriptions, pictures, scripts; the network entry is the third
     for at in (0x238, 0x260, 0x2A0):
         s.array_code(at, 2)
-    s.number(0x2A0 + 5, GROUP_MENU, NETWORK_JOIN)
+    s.number(0x2A0 + 5, GROUP_MENU, TWO_PLAYER_LOBBY)
     # the menu that was left out ended a network game
     s.write(0x2DC, 0x2F2, call(NET_STOP, 0) + call(NET_RESET, 0))
     # labels
@@ -132,7 +134,10 @@ def main_menu(s):
     s.number(0x476, TEXT_LICENSE, TEXT_OPTIONS)
     s.write(0x484, 0x498, key(0x93F8B82C) + call(HIDE_OBJECT, 1)       # sixth entry
             + key(0x776E4739) + call(HIDE_OBJECT, 1))                  # picture on the third
-    s.number(0x947, 2, NEVER)       # "network" was chosen
+    # When "multiplayer", the second entry, is chosen: the game type, which the menu that was left out
+    # set. Without it the race is set up for one player. This was the code for the network entry.
+    s.number(0x947, 2, 1)
+    s.write(0x94D, 0x962, bytes([PUSH_INT8, GAME_NETWORK, SET_GLOBAL]) + struct.pack("<I", GAME_TYPE))
     s.number(0x9E6, 4, 3)           # the licence entry shows the licence in place of a picture
 
 

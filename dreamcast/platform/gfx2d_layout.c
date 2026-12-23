@@ -6,11 +6,11 @@
  *
  * Race: the 3D view fills the picture. The upper-screen elements were designed around the car and
  * stay where they are (item on the left, position and lap on the right, rear warnings below).
- * From the lower screen only the information is kept, not its background: timers or mission stars on
- * the lower left, the map in the lower right corner, battle health at the right edge above the
- * map. The top centre stays free for the messages and the mission clock of the upper screen, the
- * bottom edge for the rear warnings, the lower left corner for the button prompt of the All-Star
- * moves (the timers are above it), and the map is below the pause menu.
+ * From the lower screen only the information is kept, not its background: timers or mission stars in
+ * the lower left corner, the whole map in the lower right corner, battle health at the right edge
+ * above the map. The top centre stays free for the messages and the mission clock of the upper
+ * screen, the middle of the bottom edge for the rear warnings. The button prompt of the All-Star
+ * moves is above the timers, and the map is below the pause menu.
  *
  * Menus: the game draws both screens with the 3D engine. The lower screen has the lists the player
  * uses, the upper one a title and a card that describes the selection. They are put together as
@@ -91,17 +91,17 @@ static const Row kRows[] = {
     { LAYOUT_RESULTS, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
 
     /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 22, 8, 302, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 22, 14, 338, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 27, 8, 390, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 27, 14, 430, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
 
-    /* The map scrolls below the local racer, who stays at (128, 120). */
-    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 52, 196, 188, 461, 278, 1.2f, 1.2f, 0 } },
-    /* An arena is shown whole, at (69..184, 50..166). */
-    { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 40, 196, 176, 461, 278, 1.2f, 1.2f, 0 } },
+    /* The whole map, up to 132 pixels wide and high with its lower right corner at (184, 166), see
+     * minimap.c; that of an arena is at (69..184, 50..166). Around it is room for the icons. */
+    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_ANY, { 38, 31, 196, 176, 436, 291, 1.3f, 1.3f, 0 } },
+    { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 38, 196, 176, 465, 300, 1.3f, 1.3f, 0 } },
 
     /* The wide gap between the names and the times is left out. */
     { LAYOUT_RESULTS, SUB, L(OBJ), HUD_ANY, { 12, 14, 52, 184, 460, 130, 1.25f, 1.25f, 0.5f } },
@@ -133,10 +133,10 @@ static const HalfRow kHalf[] = {
     { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 0, 0, 128, 32, 12, 194, 1.25f, 1.25f, 0 } },
     { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 128, 0, 256, 32, 12, 160, 1.25f, 1.25f, 0 } },
     { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_BATTLE, { 0, 0, 52, 192, 12, 100, 0.7f, 0.7f, 0 } },
-    { LAYOUT_SPLIT, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 60, 52, 196, 188, 516, 120, 0.8f, 0.8f, 0 } },
-    { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 60, 40, 196, 176, 516, 120, 0.8f, 0.8f, 0 } },
-    { LAYOUT_SPLIT, SUB, DC_LAYER_BG2, HUD_ANY, { 60, 52, 196, 188, 516, 120, 0.8f, 0.8f, 0 } },
-    { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_BG2, HUD_ANY, { 60, 40, 196, 176, 516, 120, 0.8f, 0.8f, 0 } },
+    { LAYOUT_SPLIT, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 38, 32, 196, 176, 511, 122, 0.8f, 0.8f, 0 } },
+    { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 60, 38, 196, 176, 529, 128, 0.8f, 0.8f, 0 } },
+    { LAYOUT_SPLIT, SUB, DC_LAYER_BG2, HUD_ANY, { 38, 32, 196, 176, 511, 122, 0.8f, 0.8f, 0 } },
+    { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_BG2, HUD_ANY, { 60, 38, 196, 176, 529, 128, 0.8f, 0.8f, 0 } },
 };
 
 static void add_region(int engine, int layer, const DcRegion *region, float down) {
@@ -240,20 +240,23 @@ static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..18
 static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
 static const Place kTable = { -2, 79.3f, 1.3f, 1 };       /* results: leaves a gap between its markers and the list */
 static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
-static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
-static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
+static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half */
+static const Place kControlsTabs = { 320, 243.4f, 1.2f, 1 };    /* the tabs below it, to the right of the hint */
+static const Place kControlsHint = { 8, 188, 1.4f, 1 };         /* up to 290 wide in Spanish */
 static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
 static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
-static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
+static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below the large logo */
 
 /* Messages of a player: in the middle of the view. What is as wide as the screen (effects, black
  * bars) is stretched to the view. */
 static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f, 2 } };
 /* The button prompt of the all-star move in the lower left corner, where the race time is now. */
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
+static const Place kRacePrompt = { 0, -84, 2.5f, 0 };       /* the same with one view: above the times */
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
+#define CONTROLS_TABS_TOP 116.0f
 #define FOOTER_TOP 168.0f       /* button hints on the lower screen */
 #define HEADER_CENTRE 34.0f     /* title and line on the upper screen */
 #define LAYER_BACKGROUND 240    /* from here on: full-screen backgrounds */
@@ -265,7 +268,8 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
     { 0x7d54f558, &kCard },     /* SEGA miles in the shop: racers, courses, music */
     { 0xdc374598, &kCard },
     { 0xd59fdd99, &kCard },
-    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix */
+    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix, and the bar of the player */
+    { 0x2f2a0d95, &kTable },
     { 0x03d5d701, NULL },       /* signal strength of the wireless link, upper and lower screen */
     { 0xc2072951, NULL },
 };
@@ -351,6 +355,11 @@ s32 dc_ui_layer_step(s32 layer, s32 scale) {
     return scale > step ? step : 0;
 }
 
+/* A race with one view and times on the picture, where the lower left corner is not free. */
+static BOOL has_times(void) {
+    return sCurrent == (LAYOUT_RACE << 16 | HUD_RACE_TIMER) && MAIN_LOOP.state == 3 && gRace != NULL && !gRace->paused;
+}
+
 typedef struct Box { float x0, y0, x1, y1; } Box;
 
 /* The place of a quad in the menus, NULL to hide it. box: DS pixels. */
@@ -362,6 +371,7 @@ static const Place *choose(const Box *b, s32 layer) {
         const Place *p = kGroups[sGroup].place;
         return sKind == KIND_CONTROLS && p == &kFull ? &kControlsHint : p;
     }
+    if (!sMerged) return b->x1 < 64.0f && b->y0 > 130.0f ? &kRacePrompt : &kFull;
     if (sMerged >= HALF) {
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
         return b->x1 < 64.0f && b->y0 > 130.0f ? &kHalfPrompt[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
@@ -376,7 +386,8 @@ static const Place *choose(const Box *b, s32 layer) {
         if (sKind == KIND_BOOT) return &kBootLogos;
         if (sKind == KIND_TITLE || sKind == KIND_CREDITS) return &kFull;
         if (b->y0 >= FOOTER_TOP && h <= 24.0f) return &kFull;
-        return sKind == KIND_CONTROLS ? &kControlsLower : &kList;
+        if (sKind == KIND_CONTROLS) return cy >= CONTROLS_TABS_TOP ? &kControlsTabs : &kControlsLower;
+        return &kList;
     }
     if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
@@ -437,7 +448,7 @@ UnkStruct_020691d8 *dc_ui_place(UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) 
     Box box = EMPTY_BOX;
     const Place *p;
     int i;
-    if (!sMerged) return v;
+    if (!sMerged && !has_times()) return v;
     for (i = 0; i < 4; i++) grow(&box, (s16)v[i].x, (s16)v[i].y);
     p = choose(&box, sUiRenderState.currentLayer);
     if (p == NULL) return NULL;
@@ -454,7 +465,7 @@ int dc_ui_place_list(const u32 *words, u32 count) {
     Box box = EMPTY_BOX;
     const Place *p;
     u32 i = 0;
-    if (!sMerged) return 1;
+    if (!sMerged && !has_times()) return 1;
     /* Recorded by UiDevice_DrawQuad: one command per word, followed by its parameters. */
     while (i < count) {
         u32 op = words[i++];

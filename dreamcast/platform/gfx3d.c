@@ -345,13 +345,11 @@ u32 ge_light(u32 normal) {
 }
 
 u32 ge_light_table(u32 *out, const u32 *normals, u32 n) {
-    u32 lit = 0;
     update_lights();
-    if (!single_light()) return 0;
-    while (lit < n && normals[lit] & DLV_LIT) lit++;
+    if (!single_light() || !n) return 0;
     sLight.run[0].alpha = ge.alpha;
-    if (lit) light_run(out, normals, lit, &sLight.run[0]);
-    return lit;
+    light_run(out, normals, n, &sLight.run[0]);
+    return n;
 }
 
 /* --- commands ------------------------------------------------------------------------------------- */

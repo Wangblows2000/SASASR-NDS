@@ -283,7 +283,10 @@ s32 dc_movie_open(const char *path) {
     static const kthread_attr_t attr = { .stack_size = 8 * 1024, .prio = 5, .label = "movie" };
     m.reader = thd_create_ex(&attr, reader_thread, NULL);
     if (!m.reader) goto fail;
-    while (!buffered(SLOTS / 2)) thd_sleep(5);
+    while (!buffered(SLOTS / 2)) {
+        if (dc_disc_trouble() != DISC_OK) OS_WaitVBlankIntr();      /* shows the message */
+        else thd_sleep(5);
+    }
     if (m.loaded == 0) goto fail;
     dc_movie_stats.minBuffered = SLOTS;
     return m.hdr.frames;

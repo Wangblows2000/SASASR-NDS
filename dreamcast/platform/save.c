@@ -156,7 +156,9 @@ static u8 sImage[IMAGE_SIZE] __attribute__((aligned(4)));
 static u8 sSnapshot[IMAGE_SIZE] __attribute__((aligned(4)));
 static u32 sSaveId, sSequence;
 static mutex_t sLock = MUTEX_INITIALIZER;       /* image and the times below */
-static bool sDirty, sFlush;
+static volatile bool sDirty, sFlush;
+static volatile bool sBusy;                     /* sSnapshot is on its way to a card */
+static u32 sChanges;                            /* counts the changes */
 static u64 sFirstChange, sLastChange;
 static semaphore_t sWake = SEM_INITIALIZER(0);
 static volatile int sStatus;
@@ -404,7 +406,8 @@ static void report(int before, int status, bool newChanges)
 
 static void *save_thread(void *unused)
 {
-    u64 retry = 0, tried = 0;
+    u64 retry = 0;
+    u32 tried = 0;
     u32 cards = card_mask();
     int failure = SAVE_OK;
     (void)unused;
@@ -416,14 +419,16 @@ static void *save_thread(void *unused)
         cards = mask;
         mutex_lock(&sLock);
         u64 now = timer_ms_gettime64();
-        bool newChanges = sDirty && sLastChange > tried;
+        bool newChanges = sDirty && sChanges != tried;
         bool settled = now - sLastChange >= SETTLE_MS || now - sFirstChange >= SETTLE_MAX_MS;
         bool go = sDirty && (sFlush || newCard || (newChanges && settled) || (failure == SAVE_ERROR && now >= retry));
         if (go) {
             memcpy(sSnapshot, sImage, IMAGE_SIZE);
             sDirty = false;
-            tried = now;
+            sBusy = true;
+            tried = sChanges;
         }
+        sFlush = false;                         /* a request from here on counts for the next turn */
         mutex_unlock(&sLock);
         if (go) {
             int before = sStatus;
@@ -445,12 +450,12 @@ static void *save_thread(void *unused)
             }
             failure = status;
             sStatus = status;
+            sBusy = false;
             report(before, status, newChanges);
         } else if (newCard) {
             thd_sleep(300);
             look_for_save();
         }
-        sFlush = false;
     }
     return NULL;
 }
@@ -500,7 +505,7 @@ void save_answer(int notice, bool yes)
 bool save_flush(void)
 {
     static bool asked;
-    if (sStatus == SAVE_WRITING || sFlush) return true;
+    if (sBusy || sFlush) return true;
     if (!sDirty || asked) return false;
     asked = true;
     sFlush = true;
@@ -588,6 +593,7 @@ BOOL CARDi_RequestStreamCommand(u32 src, u32 dst, u32 len, void (*callback)(void
         sLastChange = timer_ms_gettime64();
         if (!sDirty) sFirstChange = sLastChange;
         sDirty = true;
+        sChanges++;
         mutex_unlock(&sLock);
     }
     if (callback != NULL) callback(arg);

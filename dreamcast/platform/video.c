@@ -36,6 +36,7 @@ static void on_vblank(uint32_t code, void *data) {
     (void)code; (void)data;
     dc_vblank_count++;
     genwait_wake_all((void *)&dc_vblank_count);
+    thd_schedule(true);     /* or the main thread would go on only at the next timer tick, up to 10 ms later */
 }
 
 static void wait_vblank(void) {
@@ -79,6 +80,16 @@ static void open_scene(void) {
         gfx_out[i].p = base;
         gfx_out[i].end = base + kLists[i].size - kLists[i].reserve;
     }
+}
+
+/* Call before texture memory last drawn from two frames ago is freed or written again. The start of
+ * that picture's rendering is certain (pvr_scene_finish waited for it), its end is not: a heavy
+ * picture can take longer than a frame. */
+void dc_wait_render(void) {
+    static u32 done;
+    if (done == dc_frame_number) return;
+    done = dc_frame_number;
+    pvr_wait_render_done();
 }
 
 void dc_frame_begin(void) {

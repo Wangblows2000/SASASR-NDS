@@ -18,7 +18,7 @@
 
 #define MAIN_RING (128 * 1024)            /* bytes, both channels */
 #define AICA_RING (16 * 1024)             /* bytes per channel */
-#define READ_SIZE (16 * 1024)
+#define READ_SIZE (64 * 1024)             /* at once, because each read costs two seeks while files are loading */
 #define PRIME_SIZE (48 * 1024)            /* data needed before the start */
 #define GROUP 32
 #define MAX_COPY 4096                     /* bytes per channel in one pass */

@@ -26,6 +26,9 @@ The result is `build/dc/gdi/sasr.gdi`. The first run converts music and movie an
 takes some minutes. Later runs redo only what changed. After a change to the code
 alone, `dreamcast/tools/rebuild.sh` compiles and renews the disc in seconds.
 
+For a CD-R, `. dreamcast/env.sh && python3 dreamcast/tools/make_disc.py --cdi`
+writes `build/dc/sasr.cdi` (31 minutes of a 74-minute disc) after a build.
+
 ## Run and test
 
 ```bash
@@ -40,11 +43,16 @@ framebuffer emulation. Other tools for development:
 | `tools/play.py` | scripted run: buttons, pictures, memory, call stacks |
 | `tools/break.py` | breakpoints with registers and call stack |
 | `tools/disasm.py` | the original ARM code of a function, from your ROM |
+| `tools/perf.py` | cycles, cache misses and drawing work of each picture, per function |
 | `tools/abi_check.py` | calls whose arguments do not fit the called function |
 | `tools/worktree.sh` | a second working copy with its own build |
 
 `tools/flycast-debug.patch` is optional. It makes Flycast report unaligned
 accesses and jumps outside the program, which the real console does not forgive.
+
+Flycast has no caches and no memory bus, so its speed says little about the console.
+`tools/flycast-timing.patch` adds a model of both for `tools/perf.py`. Build it as a separate
+copy of Flycast: it runs the interpreter and needs seconds for a picture.
 
 ## More
 

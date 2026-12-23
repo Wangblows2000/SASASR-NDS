@@ -608,6 +608,7 @@ static void on_vblank(uint32_t code, void *data)
     SHARED32(0x02fffc3c)++;     /* the frame counter that game code reads directly */
     sVblank++;
     dc_os_event();
+    thd_schedule(true);         /* now, not at the next timer tick */
 }
 
 /* Runs the game's vblank handler, shows the picture and does the work of one frame. The handler comes
@@ -868,10 +869,17 @@ static u8 system_language(void)
         [FLASHROM_LANG_FRENCH] = 2, [FLASHROM_LANG_SPANISH] = 5, [FLASHROM_LANG_ITALIAN] = 4,
     };
     flashrom_syscfg_t cfg;
+    u8 block[64];
     char factory[5];            /* region, language and TV standard as digits */
     int start, size, code = -1;
     if (flashrom_get_syscfg(&cfg) >= 0) {
         code = cfg.language;
+    } else if (flashrom_info(FLASHROM_PT_BLOCK_1, &start, &size) >= 0
+               && flashrom_read(start + (int)sizeof block, block, sizeof block) >= 0
+               && (block[0] | block[1] << 8) == FLASHROM_B1_SYSCFG) {
+        /* The search of KallistiOS leaves out the first block after the header of the partition, where
+         * the settings are when they were stored only once. */
+        code = block[7];
     } else if (flashrom_info(FLASHROM_PT_SYSTEM, &start, &size) == 0 && flashrom_read(start, factory, sizeof factory) >= 0) {
         code = factory[3] - '0';        /* nothing has been set in the console's menu yet */
     }
@@ -931,7 +939,7 @@ static void restart(void)
     snd_halt();
     if (sArenaHi[0] != 0 && dc_file_open(&f, "program.bin") && f.size <= MAIN_ARENA_SIZE) {
         void *image = (void *)(sArenaHi[0] - MAIN_ARENA_SIZE);
-        if (dc_file_read(&f, image, f.size) == f.size) {
+        if (dc_file_read_last(&f, image)) {
             RESTART_MARK[0] = RESTART_MAGIC;
             RESTART_MARK[1] = ~RESTART_MAGIC;
             arch_exec(image, (f.size + 3) & ~3u);

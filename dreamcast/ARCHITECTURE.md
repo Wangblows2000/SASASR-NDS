@@ -29,6 +29,7 @@ extracted ROM and converted for the disc by `dreamcast/tools/`.
 | `snd*.c` | channels, sequencer/music streams, movie audio on the AICA |
 | `os.c`, `mi.c`, `fs.c`, `misc.c` | threads, time, memory, files, clock |
 | `input.c`, `vmu.c`, `save.c` | controllers, rumble, VMU screen, saves |
+| `notice.c`, `notice_text.c` | messages about VMU, controller and disc in the game's own box and font |
 | `runtime.c` | compiler helper functions |
 
 ## Screen
@@ -64,3 +65,18 @@ the PVR vblank, so it never races with the main thread.
 DS A and B are swapped, and X and Y are swapped, so that each button keeps its
 position: DS A (right) is Dreamcast B, DS B (bottom) is A, DS X (top) is Y,
 DS Y (left) is X. Prompt text and button graphics follow the same mapping.
+
+Select is L + R + Start. A + B + X + Y + Start returns to the title, and from
+the title to the console's own menu.
+
+## Saves
+
+The game reads and writes a 64 KB image of the former backup chip in memory. A
+low-priority thread packs it and writes it to a VMU about a second after a
+change: 17 blocks for a new save, a little more for each saved ghost. The two
+file names `RACEDATA_01` and `RACEDATA_02` take turns, so the old file goes only
+after the new one is complete. A save with another number, or a damaged one, is
+never replaced without a question. The first save found in any port is loaded.
+
+The language comes from the console's settings. The picture is always 60 Hz: VGA,
+or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
