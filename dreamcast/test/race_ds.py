@@ -26,6 +26,7 @@ def main():
     p.add_argument("--dump", type=int, default=0)
     p.add_argument("--shots", type=int, default=0, help="a picture every N updates")
     p.add_argument("--autopilot", type=int, default=1)
+    p.add_argument("--star", type=int, default=0, help="each racer in turn has full all-star energy for N updates")
     p.add_argument("--statics", type=int, default=0, help="write all global data to statics.bin at this update")
     p.add_argument("spec")
     a = p.parse_args()
@@ -81,10 +82,16 @@ def main():
                     if i < n:
                         r = rs[i]
                         c = rd(r + (0x6a0 if rd(r + 0x834) else 0x6a4))
-                        d = bytes(m.unsigned[r:r + 0xc74]) + bytes(m.unsigned[c:c + 0xb4])
+                        an, mo = rd(r + 0x764), rd(r + (0x4c + 0xc00 if m.unsigned[r + 0xc50] else 0x40))
+                        mo = rd(mo + 0x10) if mo else 0
+                        d = (bytes(m.unsigned[r:r + 0xc74]) + bytes(m.unsigned[c:c + 0xb4]) + bytes(m.unsigned[an:an + 0x120])
+                             + (bytes(m.unsigned[mo:mo + 0xb0]) if mo else b""))
+                    elif i == 7:        # the camera manager and its current camera
+                        c = rd(race + 0x48)
+                        d = bytes(m.unsigned[c:c + 0x100]) + bytes(m.unsigned[rd(c + 0x1c):rd(c + 0x1c) + 0x100])
                     else:
                         d = b""
-                    f.write(d.ljust(0xd80, b"\0"))
+                    f.write(d.ljust(0x1000, b"\0"))
         if a.statics and t == a.statics:
             with open(out / "statics.bin", "wb") as f:
                 f.write(bytes(m.unsigned[0x02000000:0x02130000]))
@@ -115,6 +122,9 @@ def main():
         x = (a.seed + t * 0x9e3779b9) & 0xffffffff
         m.write_long(SYM["gRandom"], x)
         m.write_long(SYM["gRandom"] + 4, x ^ 0x5bd1e995)
+        n = rd(rd(SYM["gRace"]) + 0x774)
+        if a.star and n:
+            m.write_long(rd(SYM["gRacers"] + 4 * (t // a.star % n)) + 0x928, 10000)
         if a.autopilot == 1 and rd(rd(SYM["gRace"]) + 0x77c) == 1:     # closes the text before a mission
             m.write_long(rd(SYM["gPad"]), 0 if t % 32 else 1)
         if a.autopilot != 2:
