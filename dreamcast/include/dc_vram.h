@@ -43,17 +43,43 @@ typedef struct DcRegion {
     float shade;                        /* darkness of a panel drawn below the region, 0..1 */
 } DcRegion;
 
-enum { DC_LAYER_BG0, DC_LAYER_BG1, DC_LAYER_BG2, DC_LAYER_BG3, DC_LAYER_OBJ };
+/* The last ones exist only with two views (dc_split): sprites of player 1 and 2, effects over the
+ * whole view of player 1 and 2, and the map of player 2 (that of player 1 is BG2). */
+enum {
+    DC_LAYER_BG0, DC_LAYER_BG1, DC_LAYER_BG2, DC_LAYER_BG3, DC_LAYER_OBJ,
+    DC_LAYER_SPLIT_OBJ, DC_LAYER_SPLIT_EFFECT = DC_LAYER_SPLIT_OBJ + 2, DC_LAYER_MAP2 = DC_LAYER_SPLIT_EFFECT + 2,
+    DC_LAYER_COUNT
+};
 enum { DC_SHOW_2D, DC_SHOW_3D_ONLY, DC_SHOW_BITMAP }; /* result of dc_layout_select */
 
 int dc_layout_select(void);             /* chooses the layout for this frame */
 const DcRegion *dc_layout_regions(int engine, int layer, int *count); /* count 0: hidden */
+
+/* A sprite table of its own, with the blend registers that go with it. */
+typedef struct DcSpriteSet {
+    u16 oam[512];
+    u16 count;                          /* entries in use */
+    u16 blend, weights;                 /* registers 50, 52 */
+} DcSpriteSet;
+
+enum { DC_SET_HUD, DC_SET_EFFECT, DC_SET_COUNT };
+
+/* The HUDs of a race with two views, filled in by local_hud.c. */
+typedef struct DcSplit {
+    u8 active;
+    DcSpriteSet sprites[2][2][DC_SET_COUNT];    /* engine, player */
+    u32 map[2][4];                      /* registers 20..2f of the lower engine, per player */
+    float fade[2];                      /* cover of a view, 0..1 */
+    u8 fade_black[2];
+} DcSplit;
+extern DcSplit *dc_split;               /* NULL: one view */
 
 /* --- layout of the menus and messages, which the game draws with the 3D engine ---------------- */
 
 struct UnkStruct_020691d8;              /* UI vertex, UiDevice.h */
 
 void dc_ui_begin(int list, int merged); /* list 0 lower, 1 upper screen; merged: both share the picture */
+void dc_ui_begin_half(int player);       /* messages in the half of a player; ends with dc_ui_begin */
 int dc_ui_first_list(void);             /* the list to draw first (farther away) */
 int dc_ui_continue(void);               /* second list of a frame: keep counting layers */
 void dc_ui_end(void);

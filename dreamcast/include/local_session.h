@@ -56,11 +56,12 @@ void LocalSession_UpdatePads(void);               /* after Pad_Update(gPad) */
  * player, so the original "is this the local racer" checks hold for both. */
 typedef struct LocalContext {
     void *pad, *cameras, *fade;
-    s8 player;
+    s8 player, hud;
     u8 changed;
 } LocalContext;
 void LocalPlayer_Enter(LocalContext *saved, const void *racer);
 void LocalPlayer_Leave(const LocalContext *saved);
+BOOL LocalPlayer_InRacer(void);                   /* the code of a human racer is running */
 int LocalPlayer_Current(void);                    /* 0 or 1, 0 outside of racer code (e.g. for rumble) */
 
 /* --- cameras and views ------------------------------------------------------------------------ */

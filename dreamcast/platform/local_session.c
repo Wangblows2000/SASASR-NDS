@@ -5,6 +5,7 @@
  * both players on this console and no transport. With no local game open every function answers
  * as the original did with networking switched off. */
 #include "local_session.h"
+#include "local_hud.h"
 
 #include "engine/Audio/STAudio.h"
 #include "engine/Core/Lookup2Hash.h"
@@ -91,6 +92,7 @@ static struct {
     s8 shownCell;       /* cell that carries the mark of player 2, -1 = none */
     s8 current;         /* player whose racer code runs, -1 = none */
     u8 padReady;
+    u8 duel;            /* no computer racers */
     Pad pad;            /* controller 2 */
 } sLocal = { .shownCell = -1, .current = -1 };
 
@@ -618,7 +620,8 @@ BOOL LocalSession_IsRace(void)
 
 /* Script_StartScript passes every menu change through here. The wireless "join a game" list, the
  * single-card menu and the Wi-Fi menus have no meaning on one console: the first two open the
- * lobby of a new game (what "create a game" did), the others lead to the group menu. */
+ * lobby of a new game (what "create a game" did), without computer racers for the join entry,
+ * which is named a duel. The others lead to the group menu. */
 u32 LocalSession_RedirectScript(u32 key)
 {
     enum {
@@ -643,6 +646,7 @@ u32 LocalSession_RedirectScript(u32 key)
         ScriptNet_ResetSession();
         ScriptNet_ResetPlayers();
         ScriptNet_StartWirelessHost(NULL, call);
+        sLocal.duel = key == NETWORK_JOIN;
         return LocalSession_IsActive() ? LOBBY_SERVER : GROUP_MENU;
     case NETWORK_LOBBY:
         return LOBBY_SERVER;
@@ -670,7 +674,7 @@ void LocalSession_OnRacerAdded(void)
     if (!LocalSession_IsActive() || type[last] != TYPE_NETWORK)
         return;
     type[last] = TYPE_HUMAN;
-    if (*mode != MODE_RACE && *mode != MODE_ELIMINATOR)
+    if (sLocal.duel || (*mode != MODE_RACE && *mode != MODE_ELIMINATOR))
         return;
     while (*count < MAX_LOCAL_RACERS) {
         ScriptRace_AddRandomAiRacer();
@@ -749,6 +753,7 @@ void LocalPlayer_Enter(LocalContext *saved, const void *racer)
     int player = LocalSession_IsRace() ? player_of(racer) : -1;
 
     saved->player = sLocal.current;
+    saved->hud = (s8)LocalHud_Select(player >= 0 ? player : sLocal.current > 0);
     saved->changed = player >= 0;
     if (player < 0)
         return;
@@ -768,6 +773,7 @@ void LocalPlayer_Enter(LocalContext *saved, const void *racer)
 
 void LocalPlayer_Leave(const LocalContext *saved)
 {
+    LocalHud_Select(saved->hud);
     if (!saved->changed)
         return;
     sLocal.current = saved->player;
@@ -779,6 +785,11 @@ void LocalPlayer_Leave(const LocalContext *saved)
 int LocalPlayer_Current(void)
 {
     return sLocal.current > 0 ? sLocal.current : 0;
+}
+
+BOOL LocalPlayer_InRacer(void)
+{
+    return sLocal.current >= 0;
 }
 
 void LocalSplit_Init(void)
@@ -806,10 +817,12 @@ void LocalSplit_Init(void)
     CameraManager_SetTarget((u8 *)sSplit.second, (s32)sSplit.racers[1]);
     CameraManager_SetCamera((Obj_020103c4_CameraManager_SetCamera *)sSplit.second, 0, 0);
     Racer_InitSounds(sSplit.racers[1]);
+    LocalHud_Init(sSplit.racers[1]);
 }
 
 void LocalSplit_Shutdown(void)
 {
+    LocalHud_Shutdown();
     if (sSplit.second != NULL) {
         CameraManager_dtor((void **)sSplit.second);
         _ZdlPv(sSplit.second);
@@ -967,6 +980,7 @@ static void draw_view(void *list, s32 steps, int player, CameraManager *cameras)
     gLocalView = player + 1;
     gfx3d_set_viewport(0, player * 240, 640, 240);
     RenderList_Draw(list, steps);
+    LocalHud_KeepView(player);
     gRace->cameras = first;
     gDisplay->fovy = fovy;
     memcpy(game, &saved, 0x24);

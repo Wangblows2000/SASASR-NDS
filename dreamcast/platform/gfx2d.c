@@ -517,9 +517,10 @@ static void collect_layers(void) {
     }
 }
 
-static void draw_background(int engine, int bg, bool behind) {
+/* affine: four registers in place of those of the engine, or NULL. */
+static void draw_background(int engine, int bg, bool behind, int layer, const u32 *affine) {
     int count;
-    const DcRegion *r = dc_layout_regions(engine, DC_LAYER_BG0 + bg, &count);
+    const DcRegion *r = dc_layout_regions(engine, layer, &count);
     if (!count) return;
     Layer *l = get_layer(engine, bg);
     if (!l) return;
@@ -538,14 +539,15 @@ static void draw_background(int engine, int bg, bool behind) {
         m.u0 = (REG16(engine, 0x10 + bg * 4) & 511) * iw;
         m.v0 = (REG16(engine, 0x12 + bg * 4) & 511) * ih;
     } else {
-        u32 a = 0x20 + (bg - 2) * 0x10;
+        u32 regs[4], a = 0x20 + (bg - 2) * 0x10;
         float k = 1.0f / 256.0f;
-        m.ux = (s16)REG16(engine, a) * k * iw;
-        m.uy = (s16)REG16(engine, a + 2) * k * iw;
-        m.vx = (s16)REG16(engine, a + 4) * k * ih;
-        m.vy = (s16)REG16(engine, a + 6) * k * ih;
-        m.u0 = ((s32)(REG32(engine, a + 8) << 4) >> 4) * k * iw;
-        m.v0 = ((s32)(REG32(engine, a + 12) << 4) >> 4) * k * ih;
+        for (int i = 0; i < 4; i++) regs[i] = affine ? affine[i] : REG32(engine, a + i * 4);
+        m.ux = (s16)regs[0] * k * iw;
+        m.uy = (s16)(regs[0] >> 16) * k * iw;
+        m.vx = (s16)regs[1] * k * ih;
+        m.vy = (s16)(regs[1] >> 16) * k * ih;
+        m.u0 = ((s32)(regs[2] << 4) >> 4) * k * iw;
+        m.v0 = ((s32)(regs[3] << 4) >> 4) * k * ih;
         bounded = !(REG16(engine, 8 + bg * 2) & 0x2000);
     }
     for (int i = 0; i < count; i++) draw_rect(engine, bit, &s, &m, bounded, 0, 0, SCREEN_W, SCREEN_H, &r[i]);
@@ -712,19 +714,20 @@ static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
 }
 
 /* Draws the sprites of one priority, the first table entry on top. */
-static void draw_sprites(int engine, u32 priority, bool behind) {
+static void draw_sprites(int engine, u32 priority, bool behind, int layer, const DcSpriteSet *set) {
     static const u8 kSize[3][4][2] = {
         { { 8, 8 }, { 16, 16 }, { 32, 32 }, { 64, 64 } },
         { { 16, 8 }, { 32, 8 }, { 32, 16 }, { 64, 32 } },
         { { 8, 16 }, { 8, 32 }, { 16, 32 }, { 32, 64 } },
     };
     int count;
-    const DcRegion *regions = dc_layout_regions(engine, DC_LAYER_OBJ, &count);
+    const DcRegion *regions = dc_layout_regions(engine, layer, &count);
     if (!count) return;
-    const u16 *oam = dc_oam[engine];
-    u32 blend = REG16(engine, 0x50), weights = REG16(engine, 0x52), shaded = 0;
+    const u16 *oam = set ? set->oam : dc_oam[engine];
+    u32 blend = set ? set->blend : REG16(engine, 0x50), weights = set ? set->weights : REG16(engine, 0x52);
+    u32 shaded = 0;
     Fade normal = layer_fade(engine, 0x10, false), blended = layer_fade(engine, 0x10, true);
-    for (int i = 127; i >= 0; i--) {
+    for (int i = set ? set->count - 1 : 127; i >= 0; i--) {
         u32 a0 = oam[i * 4], a1 = oam[i * 4 + 1], a2 = oam[i * 4 + 2];
         bool affine = a0 & 0x100;
         u32 mode = a0 >> 10 & 3, shape = a0 >> 14;
@@ -857,18 +860,35 @@ static void fade_3d(bool visible, bool blend_unit) {
     }
 }
 
+/* The white or black cover of a view while its player is put back on the track. */
+static void fade_halves(void) {
+    for (int i = 0; dc_split && dc_split->active && i < 2; i++) {
+        if (dc_split->fade[i] <= 0.0f) continue;
+        fill(0, i * 240, 640, i * 240 + 240, level(dc_split->fade[i]) << 24 | (dc_split->fade_black[i] ? 0 : 0xffffff));
+    }
+}
+
 /* Backgrounds and sprites of an engine from the lowest priority to the highest. */
 static void draw_engine(int engine) {
     u32 disp = REG32(engine, 0), planes = disp >> 8 & 0x1f;
     bool has_3d = engine == 0 && disp & 8;
     int priority_3d = has_3d && planes & 1 ? REG16(0, 8) & 3 : 4;
+    const DcSplit *split = dc_split && dc_split->active ? dc_split : NULL;
     find_cells(engine);
     for (int p = 3; p >= 0; p--) {
         for (int bg = 3; bg >= 0; bg--) {
             if (!(planes >> bg & 1) || (int)(REG16(engine, 8 + bg * 2) & 3) != p || (bg == 0 && has_3d)) continue;
-            draw_background(engine, bg, priority_3d <= p && priority_3d < 4);
+            bool behind = priority_3d <= p && priority_3d < 4;
+            bool maps = split && engine == 1 && bg == 2;
+            draw_background(engine, bg, behind, DC_LAYER_BG0 + bg, maps ? split->map[0] : NULL);
+            if (maps) draw_background(engine, bg, behind, DC_LAYER_MAP2, split->map[1]);
         }
-        if (planes & 0x10) draw_sprites(engine, p, priority_3d < p);
+        if (!(planes & 0x10)) continue;
+        draw_sprites(engine, p, priority_3d < p, DC_LAYER_OBJ, NULL);
+        for (int i = 0; split && i < 2; i++) {
+            draw_sprites(engine, p, priority_3d < p, DC_LAYER_SPLIT_EFFECT + i, &split->sprites[engine][i][DC_SET_EFFECT]);
+            draw_sprites(engine, p, priority_3d < p, DC_LAYER_SPLIT_OBJ + i, &split->sprites[engine][i][DC_SET_HUD]);
+        }
     }
 }
 
@@ -905,6 +925,7 @@ void gfx2d_draw(void) {
     } else {
         bool on = (disp >> 16 & 3) != 0;
         fade_3d(on && (disp & 0x108) == 0x108, true);
+        fade_halves();
         if (REG32(1, 0) >> 16 & 3) draw_engine(1);
         if (on) draw_engine(0);
     }
