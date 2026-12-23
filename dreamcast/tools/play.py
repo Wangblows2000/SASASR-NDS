@@ -13,8 +13,13 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   shot:NAME              write NAME.png from the displayed framebuffer in video memory
   shots:NAME:COUNT:EVERY series of pictures
   peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
-                         *SYMBOL+OFF: OFF bytes into the object that the pointer SYMBOL points to (all steps)
+                         *SYMBOL+OFF: OFF bytes into the object that the pointer SYMBOL points to (all steps);
+                         **SYMBOL+OFF+OFF2: one pointer further
   until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
+  pad:PORT:on|off        plug a controller into port 1..4 or pull it out
+  slot:PORT:SLOT:WHAT    put vmu, rumble or none into slot 1 or 2 of a controller
+  disc:open  disc:close  open the disc lid; put the same disc in again
+  dump:SYMBOL[+OFF]:N:NAME  write N bytes of memory to NAME.bin
   atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
   copy:TO:FROM           copy one word of memory
@@ -70,7 +75,8 @@ local function shot(name)
   say("shot " .. name .. " frame " .. frame)
 end
 -- An address is a number, or {pointer, offset}.
-local function at(a) if type(a) == "table" then return mem.read32(a[1]) + a[2] end return a end
+local function at(a)
+  if type(a) == "table" then return mem.read32(at(a[1])) + a[2] end return a end
 local function vblank()
   frame = frame + 1
   while true do
@@ -108,6 +114,17 @@ local function vblank()
         if k == "save" then flycast.emulator.saveState(s[2]) else flycast.emulator.loadState(s[2]) end
         say(k .. " " .. s[2] .. " frame " .. frame)
         return
+      elseif k == "pad" then flycast.config.maple.setDeviceType(s[2], s[3]) say("pad " .. s[2] .. " " .. s[3] .. " frame " .. frame) i = i + 1
+      elseif k == "slot" then flycast.config.maple.setSubDeviceType(s[2], s[3], s[4]) say("slot " .. s[2] .. " " .. s[3] .. " " .. s[4] .. " frame " .. frame) i = i + 1
+      elseif k == "disc" then
+        i = i + 1 waitn = 2
+        if s[2] == "open" then flycast.emulator.openGdrom() else flycast.emulator.insertGdrom("IMAGE") end
+        say("disc " .. s[2] .. " frame " .. frame)
+        return
+      elseif k == "dump" then
+        local f = io.open(out .. s[4] .. ".bin", "wb")
+        for j = 0, s[3] - 1 do f:write(string.char(mem.read8(at(s[2]) + j))) end
+        f:close() i = i + 1
       elseif k == "poke" then mem.write32(at(s[2]), s[3]) i = i + 1
       elseif k == "pokeb" then mem.write8(at(s[2]), s[3]) i = i + 1
       elseif k == "copy" then mem.write32(at(s[2]), mem.read32(at(s[3]))) i = i + 1
@@ -190,8 +207,8 @@ def parse(steps):
     def addr(e):
         nonlocal sym
         if e[0] == "*":
-            name, _, off = e[1:].partition("+")
-            return "{%d,%d}" % (addr(name), int(off or "0", 0))
+            name, _, off = e[1:].rpartition("+") if e[1] == "*" else e[1:].partition("+")
+            return "{%s,%d}" % (addr(name), int(off or "0", 0))
         name, _, off = e.partition("+")
         if name.startswith("0x"):
             a = int(name, 16)
@@ -222,6 +239,14 @@ def parse(steps):
             o.append(["threads", addr("thd_list")])
         elif k in ("save", "load"):
             o.append([k, int(a[0])])
+        elif k == "pad":
+            o.append(["pad", a[0], 0 if a[1] == "on" else 10])
+        elif k == "slot":
+            o.append(["slot", a[0], a[1], {"vmu": 1, "rumble": 3, "none": 10}[a[2]]])
+        elif k == "disc":
+            o.append(["disc", q(a[0])])
+        elif k == "dump":
+            o.append(["dump", addr(a[0]), int(a[1], 0), q(a[2])])
         elif k in ("poke", "pokeb"):
             o.append([k, addr(a[0]), int(a[1], 0)])
         elif k == "copy":
@@ -295,7 +320,7 @@ def main():
     for f in [*out.glob("*.raw"), *out.glob("*.png"), out / "steps.txt"]:
         f.unlink(missing_ok=True)
     lua = out / "steps.lua"
-    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1))
+    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1).replace("IMAGE", str(Path(a.image).resolve()), 1))
     env = dict(os.environ, EMU_HOME=str(out / "emu"))
     if a.audio:
         env["EMU_AUDIO"] = str(out / "audio.raw")

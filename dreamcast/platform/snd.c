@@ -464,6 +464,15 @@ void snd_init_dc(void) {
     thd_create_ex(&attr, sound_thread, NULL);
 }
 
+/* Silences the whole chip through its master volume; everything goes on behind it. */
+void snd_mute(bool on) { spu_master_mixer(on ? 0 : 15, 1); }
+
+/* No more accesses to the memory of the game, before a restart. */
+void snd_halt(void) {
+    snd_mute(true);
+    if (sReady) mutex_lock(&sLock);
+}
+
 /* Optional: called once per frame, sends the changes of the frame at once. */
 void snd_vblank(void) {
     if (sReady && sem_count(&sWake) == 0) sem_signal(&sWake);

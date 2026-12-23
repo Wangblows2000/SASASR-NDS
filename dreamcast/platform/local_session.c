@@ -66,9 +66,7 @@ void gfx3d_set_viewport(float x, float y, float w, float h);
 void *memset(void *dst, int value, unsigned int size);
 void *memcpy(void *dst, const void *src, unsigned int size);
 unsigned int strlen(const char *text);
-void *maple_enum_dev(int port, int unit);
-void *maple_enum_type(int index, unsigned int function);
-#define MAPLE_CONTROLLER 0x01000000u
+_Bool input_connected(int player);      /* input.c: its controller is plugged in, in whatever port */
 
 void *_Znwm(unsigned long size);
 void _ZdlPv(void *p);
@@ -133,17 +131,7 @@ NetManager *NetManager_ctor(NetManager *o)
     return o;
 }
 
-static BOOL second_pad_present(void)
-{
-    void *port2 = maple_enum_dev(1, 0);
-    void *controller;
-    int i;
-    for (i = 0; port2 != NULL && (controller = maple_enum_type(i, MAPLE_CONTROLLER)) != NULL; i++) {
-        if (controller == port2)
-            return TRUE;
-    }
-    return FALSE;
-}
+static BOOL second_pad_present(void) { return input_connected(1); }
 
 /* The ASCII names of players without a licence name. */
 static void default_name(u16 *name, int player)
