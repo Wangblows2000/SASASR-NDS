@@ -57,6 +57,7 @@ typedef struct {
 } DcFile;
 bool dc_file_open(DcFile *f, const char *path);       /* path below the data directory */
 u32 dc_file_read(DcFile *f, void *dst, u32 len);
+bool dc_file_read_last(DcFile *f, void *dst);    /* the whole file; no thread can use the disc afterwards */
 
 /* What keeps the disc from being read; notice.c tells the player. */
 enum { DISC_OK, DISC_OPEN, DISC_ERROR };
