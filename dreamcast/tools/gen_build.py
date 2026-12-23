@@ -36,7 +36,7 @@ def main():
     ld = os.environ["KOS_LDFLAGS"]
     libs = os.environ["KOS_LIBS"]
     port = "-DPLATFORM_DC -include dreamcast/include/dc_port.h -Idreamcast/include -Iinclude"
-    game = ("-O2 -w -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fcommon -fpermissive "
+    game = ("-O2 -w -ffp-contract=off -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks -fcommon -fpermissive "
             f"-fplugin={B}/ds_layout.so -fno-builtin -fms-extensions -ffunction-sections -fdata-sections -g1")
     if SAN:
         game += " -fsanitize=shift-exponent,integer-divide-by-zero,bounds,return,unreachable -ftrivial-auto-var-init=pattern"

@@ -109,7 +109,15 @@ def main():
 
     def entities(*_):
         t = st["tick"]
-        if t < 0 or a.autopilot != 2:
+        if t < 0:
+            return
+        # Effects use the same random numbers while drawing: start each update from a known state.
+        x = (a.seed + t * 0x9e3779b9) & 0xffffffff
+        m.write_long(SYM["gRandom"], x)
+        m.write_long(SYM["gRandom"] + 4, x ^ 0x5bd1e995)
+        if a.autopilot == 1 and rd(rd(SYM["gRace"]) + 0x77c) == 1:     # closes the text before a mission
+            m.write_long(rd(SYM["gPad"]), 0 if t % 32 else 1)
+        if a.autopilot != 2:
             return
         if t == 0:
             pad.update(fuzz=a.seed, keys=0)

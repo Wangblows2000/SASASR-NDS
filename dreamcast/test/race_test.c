@@ -1,6 +1,6 @@
 /* Test aid, linked only when gen_build.py runs with DC_TEST=1: starts races from a block in memory
  * that play.py writes, lets the AI drive the player's racer, runs several updates per drawn frame
- * and prints the state of all racers in the format of dreamcast/tools/race_ds.py. */
+ * and keeps the state of all racers for the comparison with race_ds.py. */
 #include <kos.h>
 #include <malloc.h>
 #include <string.h>
@@ -15,7 +15,7 @@ volatile struct {
                          *     3 only write the settings of all missions to dc_test_dump */
     u32 seed;           /* 04 */
     s32 updates;        /* 08: updates per drawn frame while racing, 0 = as the game */
-    s32 trace;          /* 0c: print every n-th update, 0 = never */
+    s32 trace;          /* 0c: fill dc_test_trace */
     s32 dumpFrom;       /* 10: fill dc_test_dump at this update */
     s32 autopilot;      /* 14: the AI drives local racers: 1 from the start, 0 no,
                          *     2 random buttons (the same in race_ds.py) */
@@ -27,15 +27,20 @@ volatile struct {
     u32 fuzz;           /* 2c: random state of autopilot 2 */
     u32 keys;           /* 30: DS key bits of autopilot 2 */
     s32 finished;       /* 34: updates since the race is over */
-    s32 unused[66];     /* 38 */
+    s32 vary;           /* 38: every repeated race takes the next of the 24 tracks */
+    s32 unused[65];     /* 3c */
     u8 setup[0x13c];    /* 140 */
 } __attribute__((aligned(32))) dc_test = { .endDelay = 120 };
 
 #define DUMP_UPDATES 2
 u8 dc_test_dump[DUMP_UPDATES][8][0xd80] __attribute__((aligned(32)));
 
+/* State before each update: Race.state | racers << 8, two random states, camera, 8 words for each racer. */
+#define TRACE_UPDATES 12000
+s32 dc_test_trace[TRACE_UPDATES][6 + 8 * 8];
+
 extern u8 *gGameData, *gRace, *gRacers[8], *gRaceResults, *gMissionResult;
-extern u8 gMainLoop[];
+extern u8 gMainLoop[], gHeaps[];
 extern u32 gRandom[6], data_0211514c[6];
 extern u8 *data_027e0060, *gScreenManager;
 extern u32 sLastFrameTime;
@@ -100,7 +105,8 @@ static u32 checksum(const u8 *p, int n) {
 
 void __wrap_Race_Init(void *race) {
     struct mallinfo m = mallinfo();
-    dbglog(DBG_INFO, "T init race %ld type %ld track %ld/%ld heap %d\n", dc_test.races, W(gGameData, 0xb08), W(gGameData, 0xb88), W(gGameData, 0xb8c), m.uordblks);
+    dbglog(DBG_INFO, "T init race %ld type %ld track %ld/%ld heap %d (%d from system), game heaps %ld %ld\n", dc_test.races, W(gGameData, 0xb08),
+           W(gGameData, 0xb88), W(gGameData, 0xb8c), m.uordblks, m.arena, W(gHeaps, 4) - W(gHeaps, 0), W(gHeaps, 0x14) - W(gHeaps, 0x10));
     if (dc_test.races) {
         seed(gRandom, dc_test.seed);
         seed(data_0211514c, dc_test.seed);
@@ -119,16 +125,18 @@ void __wrap_Race_Update(void *race) {
                 W(gRacers[i], 0x6a4) = c;
             }
     }
-    if (dc_test.trace && t % dc_test.trace == 0) {
-        char line[1200];
-        s32 cam = W(race, 0x48);
-        int k = sprintf(line, "T%d %ld %08lx %08lx %lx %lx %lx", t, W(race, 0x77c), gRandom[0], data_0211514c[0], W(cam, 0x28), W(cam, 0x2c), W(cam, 0x30));
+    if (dc_test.trace && t < TRACE_UPDATES) {
+        s32 *k = dc_test_trace[t], cam = W(race, 0x48);
+        *k++ = W(race, 0x77c) | n << 8;
+        *k++ = gRandom[0];
+        *k++ = data_0211514c[0];
+        for (i = 0; i < 3; i++) *k++ = W(cam, 0x28 + 4 * i);
         for (i = 0; i < n; i++) {
             u8 *r = gRacers[i];
-            k += sprintf(line + k, " %lx %lx %lx %lx %lx %lx %lx", W(r, 0x44 + 0x4 * 0), W(r, 4), W(r, 8), W(r, 12), W(r, 0x8c4), W(r, 0xb50), W(r, 0x938));
-            k += sprintf(line + k, " %08lx", checksum(r + 0x9dc, 0xc0));
+            static const u16 field[7] = { 0x44, 4, 8, 12, 0x8c4, 0xb50, 0x938 };
+            for (int j = 0; j < 7; j++) *k++ = W(r, field[j]);
+            *k++ = checksum(r + 0x9dc, 0xc0);
         }
-        dbglog(DBG_INFO, "%s\n", line);
     }
     if (dc_test.dumpFrom && t >= dc_test.dumpFrom && t < dc_test.dumpFrom + DUMP_UPDATES)
         for (i = 0; i < n; i++) {
@@ -151,6 +159,12 @@ void __wrap_Race_Update(void *race) {
     }
     if (dc_test.repeat && ((dc_test.stopAt && t >= dc_test.stopAt) || dc_test.finished > dc_test.endDelay)) {
         dc_test.repeat--;
+        dc_test.seed++;
+        if (dc_test.vary) {
+            s32 k = W(dc_test.setup, 0xbc) * 3 + W(dc_test.setup, 0xc0) + 1;
+            W(dc_test.setup, 0xbc) = k % 24 / 3;
+            W(dc_test.setup, 0xc0) = k % 3;
+        }
         dc_test.cmd = 1;
     }
 }
@@ -159,6 +173,12 @@ void __wrap_Race_Update(void *race) {
 void __wrap_EntityManager_Update(void *m) {
     static const u8 field[12] = { 0x00, 0x04, 0x14, 0x10, 0x28, 0x24, 0x2c, 0x30, 0x08, 0x0c, 0x18, 0x1c };
     static s32 held[12];
+    if (dc_test.races) {        /* effects use the same random numbers while drawing: a known state for each update */
+        gRandom[0] = dc_test.seed + dc_test.tick * 0x9e3779b9;
+        gRandom[1] = gRandom[0] ^ 0x5bd1e995;
+    }
+    if (dc_test.autopilot == 1 && W(gRace, 0x77c) == 1)         /* closes the text before a mission */
+        W(gPad, 0) = dc_test.tick % 32 == 0;
     if (dc_test.autopilot == 2) {
         int t = dc_test.tick;
         if (t == 0) dc_test.fuzz = dc_test.seed, dc_test.keys = 0, memset(held, 0, sizeof held);
