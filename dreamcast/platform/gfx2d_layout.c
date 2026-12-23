@@ -6,10 +6,11 @@
  *
  * Race: the 3D view fills the picture. The upper-screen elements were designed around the car and
  * stay where they are (item on the left, position and lap on the right, rear warnings below).
- * From the lower screen only the information is kept, not its background: timers or mission stars in
- * the lower left corner, the map in the lower right corner, battle health at the right edge above the
+ * From the lower screen only the information is kept, not its background: timers or mission stars on
+ * the lower left, the map in the lower right corner, battle health at the right edge above the
  * map. The top centre stays free for the messages and the mission clock of the upper screen, the
- * bottom edge for the rear warnings, and the map is below the pause menu.
+ * bottom edge for the rear warnings, the lower left corner for the button prompt of the All-Star
+ * moves (the timers are above it), and the map is below the pause menu.
  *
  * Menus: the game draws both screens with the 3D engine. The lower screen has the lists the player
  * uses, the upper one a title and a card that describes the selection. They are put together as
@@ -88,8 +89,8 @@ static const Row kRows[] = {
     { LAYOUT_RESULTS, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
 
     /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 22, 8, 368, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 22, 14, 404, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 22, 8, 302, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 22, 14, 338, 1.5f, 1.5f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
