@@ -42,7 +42,7 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-B = ROOT / "build/dc"
+B = ROOT / os.environ.get("DC_BUILD", "build/dc")
 BTN = dict(A=4, B=2, X=0x400, Y=0x200, START=8, UP=0x10, DOWN=0x20, LEFT=0x40, RIGHT=0x80)
 
 LUA = r"""
@@ -123,7 +123,10 @@ local function vblank()
         return
       elseif k == "dump" then
         local f = io.open(out .. s[4] .. ".bin", "wb")
-        for j = 0, s[3] - 1 do f:write(string.char(mem.read8(at(s[2]) + j))) end
+        local b, n = at(s[2]), s[3]
+        local words = b % 4 == 0 and n - n % 4 or 0
+        for j = 0, words - 1, 4 do f:write(string.pack("<I4", mem.read32(b + j))) end
+        for j = words, n - 1 do f:write(string.char(mem.read8(b + j))) end
         f:close() i = i + 1
       elseif k == "poke" then mem.write32(at(s[2]), s[3]) i = i + 1
       elseif k == "pokeb" then mem.write8(at(s[2]), s[3]) i = i + 1

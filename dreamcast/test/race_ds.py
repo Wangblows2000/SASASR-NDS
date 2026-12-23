@@ -86,6 +86,9 @@ def main():
                         mo = rd(mo + 0x10) if mo else 0
                         d = (bytes(m.unsigned[r:r + 0xc74]) + bytes(m.unsigned[c:c + 0xb4]) + bytes(m.unsigned[an:an + 0x120])
                              + (bytes(m.unsigned[mo:mo + 0xb0]) if mo else b""))
+                    elif i == 7:        # the camera manager and its current camera
+                        c = rd(race + 0x48)
+                        d = bytes(m.unsigned[c:c + 0x100]) + bytes(m.unsigned[rd(c + 0x1c):rd(c + 0x1c) + 0x100])
                     else:
                         d = b""
                     f.write(d.ljust(0x1000, b"\0"))

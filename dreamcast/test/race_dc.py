@@ -44,7 +44,7 @@ def main():
     st.append(f"poke:dc_test:{cmd}")
     st += a.steps or ["until:gMainLoop+12:3", "atleast:dc_test+52:60:20000", "shot:end"]
     if v["trace"]:
-        st.append(f"dump:dc_test_trace:{a.trace * 280}:trace.bin")
+        st.append(f"dump:dc_test_trace:{a.trace * 280}:trace")
     f = Path(a.out)
     f.mkdir(parents=True, exist_ok=True)
     for x in ("trace.bin", "trace.txt", "final.bin", "dump.bin"):

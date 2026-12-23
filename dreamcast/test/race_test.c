@@ -151,6 +151,11 @@ void __wrap_Race_Update(void *race) {
             *k++ = checksum(r + 0x9dc, 0xc0);
         }
     }
+    if (dc_test.dumpFrom && t >= dc_test.dumpFrom && t < dc_test.dumpFrom + DUMP_UPDATES && n < 8) {
+        u8 *d = dc_test_dump[t - dc_test.dumpFrom][7];          /* the camera manager and its current camera */
+        memcpy(d, (void *)W(race, 0x48), 0x100);
+        memcpy(d + 0x100, (void *)W(W(race, 0x48), 0x1c), 0x100);
+    }
     if (dc_test.dumpFrom && t >= dc_test.dumpFrom && t < dc_test.dumpFrom + DUMP_UPDATES)
         for (i = 0; i < n; i++) {
             u8 *d = dc_test_dump[t - dc_test.dumpFrom][i];
