@@ -93,8 +93,8 @@ static const Row kRows[] = {
     /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 27, 8, 390, 1.5f, 1.5f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 27, 14, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 20, 8, 408, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
 
