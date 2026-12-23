@@ -1906,7 +1906,7 @@ extern "C" void Racer_UpdatePickup(u8 *o)
                 s32 n = I32((*(u8 * *)&gRace), 0x774);
                 for (s32 k = 0; k < n; k++) {
                     u8 *r = (u8 *)gRacers[k];
-                    if (r != (u8 *)o && I32(r, 0x958) > 0 && Pickup_IsAllStarAttack((s32)PTR(r, 0x938)))
+                    if (r != (u8 *)o && I32(r, 0x958) > 0)     /* frames left of the move */
                         shared = TRUE;
                 }
             }
