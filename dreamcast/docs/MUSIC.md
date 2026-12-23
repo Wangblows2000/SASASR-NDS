@@ -87,6 +87,10 @@ These are recordings in the ROM, 8-bit stereo. The port keeps the samples as the
 if the game wants them longer, it starts them again. The race music is silent meanwhile and comes back
 after the all-star move.
 
+There is one stream for all racers: a second all-star move replaces the cue of the first. If two moves end
+within the fade-out of 80 frames, the DS game leaves the race music silent for the rest of the race. The port
+keeps this in single player; in split screen only the racer who started the stream ends it, so the music returns.
+
 | Cue | Used for | Length | Rate | Level |
 |---|---|---|---|---|
 | aiai | All-star move of AiAi | 0:15.000 | 22767 Hz | -9.7 |
