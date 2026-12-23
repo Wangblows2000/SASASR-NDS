@@ -4,6 +4,8 @@ func_01ff8118 kind:function(arm,size=0x7b8) addr:0x01ff8118
 func_01ff88d0 kind:function(arm,size=0x808) addr:0x01ff88d0
 data_01ff90d8 kind:data(any) addr:0x01ff90d8
 data_01ff90dc kind:data(any) addr:0x01ff90dc
+data_01ff90e0 kind:data(any) addr:0x01ff90e0
+data_01ff90e4 kind:data(any) addr:0x01ff90e4
 data_01ff90e8 kind:data(any) addr:0x01ff90e8
 func_01ff90ec kind:function(thumb,size=0x1f20) addr:0x01ff90ec
 func_01ffb00c kind:function(arm,size=0x1ecc) addr:0x01ffb00c

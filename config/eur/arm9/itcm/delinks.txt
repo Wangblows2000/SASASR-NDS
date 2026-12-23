@@ -105,3 +105,7 @@ src/w721/func_01ffced8.c:
 src/w732/func_01ffb00c.c:
     complete
     .text       start:0x01ffb00c end:0x01ffced8
+
+src/w733/func_01ff90ec.c:
+    complete
+    .text       start:0x01ff90ec end:0x01ffb00c

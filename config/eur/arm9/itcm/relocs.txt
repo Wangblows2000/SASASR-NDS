@@ -127,6 +127,8 @@ from:0x01ffa146 kind:thumb_call_arm to:0x020ce1a4 module:main
 from:0x01ffa17a kind:thumb_call_arm to:0x020ce1a4 module:main
 from:0x01ffa186 kind:thumb_call_arm to:0x020ce1a4 module:main
 from:0x01ffa1a4 kind:load to:0x02105e50 module:main
+from:0x01ffa1b4 kind:load to:0x01ff90e4 module:itcm
+from:0x01ffa1b8 kind:load to:0x01ff90e0 module:itcm
 from:0x01ffa1bc kind:load to:0x020ec77c module:main
 from:0x01ffa1c4 kind:load to:0x027e006c module:dtcm
 from:0x01ffa2da kind:thumb_call to:0x0203036c module:main
