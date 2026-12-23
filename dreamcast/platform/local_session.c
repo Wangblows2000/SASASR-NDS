@@ -1033,14 +1033,11 @@ void LocalMode_SendResults(void)
 /* Frames between the finish of the second player and the results, which show only the first view. */
 #define FINISH_FRAMES 150
 
-/* Every player sees the finish sign and the place in the own view. Once both had time to do so
- * the computer racers that are still on the way get their times estimated, as in a race of one
- * player, and TRUE is returned. */
-BOOL LocalMode_IsRaceOver(void)
+/* Every player sees the finish sign and the place in the own view. TRUE once both are done and
+ * had the time to see it. */
+static BOOL humans_are_done(void)
 {
-    s32 last = 0;
     int i;
-
     for (i = 0; i < LOCAL_PLAYERS; i++) {
         const Racer *r = sSplit.racers[i];
         if (r->isFinished && !sSplit.placeShown[i]) {
@@ -1048,11 +1045,23 @@ BOOL LocalMode_IsRaceOver(void)
             sSplit.finishWait = FINISH_FRAMES;
             LocalHud_ShowPlace(i, r->racePosition);
         }
-        if (r->raceTime > last)
-            last = r->raceTime;
     }
-    if (!LocalSession_AreHumansFinished() || --sSplit.finishWait > 0)
+    return LocalSession_AreHumansFinished() && --sSplit.finishWait <= 0;
+}
+
+/* At the end the computer racers that are still on the way get their times estimated, as in a race
+ * of one player. */
+BOOL LocalMode_IsRaceOver(void)
+{
+    s32 last = 0;
+    int i;
+
+    if (!humans_are_done())
         return FALSE;
+    for (i = 0; i < LOCAL_PLAYERS; i++) {
+        if (sSplit.racers[i]->raceTime > last)
+            last = sSplit.racers[i]->raceTime;
+    }
     GameMode_EstimateAiFinishTimes(NULL, (void *)last);
     for (i = 0; i < gRace->racerCount; i++) {
         if (!RACER(i)->isFinished)
@@ -1144,8 +1153,10 @@ BOOL LocalMode_UpdateEliminator(void *mode)
                 Racer_FinishRace(RACER(i), 1, 0);
             }
         }
-        open_results(mode, 0x10);
+        if (humans_are_done())
+            open_results(mode, 0x10);
     } else {
+        humans_are_done();              /* the sign of the one who is out */
         for (i = 0; i < LOCAL_PLAYERS; i++) {
             const Racer *r = sSplit.racers[i];
             if (!r->isFinished && racing == r->racePosition) {
@@ -1197,7 +1208,7 @@ BOOL LocalMode_UpdateBattle(void *mode)
         if (r->isEliminated && !r->isHidden)
             remove_player(r);
     }
-    if (LocalSession_AreHumansFinished())
+    if (humans_are_done())
         open_results(mode, 0x20);
     return TRUE;
 }
