@@ -868,8 +868,14 @@ static u8 system_language(void)
         [FLASHROM_LANG_FRENCH] = 2, [FLASHROM_LANG_SPANISH] = 5, [FLASHROM_LANG_ITALIAN] = 4,
     };
     flashrom_syscfg_t cfg;
-    if (flashrom_get_syscfg(&cfg) < 0 || (unsigned)cfg.language >= sizeof kLanguage) return 1;
-    return kLanguage[cfg.language];
+    char factory[5];            /* region, language and TV standard as digits */
+    int start, size, code = -1;
+    if (flashrom_get_syscfg(&cfg) >= 0) {
+        code = cfg.language;
+    } else if (flashrom_info(FLASHROM_PT_SYSTEM, &start, &size) == 0 && flashrom_read(start, factory, sizeof factory) >= 0) {
+        code = factory[3] - '0';        /* nothing has been set in the console's menu yet */
+    }
+    return code >= 0 && code < (int)sizeof kLanguage ? kLanguage[code] : 1;
 }
 
 void OS_GetOwnerInfo(OSOwnerInfo *info)
