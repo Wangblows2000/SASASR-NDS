@@ -63,6 +63,13 @@ s32 NetManager_GetWfsShare(u8 *p0);
 BOOL NetManager_StartClientLink(UnkMgr_w11 *o);
 s32 NetManager_GetClientLink(u8 *p0);
 s32 NetManager_GetLinkType(u8 *p0);
+/* The type of a link to another console. Clocks and pause follow it: a local two-player game has
+ * a session, but one clock, and may stop like a single-player race. */
+#ifdef PLATFORM_DC
+#define NetManager_GetRemoteLinkType(manager) 0
+#else
+#define NetManager_GetRemoteLinkType(manager) NetManager_GetLinkType(manager)
+#endif
 s32 NetManager_Stop(u8 *p0);
 BOOL NetManager_IsStopped(UnkMgr_w11 *o, BOOL force);
 void NetManager_Update(UnkMgr_w11 *o);
@@ -74,9 +81,9 @@ s32 NetManager_GetLinkLevel(u8 *p0);
 s32 NetManager_GetLinkState(u8 *p0);
 void NetManager_RunWfcUtility(void **o);
 void NetManager_SendData(UnkStruct_020431e4_NetManager_SendData *p, s32 a, s32 b, s32 c);
-s32 NetManager_SendPacket(UnkStruct_020431f4_NetManager_SendPacket *p, s32 a, s32 b, s32 c);
+void NetManager_SendPacket(UnkStruct_020431f4_NetManager_SendPacket *p, s32 a, s32 b, s32 c);
 void *NetManager_DwcAlloc(void *self, u32 size, u32 align);
-void NetManager_DwcFree(void);
+void NetManager_DwcFree(void *self, void *p);
 
 #ifdef __cplusplus
 }

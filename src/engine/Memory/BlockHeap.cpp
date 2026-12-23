@@ -39,7 +39,7 @@ s32 BlockHeapVisitor_unk_0205e594(void) {
 }
 
 s32 BlockHeapVisitor_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
@@ -104,24 +104,24 @@ void *BlockHeap_Alloc(BlockHeap *h, u32 size) {
     return NULL;
 }
 
-void BlockHeap_unk_0205e660(void) {
-    ((s32 (*)(...))BlockHeap_Alloc)();
+void *BlockHeap_unk_0205e660(BlockHeap *h, u32 size) {
+    return BlockHeap_Alloc(h, size);
 }
 
-void BlockHeap_unk_0205e668(void) {
-    ((s32 (*)(...))BlockHeap_Alloc)();
+void *BlockHeap_unk_0205e668(BlockHeap *h, u32 size) {
+    return BlockHeap_Alloc(h, size);
 }
 
-void BlockHeap_unk_0205e670(void) {
-    ((s32 (*)(...))BlockHeap_Alloc)();
+void *BlockHeap_unk_0205e670(BlockHeap *h, u32 size) {
+    return BlockHeap_Alloc(h, size);
 }
 
-void BlockHeap_unk_0205e678(void) {
-    ((s32 (*)(...))BlockHeap_Alloc)();
+void *BlockHeap_unk_0205e678(BlockHeap *h, u32 size) {
+    return BlockHeap_Alloc(h, size);
 }
 
-void BlockHeap_unk_0205e680(void) {
-    ((s32 (*)(...))BlockHeap_Alloc)();
+void *BlockHeap_unk_0205e680(BlockHeap *h, u32 size) {
+    return BlockHeap_Alloc(h, size);
 }
 
 #pragma thumb reset
@@ -413,7 +413,7 @@ void BlockHeap_GetStats(BlockHeap *h, BlockHeapStats *out) {
 }
 
 s32 BlockHeap_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

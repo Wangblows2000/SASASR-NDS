@@ -5,7 +5,7 @@
 
 #pragma thumb on
 
-u32 mgr_gfd_LinkedListPlttVramMan = 0;
+/* mgr_gfd_LinkedListPlttVramMan: first word of a manager struct, laid out by gen_data.py */
 
 #define MGR ((NNSiGfdLnkPlttVramManager *)&mgr_gfd_LinkedListPlttVramMan)
 

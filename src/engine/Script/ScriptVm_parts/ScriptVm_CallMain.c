@@ -50,15 +50,13 @@ struct UnkVar_w15 {
 extern "C" {
 
 }
-typedef void (ScriptVm::*UnkPmf_0206c2c8)(s32, s32);
 extern "C" UnkVar_w15 kScriptNil;
-extern "C" UnkPmf_0206c2c8 data_0210bf7c;
+extern "C" s32 ScriptVm_Execute(ScriptVm *vm, UnkVar_w15 *out, s32 a);
 extern "C" void ScriptVm_PushVariant(ScriptVm *vm, UnkVar_w15 *v);
 extern "C" void ScriptVm_PushInt(ScriptVm *vm, s32 v);
 #pragma thumb on
-extern "C" void ScriptVm_CallMain(ScriptVm *vm, s32 a, s32 b) {
+extern "C" s32 ScriptVm_CallMain(ScriptVm *vm, s32 a, s32 b) {
     u16 sp;
-    UnkPmf_0206c2c8 f;
     while ((sp = vm->top) < vm->program->mainLocalCount) {
         ScriptVm_PushVariant(vm, &kScriptNil);
     }
@@ -71,7 +69,7 @@ extern "C" void ScriptVm_CallMain(ScriptVm *vm, s32 a, s32 b) {
     }
     vm->state = 4;
     vm->frameBase = sp;
-    f = data_0210bf7c;
-    (vm->*f)(a, b);
+    /* the original goes through the member pointer data_0210bf7c */
+    return ScriptVm_Execute(vm, (UnkVar_w15 *)a, b);
 }
 #pragma thumb reset

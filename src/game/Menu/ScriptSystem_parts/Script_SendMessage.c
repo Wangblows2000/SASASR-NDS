@@ -23,7 +23,7 @@ void Script_SendMessage(UnkObj_02055320 *p0, UnkArg_02055320 *p1) {
     t.type = type;
     ((void (*)(H5320, s32))ScriptValue_AddRef)(h, type);
     ok = FALSE;
-    if (((BOOL (*)(u32, u64, void *, u32))ScriptManager_PostMessage)(*o, *(u64 *)&p1->val->key, &t, 0) == 0) {
+    if (ScriptManager_PostMessage(*o, p1->val->key.a, p1->val->key.b, &t, 0) == 0) {
         ok = TRUE;
     }
     ScriptVariant_SetInt(p1->f14, ok);

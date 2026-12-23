@@ -16,6 +16,11 @@
 #include "libs/NitroSDK/os/os_arena.h"
 #include "libs/NitroSDK/os/os_interrupt.h"
 #include "libs/NitroSDK/os/os_system.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#else
+#define DC_VRAM_RANGE(addr, size) ((void *)(addr))
+#endif
 
 typedef struct UnkStruct_021151f0_Movie_Play UnkStruct_021151f0_Movie_Play;
 
@@ -77,8 +82,8 @@ void Movie_Play(void *arg, u8 mode) {
     ((void (*)(Disp_0203c948 *))ScreenFade_ApplyBlend)((*(Disp_0203c948 * *)&gScreenFade));
     ((void (*)(int, void (*)()))OS_SetIrqFunction)(1, Movie_VBlankHandler);
     ((void (*)(int))OS_EnableIrqMask)(1);
-    ime = *(vu16 *)0x04000208;
-    *(vu16 *)0x04000208 = 1;
+    ime = *(vu16 *)DSREG(0x04000208);
+    *(vu16 *)DSREG(0x04000208) = 1;
     GX_VBlankIntr(1);
     GX_ResetBankForTex();
     GX_ResetBankForTexPltt();
@@ -87,21 +92,30 @@ void Movie_Play(void *arg, u8 mode) {
     GX_ResetBankForSubBG();
     GX_ResetBankForSubOBJ();
     GX_SetBankForLCDC(0x1ff);
+#ifdef PLATFORM_DC
+    dc_vram_clear_all();
+    dc_vram_clear_palettes();
+#else
     MIi_CpuClearFast(0, (void *)0x06800000, 0xa4000);
+#endif
     GX_DisableBankForLCDC();
-    MIi_CpuClearFast(0xc0, (void *)0x07000000, 0x400);
+    MIi_CpuClearFast(0xc0, DC_VRAM_RANGE(0x07000000, 0x400), 0x400);
+#ifndef PLATFORM_DC
     MIi_CpuClearFast(0, (void *)0x05000000, 0x400);
-    MIi_CpuClearFast(0xc0, (void *)0x07000400, 0x400);
+#endif
+    MIi_CpuClearFast(0xc0, DC_VRAM_RANGE(0x07000400, 0x400), 0x400);
+#ifndef PLATFORM_DC
     MIi_CpuClearFast(0, (void *)0x05000400, 0x400);
+#endif
     GX_SetBankForLCDC(0x1ff);
     OS_WaitVBlankIntr();
     GX_SetBankForSubBG(0x80);
-    *(vu16 *)0x0400100e &= ~3;
-    *(vu16 *)0x0400100e &= 0xffbf;
+    *(vu16 *)DSREG(0x0400100e) &= ~3;
+    *(vu16 *)DSREG(0x0400100e) &= 0xffbf;
     h.hash = NameHash_FromString(&h, (const s8 *)data_02107f64);
     (*(UnkStruct_021151f0_Movie_Play *)&sMovie).f14 = BgScreen_Load(data_02107f74, h, 2);
     BgScreen_LoadVram((UnkStruct_0203d52c *)(*(UnkStruct_021151f0_Movie_Play *)&sMovie).f14, 3);
-    *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & 0xffffe0ff) | 0x800;
+    *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & 0xffffe0ff) | 0x800;
     lo = ((u32 (*)(int))OS_GetArenaLo)(3);
     sz3 = ((u32 (*)(int))OS_GetArenaHi)(3) - lo;
     if (sz3 > Mods_GetItcmSize()) sz3 = Mods_GetItcmSize();

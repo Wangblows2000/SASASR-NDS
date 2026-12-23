@@ -5,7 +5,7 @@
 #pragma thumb on
 
 s32 ScriptThread_ctor(u8 *p0) {
-    ((s32 (*)())ScriptVm_ctor)();
+    ScriptVm_ctor(p0);
     *(u32 *)p0 = (u32)ScriptThread_vtable;
     *(u32 *)((u8 *)p0 + 0x28) = 0;
     return (s32)p0;
@@ -23,19 +23,19 @@ void ScriptThread_CallNative(void *self, s32 *msg) {
 void ScriptThread_unk_02054488(void) {
 }
 
-void ScriptThread_CallFunction(u8 *o, s32 a, s32 b, s32 c, s32 e) {
+s32 ScriptThread_CallFunction(u8 *o, s32 a, s32 b, s32 c, s32 e) {
     *(s32 *)(o + 0x28) = e;
-    ScriptVm_CallFunction((ScriptVm *)o, a, b, c);
+    return ScriptVm_CallFunction((ScriptVm *)o, a, b, c);
 }
 
-void ScriptThread_CallMain(u8 *p0, s32 p1, s32 p2, s32 p3) {
+s32 ScriptThread_CallMain(u8 *p0, s32 p1, s32 p2, s32 p3) {
     *(u32 *)((u8 *)p0 + 0x28) = p3;
-    ScriptVm_CallMain((ScriptVm *)p0, p1, p2);
+    return ScriptVm_CallMain((ScriptVm *)p0, p1, p2);
 }
 
-void ScriptThread_Resume(u8 *p0, s32 p1, s32 p2, s32 p3) {
+s32 ScriptThread_Resume(u8 *p0, s32 p1, s32 p2, s32 p3) {
     *(u32 *)((u8 *)p0 + 0x28) = p3;
-    ScriptVm_Resume((ScriptVm *)p0, p1, p2);
+    return ScriptVm_Resume((ScriptVm *)p0, p1, p2);
 }
 
 void ScriptThread_unk_020544b0(void) {
@@ -47,18 +47,18 @@ void ScriptVm_OnPrint(void) {
 s32 _ZdlPv();
 
 s32 ScriptThread_deletingDtor(s32 p0) {
-    ((s32 (*)())ScriptVm_dtorBase)();
+    ScriptVm_dtorBase((u8 *)p0);
     _ZdlPv(p0);
     return (s32)p0;
 }
 
 s32 ScriptThread_dtorMember(s32 p0) {
-    ((s32 (*)())ScriptVm_dtorBase)();
+    ScriptVm_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 void ScriptThread_SetProgram(s32 p0, u8 *p1, s32 p2) {
-    ((s32 (*)())ScriptVm_SetProgram)(p0, *(u32 *)((u8 *)p1 + 0x1c), 0);
+    ScriptVm_SetProgram((u8 *)p0, *(u32 *)((u8 *)p1 + 0x1c));
     *(u8 *)((u8 *)p0 + 0x30) = p2;
 }
 
@@ -78,7 +78,7 @@ s32 ScriptThread_Start(ScriptThread *o, s32 a) {
     o->waitFrames = 0;
     t.value = 0;
     t.type = 0;
-    r = ((s32 (*)(ScriptThread *, ScriptVariant *, s32, void *))ScriptThread_CallMain)(o, &t, 7, &args);
+    r = ScriptThread_CallMain((u8 *)o, (s32)&t, 7, (s32)&args);
     ScriptVariant_dtor((s32)&t);
     return r;
 }
@@ -99,7 +99,7 @@ BOOL ScriptThread_Update(ScriptThread *o, s32 a) {
         t.value = 0;
         t.type = 0;
         args.o = o;
-        if (((BOOL (*)(ScriptThread *, ScriptVariant *, s32, void *))ScriptThread_Resume)(o, &t, 2, &args)) {
+        if (ScriptThread_Resume((u8 *)o, (s32)&t, 2, (s32)&args)) {
             ScriptVariant_dtor((s32)&t);
             return TRUE;
         }
@@ -126,7 +126,7 @@ void ScriptThread_Stop(void *o, s32 a) {
     args.o = o;
     t.value = 0;
     t.type = 0;
-    idx = ((s32 (*)(void *, void *))ScriptVm_FindFunction)(o, data_02109024);
+    idx = ScriptVm_FindFunction((s32)o, (s32)data_02109024);
     if (idx != -1) {
         ScriptThread_CallFunction(o, (s32)&t, 7, idx, (s32)&args);
     }

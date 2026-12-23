@@ -18,7 +18,7 @@ static inline NameHash getHash(void) {
 void MissionAirTargetMode_Start(UnkClass_02022b34 *p) {
     u8 *r;
     s32 i;
-    r = ((u8 * (*)(void *, u32))EntityManager_FindFirstByType)(data_027e0060, getHash().hash);
+    r = ((u8 * (*)(void *, NameHash))EntityManager_FindFirstByType)(data_027e0060, getHash());
     if (r != NULL) {
         *(u32 *)((*(u8 * *)&gGameData) + 0xbe4) = *(u32 *)(r + 0x68);
     }

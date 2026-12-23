@@ -269,7 +269,7 @@ void UiKeyframeTrack_EvaluateParticle(UnkStruct_02062b60 *t, void *out, void *ou
 #pragma thumb on
 
 s32 UiParticleKeyframe_Copy(u8 *p0, u8 *p1) {
-    ((s32 (*)(...))UiKeyframe_Copy)();
+    UiKeyframe_Copy((UiKeyframe *)p0, (const UiKeyframe *)p1);
     *(u32 *)((u8 *)p0 + 0x28) = *(u32 *)((u8 *)p1 + 0x28);
     *(u32 *)((u8 *)p0 + 0x2c) = *(u32 *)((u8 *)p1 + 0x2c);
     *(u32 *)((u8 *)p0 + 0x30) = *(u32 *)((u8 *)p1 + 0x30);

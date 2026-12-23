@@ -69,12 +69,12 @@ void SpriteRenderer_EntryAffineSub(s32 p0) {
     NNS_G2dEntryOamManagerAffine((NNSG2dOamManagerInstance *)sOamManagerSub, (const NNSG2dPaletteData *)p0);
 }
 
-void SpriteRenderer_CullCellMain(void) {
-    ((s32 (*)())SpriteRenderer_IsCellVisible)();
+BOOL SpriteRenderer_CullCellMain(UnkA_0203eb04 *a, UnkB_0203eb04 *b, UnkC_0203eb04 *c) {
+    return SpriteRenderer_IsCellVisible(a, b, c);
 }
 
-void SpriteRenderer_CullCellSub(void) {
-    ((s32 (*)())SpriteRenderer_IsCellVisible)();
+BOOL SpriteRenderer_CullCellSub(UnkA_0203eb04 *a, UnkB_0203eb04 *b, UnkC_0203eb04 *c) {
+    return SpriteRenderer_IsCellVisible(a, b, c);
 }
 
 BOOL SpriteRenderer_IsCellVisible(UnkA_0203eb04 *a, UnkB_0203eb04 *b, UnkC_0203eb04 *c) {

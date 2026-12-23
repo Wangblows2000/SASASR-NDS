@@ -12,7 +12,7 @@ s32 AudioFile_ctor(u8 *p0) {
     *(u8 *)((u8 *)p0 + 0x11) = 0;
     *(u32 *)((u8 *)p0 + 0x18) = 0;
     *(u8 *)((u8 *)p0 + 0x10) = 0;
-    s32 t0 = ((s32 (*)())Audio_Alloc)(4, 1, 0);
+    s32 t0 = (s32)Audio_Alloc(4, 1, 0);
     *(u32 *)((u8 *)p0 + 0x1c) = t0;
     *(u32 *)((u8 *)p0 + 0x20) = 0;
     *(u32 *)((u8 *)p0 + 0x28) = 0;
@@ -48,7 +48,7 @@ s32 AudioFile_OpenPath(AudioFile *o, void *src, s32 mode) {
         case 4:
             return 1;
         }
-        buf = ((void * (*)(s32, s32, s32))Audio_Alloc)(0x48, 1, 0);
+        buf = Audio_Alloc(0x48, 1, 0);
         if (buf == NULL) {
             return 1;
         }
@@ -91,7 +91,7 @@ s32 AudioFile_Read(u8 *p0, s32 p1, s32 p2, u8 *p3) {
     s32 t0 = *(u32 *)((u8 *)p0 + 0x8);
     if (t0 != 0) {
         *(u8 *)((u8 *)p0 + 0x11) = 0;
-        s32 t1 = ((s32 (*)())FS_ReadFile)(t0);
+        s32 t1 = ((s32 (*)())FS_ReadFile)(t0, p1, p2);
         if (t1 == (s32)p2) {
             *(u32 *)((u8 *)p0 + 0x20) = (*(u32 *)((u8 *)p0 + 0x20) + (s32)p2);
             *(u32 *)p3 = p2;

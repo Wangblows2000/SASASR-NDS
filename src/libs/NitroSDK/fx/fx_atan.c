@@ -82,9 +82,9 @@ s16 FX_Atan2(fx32 y, fx32 x) {
         return 0;
     }
     if (add) {
-        return (s16)(base + FX_AtanTable_[((fx32 (*)(fx32, fx32))FX_Div)(num, x) >> 5]);
+        return (s16)(base + FX_AtanTable_[FX_Div(num, x) >> 5]);
     } else {
-        return (s16)(base - FX_AtanTable_[((fx32 (*)(fx32, fx32))FX_Div)(num, x) >> 5]);
+        return (s16)(base - FX_AtanTable_[FX_Div(num, x) >> 5]);
     }
 }
 

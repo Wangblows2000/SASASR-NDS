@@ -42,15 +42,15 @@ s32 NNS_SndHeapCreate(s32 p0, s32 p1) {
     }
     s32 t1 = InitHeap((u8 *)((s32)((u8 *)p0 + 0x3) & ~3), t0);
     if (t1 == 0) {
-        ((s32 (*)())NNS_FndDestroyFrmHeap)(t0);
+        NNS_FndDestroyFrmHeap(t0);
         return 0;
     }
     return ((s32)((u8 *)p0 + 0x3) & ~3);
 }
 
 void NNS_SndHeapDestroy(u8 *p0) {
-    ((s32 (*)())NNS_SndHeapClear)();
-    ((s32 (*)())NNS_FndDestroyFrmHeap)(*(u32 *)p0);
+    NNS_SndHeapClear((NNSSndHeap *)p0);
+    NNS_FndDestroyFrmHeap(*(u32 *)p0);
 }
 
 void NNS_SndHeapClear(NNSSndHeap *h) {

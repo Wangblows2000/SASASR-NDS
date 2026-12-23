@@ -10,6 +10,7 @@
 #include "libs/NitroSystem/g2d/types.h"
 
 typedef struct MCRenderState MCRenderState;
+struct UnkStruct_020c4340;
 typedef union MtxFx22 MtxFx22;
 typedef struct MtxFx32 MtxFx32;
 typedef union MtxFx33 MtxFx33;
@@ -359,11 +360,11 @@ void NNS_G2dTranslate(s32 x, s32 y, u32 z);
 void NNS_G2dSetTrans(s32 tx, s32 ty, u32 z);
 void NNS_G2dScale(s32 sx, s32 sy, s32 sz);
 void NNS_G2dRotZ(s32 sinv, s32 cosv);
-void NNS_G2dSetRendererFlipMode(void);
+void NNS_G2dSetRendererFlipMode(struct UnkStruct_020c4340 *o, BOOL a, BOOL b);
 void NNS_G2dSetRendererPaletteTbl(u8 *p0, s32 p1);
 s32 NNS_G2dGetRendererPaletteTbl(u8 *p0);
 void NNS_G2dResetRendererPaletteTbl(u8 *p0);
-void NNS_G2dSetRendererImageProxy(void);
+void NNS_G2dSetRendererImageProxy(u8 *p0, s32 p1, s32 p2);
 
 #ifdef __cplusplus
 }

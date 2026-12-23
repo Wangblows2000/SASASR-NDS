@@ -132,27 +132,25 @@ u32 BgVramHeap_AllocScreen(BgVramHeap *p, u32 size)
 
 void BgVram_Init(s32 p0, s32 p1) {
     if ((1 & (s32)p0) != 0) {
-        ((s32 (*)())BgVramHeap_Init)(((u8 *)&sBgVramMain));
+        BgVramHeap_Init((BgVramHeap *)&sBgVramMain, p1);
     }
     if ((2 & (s32)p0) != 0) {
-        ((s32 (*)())BgVramHeap_Init)(((u8 *)&sBgVramSub), p1);
+        BgVramHeap_Init((BgVramHeap *)&sBgVramSub, p1);
     }
 }
 
-void BgVram_AllocChar(s32 p0, s32 p1) {
+u32 BgVram_AllocChar(s32 p0, s32 p1) {
     if (((s32)p0 & 1) != 0) {
-        ((s32 (*)())BgVramHeap_AllocChar)(((u8 *)&sBgVramMain), p1, 1);
-        return;
+        return BgVramHeap_AllocChar((BgVramHeap *)&sBgVramMain, p1);
     }
-    ((s32 (*)())BgVramHeap_AllocChar)(((u8 *)&sBgVramSub));
+    return BgVramHeap_AllocChar((BgVramHeap *)&sBgVramSub, p1);
 }
 
-void BgVram_AllocScreen(s32 p0, s32 p1) {
+u32 BgVram_AllocScreen(s32 p0, s32 p1) {
     if (((s32)p0 & 1) != 0) {
-        ((s32 (*)())BgVramHeap_AllocScreen)(((u8 *)&sBgVramMain), p1, 1);
-        return;
+        return BgVramHeap_AllocScreen((BgVramHeap *)&sBgVramMain, p1);
     }
-    ((s32 (*)())BgVramHeap_AllocScreen)(((u8 *)&sBgVramSub));
+    return BgVramHeap_AllocScreen((BgVramHeap *)&sBgVramSub, p1);
 }
 
 #pragma thumb reset

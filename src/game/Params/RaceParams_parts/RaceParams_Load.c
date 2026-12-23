@@ -14,9 +14,7 @@ struct Hash_0203228c { u32 v; };
 
 #pragma thumb on
 
-#pragma explicit_zero_data on
-extern "C" void *sRacerParamsData = 0;
-#pragma explicit_zero_data reset
+/* sRacerParamsData[1] is sPickupParamsData, [2] the package name: laid out by gen_data.py */
 #define DE4 (&sRacerParamsData)
 
 static inline void Assign_0203228c(Ref_0203228c *r, void *v)

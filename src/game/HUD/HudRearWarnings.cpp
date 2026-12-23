@@ -232,7 +232,7 @@ void HudRearWarnings_dtor(void) {
 }
 
 s32 HudRearWarnings_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

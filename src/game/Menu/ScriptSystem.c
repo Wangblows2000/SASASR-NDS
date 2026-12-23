@@ -7,6 +7,12 @@
 #include "game/Menu/NetErrorMenu.h"
 #include "game/Menu/ScriptManager.h"
 #include "game/Menu/ScriptPad.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#define SCRIPT_KEY(key) LocalSession_RedirectScript(key)    /* wireless menus -> local lobby */
+#else
+#define SCRIPT_KEY(key) (key)
+#endif
 
 /* menu/option callback argument (2nd param of the 0205xxxx callbacks) */
 
@@ -14,9 +20,9 @@
 
 void Script_StartScript(s32 p0, UnkStruct_w15arg *p1) {
     if (p1->mode == 1) {
-        ScriptManager_StartByKey(p1->val[0], 1);
+        ScriptManager_StartByKey(SCRIPT_KEY(p1->val[0]), 1);
     } else {
-        ScriptManager_StartByKey(p1->val[0], p1->val[1]);
+        ScriptManager_StartByKey(SCRIPT_KEY(p1->val[0]), p1->val[1]);
     }
 }
 

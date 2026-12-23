@@ -175,8 +175,8 @@ void GameMode_OnRacerCollision(void) {
 void GameMode_OnNetRacerFinished(void) {
 }
 
-void MissionMode_AddGate(s32 p0) {
-    ((s32 (*)())GateList_Add)(((u8 *)p0 + 0xc));
+void MissionMode_AddGate(s32 p0, s32 p1) {
+    ((s32 (*)())GateList_Add)(((u8 *)p0 + 0xc), p1);
 }
 
 void RaceMode_dtor(void) {
@@ -185,7 +185,7 @@ void RaceMode_dtor(void) {
 s32 _ZdlPv();
 
 s32 RaceMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -193,7 +193,7 @@ void TimeTrialMode_dtor(void) {
 }
 
 s32 TimeTrialMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -201,7 +201,7 @@ void MissionMode_dtor(void) {
 }
 
 s32 MissionMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -209,7 +209,7 @@ void MissionRaceMode_dtor(void) {
 }
 
 s32 MissionRaceMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -217,7 +217,7 @@ void MissionEliminatorMode_dtor(void) {
 }
 
 s32 MissionEliminatorMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -225,7 +225,7 @@ void MissionTimedGatesMode_dtor(void) {
 }
 
 s32 MissionTimedGatesMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -233,7 +233,7 @@ void MissionGatesMode_dtor(void) {
 }
 
 s32 MissionGatesMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -241,7 +241,7 @@ void MissionDriftMode_dtor(void) {
 }
 
 s32 MissionDriftMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -249,7 +249,7 @@ void MissionCollectMode_dtor(void) {
 }
 
 s32 MissionCollectMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -257,7 +257,7 @@ void MissionAvoidMode_dtor(void) {
 }
 
 s32 MissionAvoidMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -265,7 +265,7 @@ void MissionBattleMode_dtor(void) {
 }
 
 s32 MissionBattleMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -273,7 +273,7 @@ void MissionHitContestMode_dtor(void) {
 }
 
 s32 MissionHitContestMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -281,7 +281,7 @@ void NetMode_dtor(void) {
 }
 
 s32 NetMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -289,7 +289,7 @@ void NetRaceMode_dtor(void) {
 }
 
 s32 NetRaceMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -297,7 +297,7 @@ void NetEliminatorMode_dtor(void) {
 }
 
 s32 NetEliminatorMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -305,7 +305,7 @@ void NetBattleMode_dtor(void) {
 }
 
 s32 NetBattleMode_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 

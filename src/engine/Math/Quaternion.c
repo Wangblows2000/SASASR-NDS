@@ -7,13 +7,15 @@
 #include "libs/NitroSDK/fx/fx_sincos.h"
 #include "libs/NitroSDK/fx/fx_vec.h"
 
-#define REG_DIVCNT      (*(volatile u16 *)0x04000280)
-#define REG_DIV_NUMER   (*(volatile s64 *)0x04000290)
-#define REG_DIV_DENOM   (*(volatile s64 *)0x04000298)
-#define REG_DIV_RESULT  (*(volatile s64 *)0x040002a0)
-#define REG_SQRTCNT     (*(volatile u16 *)0x040002b0)
-#define REG_SQRT_RESULT (*(s32 *)0x040002b4)
-#define REG_SQRT_PARAM  (*(volatile s64 *)0x040002b8)
+#define REG_DIVCNT      (*(volatile u16 *)DSREG(0x04000280))
+#define REG_DIV_NUMER   (*(volatile s64 *)DSREG(0x04000290))
+#define REG_DIV_DENOM   (*(volatile s64 *)DSREG(0x04000298))
+s64 dc_div_result(void); /* dreamcast/platform/fxmath.c */
+u32 dc_sqrt_result(void);
+#define REG_DIV_RESULT  dc_div_result()
+#define REG_SQRTCNT     (*(volatile u16 *)DSREG(0x040002b0))
+#define REG_SQRT_RESULT ((s32)dc_sqrt_result())
+#define REG_SQRT_PARAM  (*(volatile s64 *)DSREG(0x040002b8))
 
 #pragma thumb on
 
@@ -46,10 +48,10 @@ void Quat_Normalize(s32 *q)
 
 #pragma thumb reset
 
-#define DIVCNT_02037684   (*(volatile u16 *)0x04000280)
-#define NUMER_02037684    (*(volatile u64 *)0x04000290)
-#define DENOM_02037684    (*(volatile u64 *)0x04000298)
-#define RESULT_02037684   (*(volatile s64 *)0x040002a0)
+#define DIVCNT_02037684   (*(volatile u16 *)DSREG(0x04000280))
+#define NUMER_02037684    (*(volatile u64 *)DSREG(0x04000290))
+#define DENOM_02037684    (*(volatile u64 *)DSREG(0x04000298))
+#define RESULT_02037684   dc_div_result()
 
 static inline fx32 Add_02037684(fx32 x, fx32 y)
 {
@@ -145,28 +147,28 @@ void Quat_FromMtx33(Quat *q, const Mtx33_020378cc *m)
     if (m->_00 + 0x1000 + m->_11 + m->_22 > ((fx32 *)&sQuatConstants)[3]) {
         s = FX_Sqrt(m->_00 + 0x1000 + m->_11 + m->_22);
         q->w = FX_Mul(s, 0x800);
-        s = ((fx32 (*)(fx32, fx32))FX_Div)(0x800, s);
+        s = FX_Div(0x800, s);
         q->x = FX_Mul(s, m->_12 - m->_21);
         q->y = FX_Mul(s, m->_20 - m->_02);
         q->z = FX_Mul(s, m->_01 - m->_10);
     } else if (m->_00 > m->_11 && m->_00 > m->_22) {
         s = FX_Sqrt(m->_00 + 0x1000 - m->_11 - m->_22);
         q->x = FX_Mul(s, 0x800);
-        s = ((fx32 (*)(fx32, fx32))FX_Div)(0x800, s);
+        s = FX_Div(0x800, s);
         q->y = FX_Mul(s, m->_10 + m->_01);
         q->z = FX_Mul(s, m->_02 + m->_20);
         q->w = FX_Mul(s, m->_21 - m->_12);
     } else if (m->_11 > m->_22) {
         s = FX_Sqrt(m->_11 + 0x1000 - m->_00 - m->_22);
         q->y = FX_Mul(s, 0x800);
-        s = ((fx32 (*)(fx32, fx32))FX_Div)(0x800, s);
+        s = FX_Div(0x800, s);
         q->x = FX_Mul(s, m->_10 + m->_01);
         q->z = FX_Mul(s, m->_21 + m->_12);
         q->w = FX_Mul(s, m->_02 - m->_20);
     } else {
         s = FX_Sqrt(m->_22 + 0x1000 - m->_00 - m->_11);
         q->z = FX_Mul(s, 0x800);
-        s = ((fx32 (*)(fx32, fx32))FX_Div)(0x800, s);
+        s = FX_Div(0x800, s);
         q->x = FX_Mul(s, m->_02 + m->_20);
         q->y = FX_Mul(s, m->_21 + m->_12);
         q->w = FX_Mul(s, m->_01 - m->_10);

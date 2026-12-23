@@ -40,7 +40,7 @@ struct UnkStruct_02004fac {
     u32 *unk28;
     u32 unk2C;
 
-    static void *operator new(unsigned long size) { return _Znwm(size); }
+    static void *operator new(__SIZE_TYPE__ size) { return _Znwm(size); }
     UnkStruct_02004fac(UnkStruct_Handle4 c) {
         unk4 = c.v;
         unk8 = 0;

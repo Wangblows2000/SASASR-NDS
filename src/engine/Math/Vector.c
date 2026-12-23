@@ -47,7 +47,7 @@ BOOL Segment_IntersectsSphere(const VecFx32 *p, fx32 r, const VecFx32 *s0, const
                 VecSub_02037b40(p, s1, &d2);
                 dist = Dot_02037b40(&d2, &d2);
             } else {
-                dist -= (fx32)(((s64)dot * ((fx32 (*)(fx32, fx32))FX_Div)(dot, len) + 0x800) >> 12);
+                dist -= (fx32)(((s64)dot * FX_Div(dot, len) + 0x800) >> 12);
             }
         }
         rr = r + r2;
@@ -83,7 +83,7 @@ fx32 Line_GetDistance(const VecFx32 *p, VecFx32 *s0, VecFx32 *s1)
     VEC_CrossProduct(&dir, &rel, &cross);
     VecSub_02037e04(s1, s0, &dir2);
     len = VEC_Mag(&dir2);
-    return ((fx32 (*)(fx32, fx32))FX_Div)(VEC_Mag(&cross), len);
+    return FX_Div(VEC_Mag(&cross), len);
 }
 
 static inline fx32 Mul_02037eb0(fx32 a, fx32 b)
@@ -106,7 +106,7 @@ fx32 Segment_GetParamXZ(const VecFx32 *a, const VecFx32 *b, const VecFx32 *c)
 
     Sub_02037eb0((s32 *)&d1, a, b);
     Sub_02037eb0((s32 *)&d2, c, b);
-    return ((fx32 (*)(fx32, fx32))FX_Div)(Mul_02037eb0(d1.x, d2.x) + Mul_02037eb0(d1.z, d2.z),
+    return FX_Div(Mul_02037eb0(d1.x, d2.x) + Mul_02037eb0(d1.z, d2.z),
                          Mul_02037eb0(d2.x, d2.x) + Mul_02037eb0(d2.z, d2.z));
 }
 

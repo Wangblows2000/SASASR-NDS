@@ -12,7 +12,7 @@ extern Statics_020ea734 sAngleConstants_NetErrorMenu;
 Statics_020ea734 sAngleConstants_NetErrorMenu = {
     FX_INT(360),
     FxFromFloat(3.14159265f),
-    FX_Div(FX_Mul(sAngleConstants_NetErrorMenu.pi, sAngleConstants_NetErrorMenu.two), sAngleConstants_NetErrorMenu.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(2),
 };
 }

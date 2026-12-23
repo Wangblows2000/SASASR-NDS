@@ -131,27 +131,26 @@ void ObjVramHeap_Free(ObjVramHeap *p, u32 addr)
 
 void ObjVram_Init(s32 p0, s32 p1) {
     if ((1 & (s32)p0) != 0) {
-        ((s32 (*)())ObjVramHeap_Init)(sObjVramMain);
+        ObjVramHeap_Init((ObjVramHeap *)sObjVramMain, p1);
     }
     if ((2 & (s32)p0) != 0) {
-        ((s32 (*)())ObjVramHeap_Init)(sObjVramSub, p1);
+        ObjVramHeap_Init((ObjVramHeap *)sObjVramSub, p1);
     }
 }
 
-void ObjVram_Alloc(s32 p0, s32 p1) {
+u32 ObjVram_Alloc(s32 p0, s32 p1) {
     if (((s32)p0 & 1) != 0) {
-        ((s32 (*)())ObjVramHeap_Alloc)(sObjVramMain, p1, 1);
-        return;
+        return ObjVramHeap_Alloc((ObjVramHeap *)sObjVramMain, p1);
     }
-    ((s32 (*)())ObjVramHeap_Alloc)(sObjVramSub);
+    return ObjVramHeap_Alloc((ObjVramHeap *)sObjVramSub, p1);
 }
 
 void ObjVram_Free(s32 p0, s32 p1) {
     if ((1 & (s32)p0) != 0) {
-        ((s32 (*)())ObjVramHeap_Free)(sObjVramMain);
+        ObjVramHeap_Free((ObjVramHeap *)sObjVramMain, p1);
     }
     if ((2 & (s32)p0) != 0) {
-        ((s32 (*)())ObjVramHeap_Free)(sObjVramSub, p1);
+        ObjVramHeap_Free((ObjVramHeap *)sObjVramSub, p1);
     }
 }
 

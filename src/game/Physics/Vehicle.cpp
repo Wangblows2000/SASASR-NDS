@@ -173,12 +173,12 @@ void Vehicle_ResetMotion(Vehicle *p) {
 }
 
 s32 Vehicle_dtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 Vehicle_deletingDtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

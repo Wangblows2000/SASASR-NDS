@@ -19,6 +19,9 @@
 #include "game/Race/Race.h"
 #include "game/Racer/Racer.h"
 #include "libs/NitroSDK/fs/fs_file.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct UnkPair_0205ea18 UnkPair_0205ea18;
 typedef struct UnkReader_0205f264 UnkReader_0205f264;
@@ -167,7 +170,7 @@ UnkStruct_0205eaa8_AudioManager_deletingDtor *AudioManager_deletingDtor(UnkStruc
 
 static inline BOOL check_0205eae4(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void AudioManager_Init(AudioManager *p) {
@@ -264,7 +267,7 @@ struct UnkVoice_0205ec2c {
 
 extern "C" {
 
-void AudioManager_PlayEffect(void *a, u32 key, s32 c, s32 d, UnkVec_0205ec2c v)
+void AudioManager_PlayEffect(void *a, u32 key, s32 c, s32 d, const UnkVec_0205ec2c *v)
 {
     UnkVoice_0205ec2c *s;
     u16 vol;
@@ -287,10 +290,24 @@ void AudioManager_PlayEffect(void *a, u32 key, s32 c, s32 d, UnkVec_0205ec2c v)
             UnkVec_0205ec2c t = cam->GetPos();
             *(UnkVec_0205ec2c *)&cp = *(UnkVec_0205ec2c *)&t;
         }
-        dx = ABS_0205ec2c(cp.x - v.x);
-        dy = ABS_0205ec2c(cp.y - v.y);
-        dz = ABS_0205ec2c(cp.z - v.z);
+        dx = ABS_0205ec2c(cp.x - v->x);
+        dy = ABS_0205ec2c(cp.y - v->y);
+        dz = ABS_0205ec2c(cp.z - v->z);
         dist = MAX_0205ec2c(dx, MAX_0205ec2c(dy, dz));
+#ifdef PLATFORM_DC
+        {
+            /* two views: the nearer camera counts */
+            const s32 *eye = LocalSplit_GetSecondEye();
+            if (eye != NULL) {
+                s32 other;
+                dx = ABS_0205ec2c(eye[0] - v->x);
+                dy = ABS_0205ec2c(eye[1] - v->y);
+                dz = ABS_0205ec2c(eye[2] - v->z);
+                other = MAX_0205ec2c(dx, MAX_0205ec2c(dy, dz));
+                dist = other < dist ? other : dist;
+            }
+        }
+#endif
         if (dist > 0xfa0000) {
             vol = 4000;
         } else if (dist < 0x3e8000) {
@@ -433,15 +450,14 @@ struct UnkVec_0205ee18 {
 
 extern "C" {
 
-s32 AudioManager_PlayEffect3D(u32 a, u32 b, UnkVec_0205ee18 v) {
-    return ((s32 (*)(u32, u32, u32, u32, UnkVec_0205ee18))AudioManager_PlayEffect)(a, b, 0, 1, v);
+void AudioManager_PlayEffect3D(void *a, u32 b, const UnkVec_0205ee18 *v) {
+    AudioManager_PlayEffect(a, b, 0, 1, (const UnkVec_0205ec2c *)v);
 }
 
 }
 
-s32 AudioManager_PlayEffect2D(void *a, void *b) {
-    u8 buf[0xc];
-    return ((s32 (*)(void *, void *, s32, s32, void *))AudioManager_PlayEffect)(a, b, (*(UnkStruct_0210a51c_AudioManager_PlayEffect2D *)sAudioManagerStatics).fc, 0, buf);
+void AudioManager_PlayEffect2D(void *a, void *b) {
+    AudioManager_PlayEffect(a, (u32)b, (*(UnkStruct_0210a51c_AudioManager_PlayEffect2D *)sAudioManagerStatics).fc, 0, 0);
 }
 
 void AudioManager_unk_0205ee54(void) {
@@ -622,9 +638,8 @@ void AudioManager_Unmute(void) {
     iSAL1_AudioManager_SetMuted(t0, 0);
 }
 
-void AudioManager_IsMuted(void) {
-    STAudio_GetManager();
-    ((s32 (*)(...))iSAL1_AudioManager_IsMuted)();
+s32 AudioManager_IsMuted(void) {
+    return iSAL1_AudioManager_IsMuted(STAudio_GetManager());
 }
 
 void AudioManager_QueueSpeech(u8 *p0, s32 p1) {

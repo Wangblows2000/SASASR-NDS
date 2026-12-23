@@ -43,13 +43,11 @@ void ScriptAudio_StopMenuMusic(void) {
 }
 
 void ScriptAudio_StopCueByName(s32 p0, u8 *p1) {
-    ((s32 (*)())Audio_HashString)(*(u32 *)*(u32 *)((u8 *)p1 + 0xc));
-    ((s32 (*)())STAudio_Stop)();
+    STAudio_Stop(((s32 (*)())Audio_HashString)(*(u32 *)*(u32 *)((u8 *)p1 + 0xc)));
 }
 
 void ScriptAudio_IsCuePlayingByName(s32 p0, u8 *p1) {
-    ((s32 (*)())Audio_HashString)(*(u32 *)*(u32 *)((u8 *)p1 + 0xc));
-    s32 t0 = ((s32 (*)())STAudio_IsPlaying)();
+    s32 t0 = STAudio_IsPlaying(((s32 (*)())Audio_HashString)(*(u32 *)*(u32 *)((u8 *)p1 + 0xc)));
     ScriptVariant_SetInt(((u8 *)p1 + 0x14), t0);
 }
 

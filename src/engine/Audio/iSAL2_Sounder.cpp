@@ -36,8 +36,8 @@ extern "C" void _ZdlPv(void *p);
 
 #pragma thumb on
 
-s32 iSAL2_Sounder_ctor(u8 *p0) {
-    ((s32 (*)(...))iSAL2_Noise_ctor)();
+s32 iSAL2_Sounder_ctor(u8 *p0, s32 name, s32 manager) {
+    ((s32 (*)(...))iSAL2_Noise_ctor)(p0, name, manager);
     *(u32 *)p0 = (u32)iSAL2_Sounder_vtable;
     *(u32 *)((u8 *)p0 + 0x28) = *(u32 *)((u8 *)sSounderStatics + 0x8);
     *(u32 *)((u8 *)p0 + 0xcc) = 0;
@@ -55,12 +55,12 @@ s32 iSAL2_Sounder_ctor(u8 *p0) {
 }
 
 s32 iSAL2_Sounder_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL2_Noise_dtorBase)();
+    ((s32 (*)(...))iSAL2_Noise_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL2_Sounder_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL2_Noise_dtorBase)();
+    ((s32 (*)(...))iSAL2_Noise_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
@@ -402,7 +402,7 @@ s32 iSAL2_Sounder_Stop(UnkStruct_0205bddc_iSAL2_Sounder_Stop *p) {
 }
 
 s32 iSAL2_Sounder_Pause(s32 p0) {
-    s32 t0 = ((s32 (*)(...))iSAL2_Noise_Pause)();
+    s32 t0 = ((s32 (*)(...))iSAL2_Noise_Pause)(p0);
     if (t0 != 0) {
         return 1;
     }
@@ -420,7 +420,7 @@ s32 iSAL2_Sounder_Pause(s32 p0) {
 }
 
 s32 iSAL2_Sounder_Resume(s32 p0) {
-    s32 t0 = ((s32 (*)(...))iSAL2_Noise_Resume)();
+    s32 t0 = ((s32 (*)(...))iSAL2_Noise_Resume)(p0);
     if (t0 != 0) {
         return 1;
     }
@@ -486,9 +486,9 @@ static inline s32 Release_0205bf3c(UnkStruct_0205bf3c *p) {
     return 0;
 }
 
-s32 iSAL2_Sounder_Update(UnkStruct_0205bf3c *p) {
+s32 iSAL2_Sounder_Update(UnkStruct_0205bf3c *p, u32 dt) {
     if (p->fcc != NULL || p->fd0 != NULL) {
-        ((void (*)(UnkStruct_0205bf3c *))iSAL2_Noise_Update)(p);
+        ((void (*)(UnkStruct_0205bf3c *, u32))iSAL2_Noise_Update)(p, dt);
     }
     if (p->fcc != NULL && p->f7c == 1) {
         switch (iSAL1_Channel_GetState((u8 *)p->fcc)) {
@@ -544,7 +544,7 @@ s32 iSAL2_Sounder_OnTimer(u8 *p0) {
 }
 
 s32 iSAL2_Sounder_SetVolume(s32 p0, s32 p1) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_SetVolume)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_SetVolume)(p0, p1);
     s32 t0 = *(u32 *)((u8 *)p0 + 0xd0);
     if (t0 != 0) {
         s32 t1 = ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)t0 + 0x18))(t0, p1);
@@ -570,7 +570,7 @@ struct UnkVal_0205c098 {
 struct UnkObj_0205c098 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
-    virtual BOOL v7(UnkVal_0205c098 a);
+    virtual BOOL v7(const UnkVal_0205c098 &a);
 };
 
 struct UnkStruct_0205c098_iSAL2_Sounder_SetFreqOffset {
@@ -581,15 +581,15 @@ struct UnkStruct_0205c098_iSAL2_Sounder_SetFreqOffset {
 
 extern "C" {
 
-BOOL iSAL2_Sounder_SetFreqOffset(UnkStruct_0205c098_iSAL2_Sounder_SetFreqOffset *p, UnkVal_0205c098 h) {
-    ((void (*)(UnkStruct_0205c098_iSAL2_Sounder_SetFreqOffset *, UnkVal_0205c098))iSAL1_PlaybackItem_SetFreqOffset)(p, h);
+BOOL iSAL2_Sounder_SetFreqOffset(UnkStruct_0205c098_iSAL2_Sounder_SetFreqOffset *p, const UnkVal_0205c098 *h) {
+    iSAL1_PlaybackItem_SetFreqOffset((u8 *)p, (u8 *)h);
     if (p->fd0 != NULL) {
-        if (p->fd0->v7(h)) {
+        if (p->fd0->v7(*h)) {
             return TRUE;
         }
     }
     if (p->fcc != NULL) {
-        if (p->fcc->v7(h)) {
+        if (p->fcc->v7(*h)) {
             return TRUE;
         }
     }
@@ -607,7 +607,7 @@ struct UnkObj_0205c0f0 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void v8();
-    virtual BOOL v9(UnkVal_0205c0f0 a);
+    virtual BOOL v9(const UnkVal_0205c0f0 &a);
 };
 
 struct UnkStruct_0205c0f0_iSAL2_Sounder_SetPan {
@@ -620,8 +620,8 @@ struct UnkStruct_0205c0f0_iSAL2_Sounder_SetPan {
 
 extern "C" {
 
-BOOL iSAL2_Sounder_SetPan(UnkStruct_0205c0f0_iSAL2_Sounder_SetPan *p, UnkVal_0205c0f0 h) {
-    ((void (*)(UnkStruct_0205c0f0_iSAL2_Sounder_SetPan *, UnkVal_0205c0f0))iSAL1_PlaybackItem_SetPan)(p, h);
+BOOL iSAL2_Sounder_SetPan(UnkStruct_0205c0f0_iSAL2_Sounder_SetPan *p, const UnkVal_0205c0f0 *h) {
+    iSAL1_PlaybackItem_SetPan((u8 *)p, (u8 *)h);
     if (p->fcc != NULL) {
         if (p->f34->f54 > 1) {
             return TRUE;
@@ -629,7 +629,7 @@ BOOL iSAL2_Sounder_SetPan(UnkStruct_0205c0f0_iSAL2_Sounder_SetPan *p, UnkVal_020
         switch (iSAL1_Channel_GetPlaybackType((s32)p->fcc)) {
         case 0:
         case 2: {
-            return p->fcc->v9(h);
+            return p->fcc->v9(*h);
         }
         case 1:
         case 3:
@@ -639,7 +639,7 @@ BOOL iSAL2_Sounder_SetPan(UnkStruct_0205c0f0_iSAL2_Sounder_SetPan *p, UnkVal_020
         switch (iSAL1_PlaybackItem_GetPlaybackType((s32)p->fd0)) {
         case 0:
         case 2: {
-            return p->fd0->v9(h);
+            return p->fd0->v9(*h);
         }
         case 1:
         case 3:
@@ -659,7 +659,7 @@ struct UnkVec_0205c198 {
 struct UnkObj_0205c198 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual s32 v8(UnkVec_0205c198 a, UnkVec_0205c198 b);
+    virtual s32 v8(const UnkVec_0205c198 &a, const UnkVec_0205c198 &b);
 };
 
 struct UnkStruct_0205c198_iSAL2_Sounder_SetPosition {
@@ -670,8 +670,8 @@ struct UnkStruct_0205c198_iSAL2_Sounder_SetPosition {
 
 extern "C" {
 
-s32 iSAL2_Sounder_SetPosition(UnkStruct_0205c198_iSAL2_Sounder_SetPosition *p, UnkVec_0205c198 a, UnkVec_0205c198 b) {
-    ((void (*)(UnkStruct_0205c198_iSAL2_Sounder_SetPosition *, UnkVec_0205c198, UnkVec_0205c198))iSAL1_PlaybackItem_SetPosition)(p, a, b);
+s32 iSAL2_Sounder_SetPosition(UnkStruct_0205c198_iSAL2_Sounder_SetPosition *p, const UnkVec_0205c198 *a, const UnkVec_0205c198 *b) {
+    iSAL1_PlaybackItem_SetPosition((u8 *)p, (u8 *)a, (u8 *)b);
     if (p->fcc != NULL) {
         switch (iSAL1_Channel_GetPlaybackType((s32)p->fcc)) {
         case 0:
@@ -679,7 +679,7 @@ s32 iSAL2_Sounder_SetPosition(UnkStruct_0205c198_iSAL2_Sounder_SetPosition *p, U
         case 3:
             return 1;
         case 1:
-            return p->fcc->v8(a, b);
+            return p->fcc->v8(*a, *b);
         }
     } else if (p->fd0 != NULL) {
         switch (iSAL1_PlaybackItem_GetPlaybackType((s32)p->fd0)) {
@@ -688,7 +688,7 @@ s32 iSAL2_Sounder_SetPosition(UnkStruct_0205c198_iSAL2_Sounder_SetPosition *p, U
         case 3:
             return 1;
         case 1:
-            return p->fd0->v8(a, b);
+            return p->fd0->v8(*a, *b);
         }
     }
     return 0;
@@ -697,7 +697,7 @@ s32 iSAL2_Sounder_SetPosition(UnkStruct_0205c198_iSAL2_Sounder_SetPosition *p, U
 }
 
 s32 iSAL2_Sounder_SetType(s32 p0, s32 p1) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_SetPlaybackType)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_SetPlaybackType)(p0, p1);
     s32 t0 = *(u32 *)((u8 *)p0 + 0xcc);
     if (t0 != 0) {
         s32 t1 = iSAL1_Channel_GetPlaybackType(t0);

@@ -82,9 +82,9 @@ u16 FX_Atan2Idx(fx32 y, fx32 x) {
         return 0;
     }
     if (add) {
-        return (u16)(base + FX_AtanIdxTable_[((fx32 (*)(fx32, fx32))FX_Div)(num, x) >> 5]);
+        return (u16)(base + FX_AtanIdxTable_[FX_Div(num, x) >> 5]);
     } else {
-        return (u16)(base - FX_AtanIdxTable_[((fx32 (*)(fx32, fx32))FX_Div)(num, x) >> 5]);
+        return (u16)(base - FX_AtanIdxTable_[FX_Div(num, x) >> 5]);
     }
 }
 

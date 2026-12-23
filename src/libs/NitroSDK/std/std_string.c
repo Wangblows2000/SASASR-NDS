@@ -79,7 +79,7 @@ s32 STD_GetStringLength(const char *s)
 }
 
 s32 STD_ConcatenateString(s32 p0, s32 p1) {
-    s32 t0 = ((s32 (*)())STD_GetStringLength)();
+    s32 t0 = STD_GetStringLength((const char *)p0);
     STD_CopyString((char *)((s32)p0 + t0), (const char *)p1);
     return (s32)p0;
 }

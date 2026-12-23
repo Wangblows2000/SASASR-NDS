@@ -207,7 +207,7 @@ extern "C" void UiRenderer_DrawTexture(const UnkXform_02067d3c *a, const UnkPare
         vtx[i].uv = uv[i];
     }
     *f = 0;
-    ((void (*)(void *))UiDevice_BeginObject)((void *)src->v32());
+    UiDevice_BeginObject(src->v32());
     UiDevice_DrawQuad((UnkStruct_020691d8 *)vtx, alpha, 1, (u32)tex, (u32 *)e, f);
     gUiDevice_polygonId = (gUiDevice_polygonId + 1) & 0x3f;
 }

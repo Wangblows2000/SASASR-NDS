@@ -74,8 +74,8 @@ BOOL NNS_SndPlayerCreateHeap(u32 idx, void *heap, u32 size) {
     return TRUE;
 }
 
-void NNS_SndPlayerStopSeq(u8 *p0) {
-    ((s32 (*)())NNSi_SndPlayerStopSeq)(*(u32 *)p0);
+void NNS_SndPlayerStopSeq(u8 *p0, s32 p1) {
+    NNSi_SndPlayerStopSeq(*(u32 *)p0, p1);
 }
 
 void NNS_SndPlayerStopSeqAll(u32 arg) {
@@ -229,13 +229,13 @@ UnkPlayer_020c699c *NNSi_SndPlayerAllocSeqPlayer(UnkPlayer_020c699c **handle, in
     return p;
 }
 
-void NNSi_SndPlayerFreeSeqPlayer(void) {
-    ((s32 (*)())ShutdownPlayer_player)();
+void NNSi_SndPlayerFreeSeqPlayer(s32 p0) {
+    ShutdownPlayer_player((W44Player_ShutdownPlayer_player *)p0);
 }
 
-void NNSi_SndPlayerStartSeq(u8 *p0) {
+void NNSi_SndPlayerStartSeq(u8 *p0, s32 p1, s32 p2, s32 p3) {
     s32 t0 = *(u32 *)((u8 *)p0 + 0x4);
-    ((s32 (*)())SND_PrepareSeq)(*(u8 *)((u8 *)p0 + 0x3c));
+    SND_PrepareSeq(*(u8 *)((u8 *)p0 + 0x3c), p1, p2, p3);
     s32 t1 = *(u32 *)((u8 *)t0 + 0x1c);
     if (t1 != 0) {
         SND_SetTrackAllocatableChannel(*(u8 *)((u8 *)p0 + 0x3c), 0xffff, t1);
@@ -255,7 +255,7 @@ void NNSi_SndPlayerStopSeq(s32 p0, s32 p1) {
                 ((s32 (*)())ForceStopSeq)(p0, t0, p1);
                 return;
             }
-            ((s32 (*)())NNSi_SndFaderSet)(((u8 *)p0 + 0x1c), 0);
+            NNSi_SndFaderSet(((u8 *)p0 + 0x1c), 0, p1);
             SetPlayerPriority((u8 *)p0, 0);
             *(u8 *)((u8 *)p0 + 0x2c) = 2;
         }

@@ -235,7 +235,7 @@ s32 UiTexture_GetSize(void) {
 }
 
 s32 UiTexture_SetTexture(s32 p0, s32 p1) {
-    s32 t0 = ((s32 (*)(...))UiRenderer_HasTexture)(*(u32 *)((u8 *)p0 + 0xdc));
+    s32 t0 = UiRenderer_HasTexture(*(u32 *)((u8 *)p0 + 0xdc), p1);
     if (t0 != 0) {
         *(u32 *)*(u32 *)((u8 *)p0 + 0x11c) = p1;
         s32 t1 = (s32)UiTextureList_FindTexture((UnkStruct_020675b8 *)gUiTextures, *(u32 *)*(u32 *)((u8 *)p0 + 0x11c));
@@ -394,7 +394,7 @@ extern "C" void UiTexture_SwapTexture(UnkObj_02066ca4 *o, u32 id, BOOL flag) {
     if (o->f11c->f0 == id) {
         return;
     }
-    if (!((BOOL (*)(void *, u32))UiRenderer_HasTexture)(o->fdc, id)) {
+    if (!UiRenderer_HasTexture((s32)o->fdc, id)) {
         return;
     }
     o->f11c->f0 = id;

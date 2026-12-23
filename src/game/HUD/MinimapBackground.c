@@ -70,7 +70,7 @@ MinimapBackground *MinimapBackground_ctor(MinimapBackground *self, u32 a, u32 b,
     return self;
 }
 
-#define REG_DB_DISPCNT (*(vu32 *)0x04001000)
+#define REG_DB_DISPCNT (*(vu32 *)DSREG(0x04001000))
 
 static inline u32 GetPlane_02006ad4(void) {
     return (REG_DB_DISPCNT & 0x1f00) >> 8;
@@ -102,7 +102,7 @@ MinimapBackground *MinimapBackground_dtor(MinimapBackground *self) {
     sMinimapBgScroll.centreY = 0;
     sMinimapBgScroll.cornerX = 0;
     sMinimapBgScroll.cornerY = 0;
-    G2x_SetBGyAffine_((u32)0x04001020, (const UnkMtx22_020ce454 *)sMinimapBgMatrix, 0, 0, 0, 0);
+    G2x_SetBGyAffine_((u32)DSREG(0x04001020), (const UnkMtx22_020ce454 *)sMinimapBgMatrix, 0, 0, 0, 0);
     sMinimapBgScroll.isDirty = 0;
     return self;
 }
@@ -110,8 +110,8 @@ MinimapBackground *MinimapBackground_dtor(MinimapBackground *self) {
 #pragma thumb reset
 
 /* Sub-engine display registers (inline helpers in the style of the SDK headers). */
-#define W1_REG_DB_DISPCNT (*(vu32 *)0x04001000)
-#define W1_REG_DB_BG2CNT (*(vu16 *)0x0400100c)
+#define W1_REG_DB_DISPCNT (*(vu32 *)DSREG(0x04001000))
+#define W1_REG_DB_BG2CNT (*(vu16 *)DSREG(0x0400100c))
 
 #pragma thumb on
 #pragma opt_propagation off
@@ -213,10 +213,10 @@ void MinimapBackground_VBlank(void) {
         case 1:
             break;
         case 2:
-            G2x_SetBGyAffine_((u32)0x04001020, (const UnkMtx22_020ce454 *)sMinimapBgMatrix, sMinimapBgScroll.centreX, sMinimapBgScroll.centreY, sMinimapBgScroll.cornerX, sMinimapBgScroll.cornerY);
+            G2x_SetBGyAffine_((u32)DSREG(0x04001020), (const UnkMtx22_020ce454 *)sMinimapBgMatrix, sMinimapBgScroll.centreX, sMinimapBgScroll.centreY, sMinimapBgScroll.cornerX, sMinimapBgScroll.cornerY);
             break;
         case 3:
-            G2x_SetBGyAffine_((u32)0x04001030, (const UnkMtx22_020ce454 *)sMinimapBgMatrix, sMinimapBgScroll.centreX, sMinimapBgScroll.centreY, sMinimapBgScroll.cornerX, sMinimapBgScroll.cornerY);
+            G2x_SetBGyAffine_((u32)DSREG(0x04001030), (const UnkMtx22_020ce454 *)sMinimapBgMatrix, sMinimapBgScroll.centreX, sMinimapBgScroll.centreY, sMinimapBgScroll.cornerX, sMinimapBgScroll.cornerY);
             break;
         }
         sMinimapBgScroll.isDirty = 0;

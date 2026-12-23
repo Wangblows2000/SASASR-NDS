@@ -7,7 +7,7 @@
 #pragma thumb on
 
 void ScriptVariant_SetValue(u8 *p0, u8 *p1, s32 p2) {
-    ((s32 (*)())ScriptVariant_Release)();
+    ScriptVariant_Release(p0);
     s32 t0 = *(u32 *)p1;
     *(u32 *)((u8 *)p0 + 0x4) = p2;
     *(u32 *)p0 = t0;

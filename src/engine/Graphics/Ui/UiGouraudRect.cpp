@@ -397,12 +397,12 @@ s32 UiGouraudRect_GetLayer(s32 p0) {
 }
 
 s32 UiGouraudRect_dtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     return (s32)p0;
 }
 
 s32 UiGouraudRect_deletingDtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

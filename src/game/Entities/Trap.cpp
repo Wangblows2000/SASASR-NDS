@@ -174,17 +174,17 @@ void Trap_SetEnumProperty(Trap *o, Key_0203485c a, Key_0203485c b) {
             o->kind = 12;
         } else if (b.v == ((Key_0203485c *)data_021071ac)[0x1].v) {
             o->kind = 13;
-        } else if (b.v == ((Key_0203485c *)&kTrapHashMonkeyBall)[0x7].v) {
+        } else if (b.v == (u32)kTrapHashSpeaker) {
             o->kind = 14;
-        } else if (b.v == ((Key_0203485c *)&kTrapHashMonkeyBall)[0x5].v) {
+        } else if (b.v == (u32)kTrapHashSpeaker2) {
             o->kind = 15;
-        } else if (b.v == ((Key_0203485c *)&kTrapHashMonkeyBall)[0x3].v) {
+        } else if (b.v == (u32)kTrapHashBalloon) {
             o->kind = 16;
-        } else if (b.v == ((Key_0203485c *)&kTrapHashMonkeyBall)[0x2].v) {
+        } else if (b.v == (u32)kTrapHashBalloon2) {
             o->kind = 17;
-        } else if (b.v == ((Key_0203485c *)&kTrapHashMonkeyBall)[0x1].v) {
+        } else if (b.v == (u32)kTrapHashBanana) {
             o->kind = 18;
-        } else if (b.v == ((Key_0203485c *)&kTrapHashMonkeyBall)[0x0].v) {
+        } else if (b.v == (u32)kTrapHashMonkeyBall) {
             o->kind = 19;
         } else if (b.v == ((Key_0203485c *)data_021071ac)[0xe].v) {
             o->kind = 20;

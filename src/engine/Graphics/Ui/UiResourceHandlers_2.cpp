@@ -138,7 +138,7 @@ void UiResourceHandlerMap_ctor(u8 *p0) {
 }
 
 s32 UiResourceHandlerMap_dtor(s32 p0) {
-    ((s32 (*)(...))UiResourceHandlerMap_dtorTree)();
+    UiResourceHandlerMap_dtorTree((u8 *)p0);
     return (s32)p0;
 }
 

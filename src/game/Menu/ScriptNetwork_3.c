@@ -437,7 +437,7 @@ static inline void Get(u32 *d, u32 x) { *d = x; }
 static inline void VarInit(ScriptVariant *v, s32 a, u8 b) {
     v->value = a;
     v->type = b;
-    ((void (*)(s32, u8))ScriptValue_AddRef)(a, b);
+    ScriptValue_AddRef(*(UnkVal_func_0206c1e8 *)&v->value, b);
 }
 
 void ScriptNet_GetSingleCardPlayerName(void *unused, UnkArg_020516d0 *arg) {
@@ -461,7 +461,7 @@ void ScriptNet_GetSingleCardPlayerName(void *unused, UnkArg_020516d0 *arg) {
         } else {
             n = (u16 *)RaceResults_GetOpponentName((s32)gRaceResults);
         }
-        s = ((const char * (*)(u16 *, u32))Text_ToPrintableAscii)(n, Hash_Lookup2(data_0210883c, strlen(data_0210883c), 0x04c11db7));
+        s = (const char *)Text_ToPrintableAscii(n, Hash_Lookup2(data_0210883c, strlen(data_0210883c), 0x04c11db7));
     }
     if (s != NULL) {
         OS_SPrintf(dst->f8, data_021086a8, s);
@@ -517,8 +517,7 @@ void ScriptNet_UpdateFriendServer(void) {
     if (t0 != 0) {
         s32 t1 = NetManager_GetWfcLink((u8 *)t0);
         if (t1 != 0) {
-            NetManager_GetWfcLink((u8 *)(*(u32 *)data_027e018c));
-            ((s32 (*)())WfcLink_RequestUpdateServers)();
+            WfcLink_RequestUpdateServers((UnkThr_02043aec *)NetManager_GetWfcLink((u8 *)(*(u32 *)data_027e018c)));
         }
     }
 }

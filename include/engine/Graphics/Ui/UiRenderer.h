@@ -201,7 +201,7 @@ extern u32 gUiDevice_polygonId;
 void UiRenderer_SetLayer(s32 v);
 s32 UiRenderer_MulColorTo5Bit(s32 a, s32 b);
 s32 UiRenderer_MulColor(s32 a, s32 b);
-s32 UiRenderer_HasTexture(void);
+s32 UiRenderer_HasTexture(s32 package, u32 key);
 void UiRenderer_Init(void);
 void UiRenderer_Shutdown(void);
 void UiRenderer_Begin(void);

@@ -10,9 +10,9 @@ struct Statics_020ebf24 {
 extern "C" {
 extern Statics_020ebf24 sAngleConstants_iSAL1_XmlReader;
 Statics_020ebf24 sAngleConstants_iSAL1_XmlReader = {
-    FX_Div(FX_Mul(sAngleConstants_iSAL1_XmlReader.pi = FxFromFloat(3.14159265f), sAngleConstants_iSAL1_XmlReader.two), sAngleConstants_iSAL1_XmlReader.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

@@ -11,7 +11,7 @@ extern "C" {
 extern Statics_020eaaf8 sAngleConstants_MainLoop;
 Statics_020eaaf8 sAngleConstants_MainLoop = {
     FxFromFloat(3.14159265f),
-    FX_Div(FX_Mul(sAngleConstants_MainLoop.pi, sAngleConstants_MainLoop.two), sAngleConstants_MainLoop.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
 };

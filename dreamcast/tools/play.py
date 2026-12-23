@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Scripted run of the Dreamcast build in Flycast (HLE BIOS, full framebuffer emulation).
+
+  play.py [--image build/dc/gdi/sasr.gdi] [--out DIR] [--timeout SECONDS] STEP [STEP ...]
+  play.py --file STEPS.txt
+
+Steps run in order; frames are counted in Dreamcast vblanks:
+  wait:N                 let N frames pass
+  press:BTN[:N[:PLAYER]] hold a button (A B X Y START UP DOWN LEFT RIGHT L R, several with +) N frames
+                         (default 4), then let go and wait 4 frames
+  down:BTN[:PLAYER]      press and keep holding        up:BTN[:PLAYER]   let go
+  stick:X:Y[:PLAYER]     analogue stick, -128..127
+  shot:NAME              write NAME.png from the displayed framebuffer in video memory
+  shots:NAME:COUNT:EVERY series of pictures
+  peek:SYMBOL[+OFF][:N]  print N words of memory (name from the ELF, or 0x address)
+  until:SYMBOL[+OFF]:VALUE[:MAX]  wait until the word has this value, at most MAX frames (default 3600)
+  poke:SYMBOL[+OFF]:VALUE
+The serial console of the game goes to DIR/console.txt."""
+import argparse
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+import zlib
+import struct
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+B = ROOT / "build/dc"
+BTN = dict(A=4, B=2, X=0x400, Y=0x200, START=8, UP=0x10, DOWN=0x20, LEFT=0x40, RIGHT=0x80)
+
+LUA = r"""
+local steps = STEPS
+local out = "OUT/"
+local mem, inp = flycast.memory, flycast.input
+local i, waitn, frame, seq = 1, 0, 0, nil
+local log = io.open(out .. "steps.txt", "w")
+local function say(s) log:write(s, "\n") log:flush() end
+local function buttons(p, b, down)
+  if b & 0x10000 ~= 0 then inp.setAxis(p, 5, down and 255 or 0) end
+  if b & 0x20000 ~= 0 then inp.setAxis(p, 6, down and 255 or 0) end
+  b = b & 0xffff
+  if b ~= 0 then if down then inp.pressButtons(p, b) else inp.releaseButtons(p, b) end end
+end
+local function shot(name)
+  local ctrl, sof, size = mem.read32(0xa05f8044), mem.read32(0xa05f8050), mem.read32(0xa05f805c)
+  local depth = (ctrl >> 2) & 3
+  local words, lines, mod = (size & 0x3ff) + 1, ((size >> 10) & 0x3ff) + 1, ((size >> 20) & 0x3ff)
+  local f = io.open(out .. name .. ".raw", "wb")
+  f:write(string.pack("<I4I4I4", depth, words, lines))
+  local a, t = 0xa5000000 + (sof & 0x7ffffc), {}
+  for y = 1, lines do
+    for x = 1, words do t[x] = string.pack("<I4", mem.read32(a)) a = a + 4 end
+    f:write(table.concat(t, "", 1, words))
+    a = a + (mod - 1) * 4
+  end
+  f:close()
+  say("shot " .. name .. " frame " .. frame)
+end
+local function vblank()
+  frame = frame + 1
+  while true do
+    if waitn > 0 then waitn = waitn - 1 return end
+    if seq then
+      if seq.n < seq.count then shot(string.format("%s_%03d", seq.name, seq.n)) seq.n = seq.n + 1 waitn = seq.every - 1
+      else seq = nil end
+    else
+      local s = steps[i]
+      if not s then return end
+      local k = s[1]
+      if k == "wait" then waitn = s[2] i = i + 1
+      elseif k == "btn" then buttons(s[2], s[3], s[4]) i = i + 1
+      elseif k == "stick" then inp.setAxis(s[2], 1, s[3]) inp.setAxis(s[2], 2, s[4]) i = i + 1
+      elseif k == "shot" then shot(s[2]) i = i + 1
+      elseif k == "shots" then seq = { name = s[2], count = s[3], every = s[4], n = 0 } i = i + 1
+      elseif k == "peek" then
+        local t = {}
+        for j = 0, s[4] - 1 do t[#t + 1] = string.format("%08x", mem.read32(s[3] + j * 4)) end
+        say(string.format("peek %s frame %d: %s", s[2], frame, table.concat(t, " "))) i = i + 1
+      elseif k == "poke" then mem.write32(s[2], s[3]) i = i + 1
+      elseif k == "until" then
+        s.n = (s.n or 0) + 1
+        if mem.read32(s[3]) == s[4] then say("reached " .. s[2] .. " frame " .. frame) i = i + 1
+        elseif s.n > s[5] then say("TIMEOUT " .. s[2] .. " frame " .. frame) i = i + 1
+        else return end
+      elseif k == "done" then say("done frame " .. frame) log:close() i = i + 1 return end
+    end
+  end
+end
+flycast_callbacks = { vblank = function()
+  local ok, e = pcall(vblank)
+  if not ok then say("error " .. tostring(e)) steps = {} end
+end }
+"""
+
+
+def symbols():
+    nm = next((p for p in (os.environ.get("KOS_NM"), "/opt/toolchains/dc/sh-elf/bin/sh-elf-nm") if p and os.path.exists(p)), "nm")
+    t = subprocess.run([nm, B / "sasr.elf"], capture_output=True, text=True).stdout
+    return {m[2].removeprefix("_"): int(m[1], 16) for m in re.finditer(r"^(\w+) \w (\S+)$", t, re.M)}
+
+
+def bits(names):
+    v = 0
+    for n in names.upper().split("+"):
+        v |= {"L": 0x10000, "R": 0x20000}.get(n) or BTN[n]
+    return v
+
+
+def parse(steps):
+    sym = None
+    o = []
+
+    def addr(e):
+        nonlocal sym
+        name, _, off = e.partition("+")
+        if name.startswith("0x"):
+            a = int(name, 16)
+        else:
+            sym = sym or symbols()
+            a = sym[name]
+        return a + int(off or "0", 0)
+
+    q = lambda s: '"' + s + '"'
+    for s in steps:
+        k, *a = s.split(":")
+        if k == "wait":
+            o.append(["wait", a[0]])
+        elif k == "press":
+            p = a[2] if len(a) > 2 else "1"
+            o += [["btn", p, bits(a[0]), "true"], ["wait", a[1] if len(a) > 1 else 4], ["btn", p, bits(a[0]), "false"], ["wait", 4]]
+        elif k in ("down", "up"):
+            o.append(["btn", a[1] if len(a) > 1 else 1, bits(a[0]), "true" if k == "down" else "false"])
+        elif k == "stick":
+            o.append(["stick", a[2] if len(a) > 2 else 1, a[0], a[1]])
+        elif k == "shot":
+            o.append(["shot", q(a[0])])
+        elif k == "shots":
+            o.append(["shots", q(a[0]), a[1], a[2]])
+        elif k == "peek":
+            o.append(["peek", q(a[0]), addr(a[0]), a[1] if len(a) > 1 else 1])
+        elif k == "poke":
+            o.append(["poke", addr(a[0]), int(a[1], 0)])
+        elif k == "until":
+            o.append(["until", q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600])
+        else:
+            sys.exit("unknown step " + s)
+    o.append(["done"])
+    return "{" + ",".join("{" + ",".join([q(r[0]), *map(str, r[1:])]) + "}" for r in o) + "}"
+
+
+def png(raw):
+    b = raw.read_bytes()
+    depth, words, lines = struct.unpack("<III", b[:12])
+    d, w, rows = b[12:], 0, []
+    for y in range(lines):
+        r = d[y * words * 4:(y + 1) * words * 4]
+        if depth in (0, 1):
+            px = struct.unpack(f"<{words * 2}H", r)
+            if depth == 1:
+                row = b"".join(bytes(((p >> 8 & 0xf8) | p >> 13, (p >> 3 & 0xfc) | (p >> 9 & 3), (p << 3 & 0xf8) | (p >> 2 & 7))) for p in px)
+            else:
+                row = b"".join(bytes((p >> 7 & 0xf8, p >> 2 & 0xf8, p << 3 & 0xf8)) for p in px)
+        elif depth == 2:
+            row = b"".join(bytes((r[i + 2], r[i + 1], r[i])) for i in range(0, len(r) - 2, 3))
+        else:
+            row = b"".join(bytes((r[i + 2], r[i + 1], r[i])) for i in range(0, len(r), 4))
+        w = len(row) // 3
+        rows.append(b"\0" + row)
+    c = lambda t, x: struct.pack(">I", len(x)) + t + x + struct.pack(">I", zlib.crc32(t + x))
+    raw.with_suffix(".png").write_bytes(b"\x89PNG\r\n\x1a\n" + c(b"IHDR", struct.pack(">IIBBBBB", w, len(rows), 8, 2, 0, 0, 0))
+                                        + c(b"IDAT", zlib.compress(b"".join(rows), 6)) + c(b"IEND", b""))
+    raw.unlink()
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--image", default=str(B / "gdi/sasr.gdi"))
+    p.add_argument("--out", default=str(B / "play"))
+    p.add_argument("--timeout", type=int, default=120)
+    p.add_argument("--file")
+    p.add_argument("steps", nargs="*")
+    a = p.parse_args()
+    steps = a.steps + (Path(a.file).read_text().split() if a.file else [])
+    out = Path(a.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    for f in [*out.glob("*.raw"), out / "steps.txt"]:
+        f.unlink(missing_ok=True)
+    lua = out / "steps.lua"
+    lua.write_text(LUA.replace("STEPS", parse(steps), 1).replace("OUT/", str(out) + "/", 1))
+    env = dict(os.environ, EMU_HOME=str(out / "emu"))
+    with open(out / "console.txt", "wb") as con:
+        e = subprocess.Popen([ROOT / "dreamcast/tools/emu.sh", a.image, lua], stdout=con, stderr=subprocess.STDOUT, env=env,
+                             cwd=ROOT, start_new_session=True)
+        end = time.time() + a.timeout
+        log = out / "steps.txt"
+        while time.time() < end and e.poll() is None:
+            time.sleep(0.3)
+            if log.exists() and re.search(r"^(done|error)", log.read_text(), re.M):
+                break
+        else:
+            print("stopped:", "emulator exited" if e.poll() is not None else "time limit")
+        if e.poll() is None:
+            os.killpg(e.pid, signal.SIGTERM)
+            try:
+                e.wait(5)
+            except subprocess.TimeoutExpired:
+                os.killpg(e.pid, signal.SIGKILL)
+    # The emulator's own messages are mixed into the serial output: keep them apart.
+    con = (out / "console.txt").read_text(errors="replace")
+    pat = r"\d\d:\d\d:\d{3} [\w./-]+:\d+ [A-Z]\[[^\n]*\n"
+    (out / "emulator.txt").write_text("".join(re.findall(pat, con)))
+    (out / "console.txt").write_text(re.sub(pat, "", con))
+    for r in out.glob("*.raw"):
+        png(r)
+    print(log.read_text() if log.exists() else "no steps ran")
+
+
+if __name__ == "__main__":
+    main()

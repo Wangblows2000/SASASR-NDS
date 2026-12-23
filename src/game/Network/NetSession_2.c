@@ -151,7 +151,7 @@ void NetSession_OnTimedMessage(u8 *o, u8 *m)
     MI_CpuCopy8(m + 7, &v, 4);
     t = v;
     v = t - *(u32 *)(((u8 * (*)(u32))NetManager_GetSession)((*(u32 *)data_027e018c)) + idx * 0x50 + 0x198);
-    *(vu32 *)0x02fffc3c;
+    *(vu32 *)DSSHARED(0x02fffc3c);
     if (*(u32 *)(((u8 * (*)(u32))NetManager_GetSession)((*(u32 *)data_027e018c)) + 0x408) == 0 ||
         v > *(u32 *)(((u8 * (*)(u32))NetManager_GetSession)((*(u32 *)data_027e018c)) + 0x408)) {
         *(u32 *)(o + 0x40c) = v;

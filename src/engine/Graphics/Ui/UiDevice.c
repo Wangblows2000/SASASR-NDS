@@ -13,6 +13,9 @@
 #include "libs/NitroSystem/g3d/gecom.h"
 #include "libs/NitroSystem/gfd/gfd_LinkedListPlttVramMan.h"
 #include "libs/NitroSystem/gfd/gfd_LinkedListTexVramMan.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#endif
 
 typedef struct UnkRes_02068fc8 UnkRes_02068fc8;
 typedef struct UnkStruct_0211bb34_UiDevice_DrawQuad UnkStruct_0211bb34_UiDevice_DrawQuad;
@@ -37,12 +40,12 @@ struct UnkStruct_0211bb34_UiDevice_Shutdown {
 
 #pragma thumb on
 
-void UiTextureHandler_Register(void) {
-    ((s32 (*)())UiTextureList_AddBlock)(gUiTextures);
+void UiTextureHandler_Register(s32 p0, s32 p1) {
+    UiTextureList_AddBlock((UnkList_020672ec *)gUiTextures, (UnkNode_020672ec *)p1);
 }
 
-void UiTextureHandler_Unregister(void) {
-    ((s32 (*)())UiTextureList_RemoveBlock)(gUiTextures);
+void UiTextureHandler_Unregister(s32 p0, s32 p1) {
+    UiTextureList_RemoveBlock((UiTextureList *)gUiTextures, (UnkNode_020674bc *)p1);
 }
 
 void UiTextureHandler_dtor(void) {
@@ -51,7 +54,7 @@ void UiTextureHandler_dtor(void) {
 s32 _ZdlPv();
 
 s32 UiTextureHandler_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -60,10 +63,7 @@ s32 UiTextureHandler_deletingDtor(s32 p0) {
 #pragma optimize_for_size on
 void *_Znam(u32 size);
 #pragma thumb on
-/* The parameters are not real: the only caller (UiRenderer_Init) passes nothing.
- * The dead write to the stack parameter p4 emits no code, but it makes CW
- * rematerialise constants (0x400 >> 2, 1 + 0xff) instead of sharing them in r4. */
-void UiDevice_Init(s32 p0, s32 p1, s32 p2, s32 p3, s32 p4) {
+void UiDevice_Init(void) {
 
     s32 irq;
     s32 i;
@@ -74,7 +74,6 @@ void UiDevice_Init(s32 p0, s32 p1, s32 p2, s32 p3, s32 p4) {
     u32 size;
     u32 len;
     u32 dma;
-    *(u32 *)&p4 = 0;
     len = 0;
     irq = ((s32 (*)(void))OS_DisableInterrupts)();
     GX_ResetBankForTexPltt();
@@ -90,10 +89,14 @@ void UiDevice_Init(s32 p0, s32 p1, s32 p2, s32 p3, s32 p4) {
     GX_SetBankForLCDC(0x1ff);
     dma = (*(u32 *)GXi_DmaId) > 3 ? (u32)-1 : (*(u32 *)GXi_DmaId);
     n = 0;
+#ifdef PLATFORM_DC
+    dc_vram_clear_all();
+#else
     MIi_DmaFill32(dma, 0x06800000, 0, 0xa4000, TRUE);
+#endif
     GX_DisableBankForLCDC();
     ((void (*)(s32))OS_RestoreInterrupts)(irq);
-    *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & ~0x60) | 0x20;
+    *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & ~0x60) | 0x20;
     for (i = 0; i < 0x80; i++) {
         sSubScreenOam[i].attr01 = 0;
         *(u32 *)&sSubScreenOam[i].attr2 = 0;
@@ -139,8 +142,12 @@ void UiDevice_Shutdown(void) {
     NNS_GfdResetLnkTexVramState();
     GX_ResetBankForTexPltt();
     GX_ResetBankForTex();
+#ifdef PLATFORM_DC
+    MIi_CpuClearFast(0xc0, DC_VRAM_RANGE(0x07000400, 0x400), 0x400);
+#else
     MIi_CpuClearFast(0xc0, (void *)0x07000400, 0x400);
-    *(vu16 *)0x04000304 |= 0x8000;
+#endif
+    *(vu16 *)DSREG(0x04000304) |= 0x8000;
     GX_ResetBankForSubBG();
     GX_ResetBankForSubOBJ();
     _ZdaPv((*(UnkStruct_0211bb34_UiDevice_Shutdown *)&gUiDevice).f8);
@@ -154,32 +161,32 @@ void UiDevice_Begin(void) {
     gUiDevice.polygonId = 0;
     sBoundTexture = 0;
     NNS_G3dGeFlushBuffer();
-    *(vu32 *)0x04000440 = 2;
-    *(vu32 *)0x04000454 = 0;
+    DSGE(0x04000440, 2);
+    DSGE(0x04000454, 0);
     {
         s32 z = gUiDevice.depth;
-        *(vs32 *)0x04000470 = 0;
-        *(vs32 *)0x04000470 = 0;
-        *(vs32 *)0x04000470 = z;
+        DSGE(0x04000470, 0);
+        DSGE(0x04000470, 0);
+        DSGE(0x04000470, z);
     }
 }
 
 void UiDevice_End(void) {
 }
 
-void UiDevice_BeginObject(void) {
-    ((s32 (*)())UiRenderer_SetLayer)();
+void UiDevice_BeginObject(s32 layer) {
+    UiRenderer_SetLayer(layer);
     *(u32 *)((u8 *)&sBoundTexture) = 0;
 }
 
 #pragma thumb reset
 
 #pragma optimize_for_size on
-#define GXFIFO (*(vu32 *)0x04000400)
+#define GXFIFO(v) DSGE(0x04000400, v)
 /* write one word to the geometry FIFO and append it to the display list */
-#define EMIT(v) do { GXFIFO = (v); buf[(*cnt)++] = (v); } while (0)
+#define EMIT(v) do { GXFIFO(v); buf[(*cnt)++] = (v); } while (0)
 /* same, for the colour command: the opcode goes through a local */
-#define EMIT_COLOR(v) do { u32 op = 0x20; GXFIFO = op; buf[(*cnt)++] = op; EMIT(v); } while (0)
+#define EMIT_COLOR(v) do { u32 op = 0x20; GXFIFO(op); buf[(*cnt)++] = op; EMIT(v); } while (0)
 
 #pragma opt_dead_assignments off
 #pragma always_inline on
@@ -239,6 +246,9 @@ void UiDevice_DrawQuad(UnkStruct_020691d8 *v, u32 alpha, int mode, u32 arg, u32 
     u16 lcnt;
     u32 lbuf[32];
     u16 start;
+#ifdef PLATFORM_DC
+    UnkStruct_020691d8 placed[4];
+#endif
 
     lcnt = 0;
     if (buf == NULL) {
@@ -248,6 +258,11 @@ void UiDevice_DrawQuad(UnkStruct_020691d8 *v, u32 alpha, int mode, u32 arg, u32 
     }
     if (alpha == 0)
         goto end;
+#ifdef PLATFORM_DC
+    v = dc_ui_place(v, placed);     /* both screens share the picture */
+    if (v == NULL)
+        goto end;
+#endif
     start = *cnt;
     switch (mode) {
     case 0:
@@ -269,11 +284,15 @@ end:;
 
 void UiDevice_CallDisplayList(s32 p0, s32 p1, s32 p2) {
     UiRenderer_SetLayer(p2);
+#ifdef PLATFORM_DC
+    if (!dc_ui_place_list((const u32 *)p0, p1))
+        return;
+#endif
     MI_SendGXCommand(*(u32 *)GXi_DmaId, (const void *)p0, ((s32)p1 << 2));
 }
 
 #pragma optimize_for_size on
-#define EMIT_02069850(v) do { *(vu32 *)0x04000400 = (v); buf[(*n)++] = (v); } while (0)
+#define EMIT_02069850(v) do { DSGE(0x04000400, (v)); buf[(*n)++] = (v); } while (0)
 void UiDevice_BindTexture(const UnkMat_02069850 *m, u32 *buf, u16 *n) {
     u16 start;
     if (m == (*(const UnkMat_02069850 * *)&sBoundTexture)) {

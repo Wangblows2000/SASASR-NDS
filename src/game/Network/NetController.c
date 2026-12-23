@@ -65,7 +65,7 @@ void NetController_AddState(NetController *o, Pkt_w79 *p, s32 a, s32 b);
 #pragma thumb on
 static inline s32 Now_0201b3e8(void)
 {
-    u32 now = *(vu32 *)0x02fffc3c;
+    u32 now = *(vu32 *)DSSHARED(0x02fffc3c);
     return now - NetSession_GetStartTime(NetManager_GetSession((*(void * *)data_027e018c)));
 }
 

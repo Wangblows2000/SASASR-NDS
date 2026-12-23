@@ -1350,7 +1350,7 @@ void Rumble_PlayDriftStart(void);
 void STAudio_Play(u32 id, s32 a, s32 b);
 void STAudio_Stop(u32 id);
 void Racer_SetDriveState(Kart_01ffb00c_Racer_UpdateDriving *o, s32 v);
-Fx_01ffb00c Pickup_GetTopSpeedScale(s32 id);
+void Pickup_GetTopSpeedScale(fx32 *out, int id);
 void RacerAnimator_PlayJumpTakeOff(RacerAnimator *p);
 void RacerAnimator_PlayGo(RacerAnimator *p);
 void Racer_UpdateDriving(Kart_01ffb00c_Racer_UpdateDriving *o, Vec_01ffb00c *out, Mtx33_01ffb00c *mtx);
@@ -1384,12 +1384,12 @@ static inline fx32 WithSign_01ffb00c(fx32 x, Fx_01ffb00c &a)
 {
     return (x > K_01ffb00c(0xc) ? a : Neg_01ffb00c(a)).v;
 }
-static inline const Fx_01ffb00c &Abs_01ffb00c(const Fx_01ffb00c &a, const Fx_01ffb00c &z) { return a < z ? -a : a; }
+static inline Fx_01ffb00c Abs_01ffb00c(const Fx_01ffb00c &a, const Fx_01ffb00c &z) { return a < z ? -a : a; }
 #define ABSZ_01ffb00c(a, z) AbsF_01ffb00c(FX_01ffb00c(a), z)
 static inline bool Gt_01ffb00c(fx32 a, fx32 b) { return a > b; }
 
 static inline fx32 DegToRad_01ffb00c(fx32 a) { return (fx32)(((s64)a * 0x477d1a9LL + 0x80000000LL) >> 32); }
-static inline fx32 TopScale_01ffb00c(s32 id) { return Pickup_GetTopSpeedScale(id).v; }
+static inline fx32 TopScale_01ffb00c(s32 id) { fx32 v; Pickup_GetTopSpeedScale(&v, id); return v; }
 static inline Vec_01ffb00c Add_01ffb00c(const Vec_01ffb00c &a, const Vec_01ffb00c &b)
 {
     return Vec_01ffb00c(a.x + b.x, a.y + b.y, a.z + b.z);

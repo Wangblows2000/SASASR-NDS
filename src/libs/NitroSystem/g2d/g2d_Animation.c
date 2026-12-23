@@ -130,8 +130,8 @@ BOOL NNS_G2dTickAnimCtrl(NNSG2dAnimController *c, fx32 frames) {
     return changed;
 }
 
-s32 NNS_G2dSetAnimCtrlCurrentFrame(u8 *p0) {
-    s32 t0 = ((s32 (*)())SetAnimCtrlCurrentFrameImpl_)();
+s32 NNS_G2dSetAnimCtrlCurrentFrame(u8 *p0, s32 p1) {
+    s32 t0 = SetAnimCtrlCurrentFrameImpl_(p0, p1);
     if (t0 != 0) {
         *(u32 *)((u8 *)p0 + 0x10) = 0;
     }
@@ -166,12 +166,12 @@ void NNS_G2dResetAnimCtrlState(NNSG2dAnimController *c) {
     }
     c->pActiveCurrent = c->pCurrent;
     c->currentTime = 0;
-    ((void (*)(NNSG2dAnimController *))NNS_G2dTickAnimCtrl)(c);
+    NNS_G2dTickAnimCtrl(c, 0);
 }
 
 void NNS_G2dBindAnimCtrl(u8 *p0, s32 p1) {
     *(u32 *)((u8 *)p0 + 0x1c) = p1;
-    ((s32 (*)())NNS_G2dResetAnimCtrlState)(p0, p1);
+    NNS_G2dResetAnimCtrlState((NNSG2dAnimController *)p0);
 }
 
 #pragma thumb reset

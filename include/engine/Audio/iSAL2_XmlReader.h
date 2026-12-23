@@ -137,7 +137,7 @@ extern s32 data_02118b5c;
 extern s32 sPositionGuard;
 extern s32 data_02118b64;
 
-UnkStruct_0205aa14 *iSAL2_XmlReader_ctor(UnkStruct_0205aa14 *p);
+UnkStruct_0205aa14 *iSAL2_XmlReader_ctor(UnkStruct_0205aa14 *p, s32 manager);
 s32 iSAL2_XmlReader_dtor(s32 p0);
 s32 iSAL2_XmlReader_deletingDtor(s32 p0);
 s32 iSAL2_XmlReader_OnElementStart(iSAL2_XmlReader *p, const char *s);
@@ -145,7 +145,7 @@ s32 iSAL2_XmlReader_unk_0205ab14(void);
 s32 iSAL2_XmlReader_OnElementEnd(iSAL2_XmlReader *o);
 s32 iSAL2_XmlReader_unk_0205add0(void);
 s32 iSAL2_XmlReader_unk_0205ade0(void);
-s32 iSAL2_XmlReader_OnAttributeName(void);
+s32 iSAL2_XmlReader_OnAttributeName(s32 p0, s32 p1);
 s32 iSAL2_XmlReader_OnAttributeValue(UnkStruct_0205ae00_iSAL2_XmlReader_OnAttributeValue *o, const char *s);
 void iSAL2_XmlReader_ResetGroupParams(iSAL2_XmlReader *p);
 

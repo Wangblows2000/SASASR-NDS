@@ -63,9 +63,10 @@ void NetRaceMode_ReadRacerState(void *unused, Src_02023df0 *s, Racer *p)
         Racer_CreditRammer(p, 0);
 }
 
-void NetEliminatorMode_ctor(u8 *p0) {
+s32 NetEliminatorMode_ctor(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)p0 = (u32)NetEliminatorMode_vtable;
+    return (s32)p0;
 }
 
 #pragma thumb reset

@@ -98,7 +98,7 @@ s32 UiObject_IsShownByAnim(s32 p0);
 void UiObject_Enable(W20Obj *p);
 void UiObject_Disable(W20Obj *p);
 void UiObject_GetPosition(W20Obj *p, s32 *out);
-void UiObject_GetDepth(u8 *p0);
+float UiObject_GetDepth(u8 *p0);
 void UiObject_GetBounds(s32 p0, u8 *p1);
 u32 _fadd(u32 a, u32 b);
 

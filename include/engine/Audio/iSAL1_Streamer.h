@@ -32,7 +32,7 @@ extern Statics_020ebf64 sAngleConstants_iSAL1_Streamer;
 extern u8 iSAL1_Streamer_vtable[];
 extern u8 data_02109934[];
 
-UnkObj_020598a0 *iSAL1_Streamer_ctor(UnkObj_020598a0 *o);
+UnkObj_020598a0 *iSAL1_Streamer_ctor(UnkObj_020598a0 *o, s32 name, s32 manager);
 s32 iSAL1_Streamer_dtor(s32 p0);
 s32 iSAL1_Streamer_deletingDtor(s32 p0);
 s32 iSAL1_Streamer_dtorBase(s32 p0);
@@ -47,7 +47,7 @@ s32 iSAL1_Streamer_Play(void);
 s32 iSAL1_Streamer_Stop(void);
 s32 iSAL1_Streamer_Pause(void);
 s32 iSAL1_Streamer_Resume(void);
-s32 iSAL1_Streamer_Update(void);
+s32 iSAL1_Streamer_Update(s32 p0, s32 dt);
 
 #ifdef __cplusplus
 }

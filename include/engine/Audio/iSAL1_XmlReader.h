@@ -62,7 +62,7 @@ s32 iSAL1_XmlReader_unk_02059170(void);
 s32 iSAL1_XmlReader_OnElementEnd(s32 p0);
 s32 iSAL1_XmlReader_unk_020591b8(void);
 s32 iSAL1_XmlReader_unk_020591c8(void);
-s32 iSAL1_XmlReader_OnAttributeName(void);
+s32 iSAL1_XmlReader_OnAttributeName(s32 p0, s32 p1);
 s32 iSAL1_XmlReader_OnAttributeValue(UnkStruct_020591e8_iSAL1_XmlReader_OnAttributeValue *o, const char *s);
 
 #ifdef __cplusplus

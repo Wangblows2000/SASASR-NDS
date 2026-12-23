@@ -5,9 +5,7 @@
 #include "base.h"
 #include "game/Entities/Entity.h"
 #include "game/Entities/Lights.h"
-#include "libs/Runtime/cplus/exception.h"
 
-typedef struct ArrayCookie ArrayCookie;
 typedef struct Entity Entity;
 typedef struct LevelProperties LevelProperties;
 typedef struct NameHash NameHash;
@@ -33,10 +31,14 @@ extern "C" {
 
 extern char data_021043e8[];
 extern u32 sLevelPropertiesTypeHashGuard;
-extern ArrayCookie kLevelPropBackgroundColour;
+extern UnkHash_02017c6c kLevelPropBackgroundColour;
+extern UnkHash_02017c6c kLevelPropFogEnabled;
+extern UnkHash_02017c6c kLevelPropFogSlope;
+extern UnkHash_02017c6c kLevelPropFogOffset;
+extern UnkHash_02017c6c kLevelPropFogColour;
 extern u32 sLevelPropertiesTypeHash;
 
-void LevelProperties_Init(LevelProperties *p);
+s32 LevelProperties_Init(LevelProperties *p);
 void LevelProperties_SetColourProperty(LevelProperties *p, UnkHash h, u16 v);
 void LevelProperties_SetIntProperty(LevelProperties *p, UnkHash h, u32 v);
 void LevelProperties_SetBoolProperty(LevelProperties *o, UnkHash_02017c6c h, u8 v);

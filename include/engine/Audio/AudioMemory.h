@@ -20,7 +20,7 @@ extern "C" {
 extern Statics_020ebddc sAngleConstants_AudioMemory;
 extern iSAudioHeapManStatics gAudioHeapMan;
 
-void Audio_Alloc(s32 p0, s32 p1, s32 p2);
+void *Audio_Alloc(s32 p0, s32 p1, s32 p2);
 
 #ifdef __cplusplus
 }

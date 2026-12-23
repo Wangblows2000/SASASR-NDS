@@ -44,12 +44,12 @@ extern "C" {
 
 #pragma thumb on
 extern "C" UnkStruct_020096ec_HudMissionPanel_ctor *HudMissionPanel_ctor(UnkStruct_020096ec_HudMissionPanel_ctor *s, s32 a1, s32 a2, s32 a3, s32 x, s32 y) {
-    u32 v;
+    NameHash v;
     void *p;
     UnkObj_020096ec *o;
     s->vt = HudMissionPanel_vtable;
-    v = ((u32 (*)(u32 *))NameHash_FromString)(&v);
-    o = ((UnkObj_020096ec * (*)(s32, u32, s32))Sprite_Load)(a1, v, 2);
+    v.hash = NameHash_FromString(&v, (const s8 *)a1);
+    o = ((UnkObj_020096ec * (*)(s32, NameHash, s32))Sprite_Load)(a1, v, 2);
     s->f10 = o;
     o->f10 = x;
     o->f14 = y;

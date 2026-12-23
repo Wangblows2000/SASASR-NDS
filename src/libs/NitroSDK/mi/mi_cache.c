@@ -140,7 +140,7 @@ BOOL MI_ReadCache(MICache *m, u8 *dst, u32 offs, u32 size) {
                         if (pos + len > size) {
                             len = size - pos;
                         }
-                        ((void (*)(const void *, void *, u32))MI_CpuCopy)(n->buffer + skip, dst + pos, len);
+                        MI_CpuCopy(n->buffer + skip, dst + pos, len);
                     }
                     mask &= ~bit;
                 }

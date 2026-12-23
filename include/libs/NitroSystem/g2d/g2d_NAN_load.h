@@ -43,7 +43,7 @@ extern "C" {
 #endif
 
 s32 GetUnpackedAnimBankImpl_(s32 p0, u8 *p1);
-void NNS_G2dGetUnpackedAnimBank(void);
+s32 NNS_G2dGetUnpackedAnimBank(s32 p0, u8 *p1);
 void NNS_G2dUnpackNAN(NNSG2dAnimBankData *h);
 s32 NNS_G2dGetAnimSequenceByIdx(u8 *p0, s32 p1);
 

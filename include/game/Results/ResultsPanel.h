@@ -132,7 +132,7 @@ extern char data_02103c60[];
 extern char data_02103c70[];
 
 void ShellSort(char *base, u32 n, u32 size, s32 (*cmp)(const void *, const void *));
-void LapTimesPanel_ctor(UnkStruct_0200d418 *p);
+s32 LapTimesPanel_ctor(UnkStruct_0200d418 *p);
 void LapTimesPanel_Load(UnkStruct_0200d458_LapTimesPanel_Load *self);
 void LapTimesPanel_dtor(LapTimesPanel *p);
 void LapTimesPanel_Show(Obj_0200d674_LapTimesPanel_Show *o);

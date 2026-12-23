@@ -6,7 +6,7 @@
 #include "libs/NitroSDK/fx/fx_mtx33.h"
 #include "libs/NitroSDK/fx/fx_vec.h"
 
-static inline fx32 FX_Mul(fx32 a, fx32 b) { return (fx32)(((s64)a * b + 0x800LL) >> 12); }
+static inline fx32 Mul_GetBounds(fx32 a, fx32 b) { return (fx32)(((s64)a * b + 0x800LL) >> 12); }
 
 static inline void VecAdd(const VecFx32 *a, const VecFx32 *b, VecFx32 *c) {
     c->x = a->x + b->x;
@@ -15,9 +15,9 @@ static inline void VecAdd(const VecFx32 *a, const VecFx32 *b, VecFx32 *c) {
 }
 
 static inline void VecScale(const VecFx32 *a, fx32 s, VecFx32 *c) {
-    c->x = FX_Mul(a->x, s);
-    c->y = FX_Mul(a->y, s);
-    c->z = FX_Mul(a->z, s);
+    c->x = Mul_GetBounds(a->x, s);
+    c->y = Mul_GetBounds(a->y, s);
+    c->z = Mul_GetBounds(a->z, s);
 }
 
 /* The array access keeps the vector in memory; field stores would let it go into registers. */
@@ -49,7 +49,7 @@ BOOL Model_GetBounds(UnkStruct_01ffedd4 *o, VecFx32 *out, fx32 *outRadius, u32 *
             MTX_MultVec33(&o->pos, o->rot, out);
             VecScale(out, *o->scale, out);
             VecAdd(out, o->trans, out);
-            *outRadius = FX_Mul(o->radius, *o->scale);
+            *outRadius = Mul_GetBounds(o->radius, *o->scale);
             return TRUE;
         }
     } else {
@@ -60,10 +60,10 @@ BOOL Model_GetBounds(UnkStruct_01ffedd4 *o, VecFx32 *out, fx32 *outRadius, u32 *
         } else {
             VecFx32 scaled;
             fx32 s = *o->scale;
-            VecSet((fx32 *)&scaled, FX_Mul(o->pos.x, s), FX_Mul(o->pos.y, s), FX_Mul(o->pos.z, s));
+            VecSet((fx32 *)&scaled, Mul_GetBounds(o->pos.x, s), Mul_GetBounds(o->pos.y, s), Mul_GetBounds(o->pos.z, s));
             VecCopy(out, &scaled);
             VecAdd(out, o->trans, out);
-            *outRadius = FX_Mul(o->radius, *o->scale);
+            *outRadius = Mul_GetBounds(o->radius, *o->scale);
             return TRUE;
         }
     }

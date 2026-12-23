@@ -4,49 +4,29 @@
 #include "libs/NitroSDK/fx/fx_cp.h"
 #include "libs/NitroSDK/mi/mi_memory.h"
 
-// asm: thumb rotation-matrix fill with hand-picked registers (zero in r3), C reorders stores
-
-#pragma thumb on
-
-asm void MTX_RotY33_(fx32 *m, fx32 s, fx32 c) {
-    str r2, [r0]
-    str r2, [r0, #0x20]
-    mov r3, #0
-    str r3, [r0, #4]
-    str r3, [r0, #0xc]
-    str r3, [r0, #0x14]
-    str r3, [r0, #0x1c]
-    neg r2, r1
-    mov r3, #1
-    lsl r3, r3, #0xc
-    str r1, [r0, #0x18]
-    str r2, [r0, #8]
-    str r3, [r0, #0x10]
-    bx lr
+void MTX_RotY33_(fx32 *m, fx32 s, fx32 c) {
+    m[0] = c;
+    m[1] = 0;
+    m[2] = -s;
+    m[3] = 0;
+    m[4] = 0x1000;
+    m[5] = 0;
+    m[6] = s;
+    m[7] = 0;
+    m[8] = c;
 }
 
-#pragma thumb reset
-
-// asm: thumb rotation-matrix fill with stmia r0! block stores C never emits
-
-#pragma thumb on
-
-asm void MTX_RotZ33_(fx32 *m, fx32 s, fx32 c) {
-    stmia r0!, {r2}
-    mov r3, #0
-    stmia r0!, {r1, r3}
-    neg r1, r1
-    stmia r0!, {r1, r2}
-    mov r1, #1
-    lsl r1, r1, #0xc
-    str r3, [r0]
-    str r3, [r0, #4]
-    str r3, [r0, #8]
-    str r1, [r0, #0xc]
-    bx lr
+void MTX_RotZ33_(fx32 *m, fx32 s, fx32 c) {
+    m[0] = c;
+    m[1] = s;
+    m[2] = 0;
+    m[3] = -s;
+    m[4] = c;
+    m[5] = 0;
+    m[6] = 0;
+    m[7] = 0;
+    m[8] = 0x1000;
 }
-
-#pragma thumb reset
 
 /* 3x3 rotation matrix about a unit axis (sin/cos given). */
 

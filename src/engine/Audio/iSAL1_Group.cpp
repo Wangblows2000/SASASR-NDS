@@ -29,12 +29,12 @@ Obj_02058e10 *iSAL1_Group_ctor(Obj_02058e10 *o, s32 a, s32 b) {
 }
 
 s32 iSAL1_Group_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL1_Group_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

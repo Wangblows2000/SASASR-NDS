@@ -13,6 +13,6 @@ Statics_020ebd7c sAngleConstants_AudioHash = {
     FX_INT(360),
     FX_INT(2),
     FxFromFloat(3.14159265f),
-    FX_Div(FX_Mul(sAngleConstants_AudioHash.pi, sAngleConstants_AudioHash.two), sAngleConstants_AudioHash.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
 };
 }

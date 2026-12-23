@@ -9,15 +9,14 @@
 
 extern "C" {
 /*
- * Separate variables that share one .bss base register, not one struct: the alias analysis treats
- * them one by one, which decides the store order around both NNSi_G2dMtxConcat32 calls. CodeWarrior sorts
- * them by size. Files that only read them declare currentMtxCachePos_ as a 16-byte struct.
+ * Other files reach all of these through currentMtxCachePos_ as a 16-byte struct, so they must stay
+ * together: gen_data.py lays them out.
  */
-u16 currentMtxCachePos_;          /* stack top */
-u16 groupID_;          /* next affine order */
-u32 bDonotUseSRTransform;          /* translation only */
-void *pCurrentInstance_;        /* current renderer */
-u32 stackPos_;          /* current matrix index */
+extern u16 currentMtxCachePos_;   /* stack top */
+extern u16 groupID_;              /* next affine order */
+extern u32 bDonotUseSRTransform;  /* translation only */
+extern void *pCurrentInstance_;   /* current renderer */
+extern u32 stackPos_;             /* current matrix index */
 
 }
 

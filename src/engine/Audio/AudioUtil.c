@@ -14,20 +14,26 @@ void AudioUtil_ParseFixed(s32 *out, const char *s) {
     *out = (s32)((f > 0.0f) ? (f * 4096.0f + 0.5f) : (f * 4096.0f - 0.5f));
 }
 
-void AudioUtil_ParseInt(void) {
-    ((s32 (*)())atoi)();
+s32 AudioUtil_ParseInt(const char *s) {
+    return ((s32 (*)(const char *))atoi)(s);
 }
 
 void AudioUtil_SPrintf(void *dst, const char *fmt, ...) {
-    vsprintf((s32)dst, (s32)fmt, (s32)(((u32)&fmt & ~3) + 4));
+    __builtin_va_list ap;
+    __builtin_va_start(ap, fmt);
+    ((int (*)(char *, const char *, __builtin_va_list))vsprintf)((char *)dst, fmt, ap);
+    __builtin_va_end(ap);
 }
 
 void AudioUtil_SNPrintf(char *buf, u32 n, const char *fmt, ...) {
-    vsnprintf(buf, n, fmt, (char *)((u32)&fmt & ~3) + 4);
+    __builtin_va_list ap;
+    __builtin_va_start(ap, fmt);
+    ((int (*)(char *, u32, const char *, __builtin_va_list))vsnprintf)(buf, n, fmt, ap);
+    __builtin_va_end(ap);
 }
 
-void AudioUtil_StrCmp(void) {
-    ((s32 (*)())strcmp)();
+s32 AudioUtil_StrCmp(const char *a, const char *b) {
+    return strcmp(a, b);
 }
 
 #pragma thumb reset
@@ -56,32 +62,32 @@ s32 AudioUtil_StrCaseCmp(const char *a, const char *b) {
     return 0;
 }
 
-void AudioUtil_StrLen(void) {
-    ((s32 (*)())strlen)();
+s32 AudioUtil_StrLen(const char *s) {
+    return strlen(s);
 }
 
-void AudioUtil_MemChr(void) {
-    ((s32 (*)())memchr)();
+void *AudioUtil_MemChr(const void *src, s32 c, u32 n) {
+    return memchr(src, c, n);
 }
 
-void AudioUtil_MemCpy(void) {
-    ((s32 (*)())memcpy)();
+void *AudioUtil_MemCpy(void *dst, const void *src, u32 n) {
+    return memcpy(dst, src, n);
 }
 
-void AudioUtil_StrCpy(void) {
-    ((s32 (*)())strcpy)();
+char *AudioUtil_StrCpy(char *dst, const char *src) {
+    return strcpy(dst, src);
 }
 
-void AudioUtil_StrNCpy(void) {
-    ((s32 (*)())strncpy)();
+char *AudioUtil_StrNCpy(char *dst, const char *src, u32 n) {
+    return strncpy(dst, src, n);
 }
 
-void AudioUtil_StrStr(void) {
-    ((s32 (*)())strstr)();
+char *AudioUtil_StrStr(const char *s, const char *pat) {
+    return strstr(s, pat);
 }
 
-void AudioUtil_Rand(void) {
-    rand();
+s32 AudioUtil_Rand(void) {
+    return rand();
 }
 
 s32 AudioUtil_VolumeToAttenuation(s32 *p)
@@ -125,12 +131,12 @@ s32 AudioUtil_VolumeToAttenuation(s32 *p)
     return 10000;
 }
 
-void AudioUtil_MemCmp(void) {
-    ((s32 (*)())memcmp)();
+s32 AudioUtil_MemCmp(const void *a, const void *b, u32 n) {
+    return memcmp(a, b, n);
 }
 
-void AudioUtil_MemSet(void) {
-    ((s32 (*)())memset)();
+void *AudioUtil_MemSet(void *dst, s32 c, u32 n) {
+    return ((void *(*)(void *, s32, u32))memset)(dst, c, n);
 }
 
 #pragma thumb reset

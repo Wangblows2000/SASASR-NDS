@@ -10,8 +10,8 @@ struct UnkStruct_0210961c {
 };
 
 #pragma thumb on
-iSAL1_ChannelData *iSAL1_ChannelData_ctorName(iSAL1_ChannelData *o) {
-    ((void (*)(iSAL1_ChannelData *))iSAL1_Item_ctorName)(o);
+iSAL1_ChannelData *iSAL1_ChannelData_ctorName(iSAL1_ChannelData *o, s32 name) {
+    ((void (*)(iSAL1_ChannelData *, s32))iSAL1_Item_ctorName)(o, name);
     o->base.vtable = (void **)iSAL1_ChannelData_vtable;
     o->sampleRate = 0x0ac44000;
     o->unk_58 = 0;
@@ -34,8 +34,8 @@ iSAL1_ChannelData *iSAL1_ChannelData_ctorName(iSAL1_ChannelData *o) {
     return o;
 }
 
-iSAL1_ChannelData *iSAL1_ChannelData_ctorId(iSAL1_ChannelData *o) {
-    ((void (*)(iSAL1_ChannelData *))iSAL1_Item_ctorId)(o);
+iSAL1_ChannelData *iSAL1_ChannelData_ctorId(iSAL1_ChannelData *o, s32 id) {
+    ((void (*)(iSAL1_ChannelData *, s32))iSAL1_Item_ctorId)(o, id);
     o->base.vtable = (void **)iSAL1_ChannelData_vtable;
     o->sampleRate = 0x0ac44000;
     o->unk_58 = 0;
@@ -61,13 +61,13 @@ iSAL1_ChannelData *iSAL1_ChannelData_ctorId(iSAL1_ChannelData *o) {
 s32 _ZdlPv();
 
 s32 iSAL1_ChannelData_deletingDtor(s32 p0) {
-    ((s32 (*)())iSAL1_Item_dtorBase)();
+    ((s32 (*)())iSAL1_Item_dtorBase)(p0);
     _ZdlPv(p0);
     return (s32)p0;
 }
 
 s32 iSAL1_ChannelData_dtor(s32 p0) {
-    ((s32 (*)())iSAL1_Item_dtorBase)();
+    ((s32 (*)())iSAL1_Item_dtorBase)(p0);
     return (s32)p0;
 }
 

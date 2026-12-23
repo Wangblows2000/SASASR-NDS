@@ -3,7 +3,8 @@
 
 #pragma thumb on
 
-void DebugMenu_ctor(void) {
+void *DebugMenu_ctor(void *self) {
+    return self;
 }
 
 s32 DebugMenu_IsOpen(void) {

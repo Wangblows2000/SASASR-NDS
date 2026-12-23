@@ -26,6 +26,10 @@ ctx.c
 *.o
 *.elf
 *.map
+*.gdi
+*.cdi
+*.iso
+*.dcm
 
 # Ghidra projects and exports (contain disassembled game code)
 /ghidra/

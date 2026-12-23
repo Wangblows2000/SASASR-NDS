@@ -442,7 +442,8 @@ struct UnkStruct_0200f718_Obj {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual UnkStruct_0200f718_Type GetType();
+    virtual void GetTypeHash();
+    UnkStruct_0200f718_Type GetType() { UnkStruct_0200f718_Type r; ((void (*)(UnkStruct_0200f718_Type *, void *))(*(void ***)this)[4])(&r, this); return r; }
 };
 
 struct UnkStruct_0200f718_EntityManager_FindFirstByType {
@@ -483,7 +484,8 @@ struct UnkStruct_0200f778_Obj {
     virtual void f1();
     virtual void f2();
     virtual void f3();
-    virtual UnkStruct_0200f778_Type GetType();
+    virtual void GetTypeHash();
+    UnkStruct_0200f778_Type GetType() { UnkStruct_0200f778_Type r; ((void (*)(UnkStruct_0200f778_Type *, void *))(*(void ***)this)[4])(&r, this); return r; }
 };
 
 struct UnkStruct_0200f778_EntityManager_FindNextByType {

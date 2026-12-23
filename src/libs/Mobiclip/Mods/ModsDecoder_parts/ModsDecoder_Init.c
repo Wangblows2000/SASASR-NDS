@@ -96,7 +96,7 @@ BOOL ModsDecoder_Init(UnkStruct_0205f710_ModsDecoder_Init *p, UnkStream_0205f710
     }
     if (p->f1c != 0 && p->f1c != 1 && p->f1c != 2)
         return FALSE;
-    p->f34 = (ModsPictureContext *)((void * (*)(u32))Movie_Alloc)(0x454);
+    p->f34 = (ModsPictureContext *)Movie_Alloc(0x454);
     MIi_CpuClearFast(0, p->f34, 0x454);
     p->f38 = Mods_GetFrameDecoderCode();
     p->f34->coeffTableA = Mods_GetCoeffTable();
@@ -112,23 +112,23 @@ BOOL ModsDecoder_Init(UnkStruct_0205f710_ModsDecoder_Init *p, UnkStream_0205f710
     if (n < 6)
         return FALSE;
     p->fa4 = n;
-    p->f5c = (void **)((void * (*)(u32))Movie_Alloc)(n * 4);
+    p->f5c = (void **)Movie_Alloc(n * 4);
     if (p->f5c == NULL)
         return FALSE;
-    p->f60 = (void **)((void * (*)(u32))Movie_Alloc)(p->fa4 * 4);
+    p->f60 = (void **)Movie_Alloc(p->fa4 * 4);
     if (p->f60 == NULL)
         return FALSE;
     for (i = 0; i < p->fa4; i++) {
-        p->f5c[i] = ((void * (*)(u32))Movie_Alloc)(p->f14 << 8);
+        p->f5c[i] = Movie_Alloc(p->f14 << 8);
         if (p->f5c[i] == NULL)
             return FALSE;
-        p->f60[i] = ((void * (*)(u32))Movie_Alloc)((p->f14 >> 1) << 8);
+        p->f60[i] = Movie_Alloc((p->f14 >> 1) << 8);
         if (p->f60[i] == NULL)
             return FALSE;
         MIi_CpuClearFast(0, p->f5c[i], p->f14 << 8);
         MI_CpuFill8(p->f60[i], 0x80, (p->f14 >> 1) << 8);
     }
-    p->f64 = ((void * (*)(u32))Movie_Alloc)(p->fa4 * 4);
+    p->f64 = Movie_Alloc(p->fa4 * 4);
     if (p->f64 == NULL)
         return FALSE;
     p->f98 = 0;
@@ -139,19 +139,19 @@ BOOL ModsDecoder_Init(UnkStruct_0205f710_ModsDecoder_Init *p, UnkStream_0205f710
     p->fa0 = 0;
     p->f9c = 0;
     for (j = 0; j < 2; j++) {
-        p->f70[j] = ((void * (*)(u32))Movie_Alloc)(p->f24 + 0x400);
+        p->f70[j] = Movie_Alloc(p->f24 + 0x400);
         if (p->f70[j] == NULL)
             return FALSE;
     }
     if (p->f1c != 0) {
-        p->f58 = (ModsAudioChannel *)((void * (*)(u32))Movie_Alloc)(p->f1e * sizeof(ModsAudioChannel));
+        p->f58 = (ModsAudioChannel *)Movie_Alloc(p->f1e * sizeof(ModsAudioChannel));
         if (p->f58 == NULL)
             return FALSE;
         MIi_CpuClearFast(0, p->f58, p->f1e * sizeof(ModsAudioChannel));
     }
     pos = p->f0->pos;
     p->f0->Seek(p->f2c + p->fd0);
-    p->f94 = ((void * (*)(u32))Movie_Alloc)(p->f30 << 3);
+    p->f94 = Movie_Alloc(p->f30 << 3);
     if (!p->f0->Read(p->f94, p->f30 << 3))
         return FALSE;
     p->f0->Seek(pos);

@@ -56,7 +56,7 @@ void MissionDriftMode_OnRacerRespawned(u8 *p0, s32 p1) {
     }
 }
 
-void MissionCollectMode_ctor(u8 *p0) {
+s32 MissionCollectMode_ctor(u8 *p0) {
     *(u32 *)p0 = (u32)MissionMode_vtable;
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)((u8 *)p0 + 0x208) = 0;
@@ -65,10 +65,11 @@ void MissionCollectMode_ctor(u8 *p0) {
     *(u8 *)((u8 *)p0 + 0x211) = 0;
     *(u8 *)((u8 *)p0 + 0x212) = 0;
     *(u32 *)p0 = (u32)MissionCollectMode_vtable;
+    return (s32)p0;
 }
 
 void MissionCollectMode_Init(s32 p0) {
-    ((s32 (*)(...))MissionMode_Init)();
+    MissionMode_Init((MissionMode *)p0);
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 7);
     Race_SetTimer(*(u32 *)((u8 *)&gRace), *(u32 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xb20), 1);
     *(u32 *)((u8 *)p0 + 0x214) = 0;
@@ -97,7 +98,7 @@ extern "C" {
 void MissionCollectMode_Update(UnkObj_02022630 *o)
 {
     if (o->f8[0xacc] == 0) {
-        ((s32 (*)(void *))GateList_Update)(&o->fc);
+        ((s32 (*)(void *, void *))GateList_Update)(&o->fc, o->f8);
     }
     RacerCounters_Set((UnkStruct_020208e0 *)(o->f8 + 0x7b4), 6, *(s32 *)(o->f8 + 0x7d8) * 10, 1);
     if (o->f218 == 0) {

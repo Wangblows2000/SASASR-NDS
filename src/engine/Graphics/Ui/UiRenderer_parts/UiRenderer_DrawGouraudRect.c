@@ -119,7 +119,7 @@ void UiRenderer_DrawGouraudRect(const Obj_020681b0 *o, Parent_020681b0 *parent, 
             e[n].color = GX_RGB_020681b0(r, g, b);
         }
     }
-    ((void (*)(void *))UiDevice_BeginObject)(info->f1c);
+    UiDevice_BeginObject((s32)info->f1c);
     UiDevice_DrawQuad((UnkStruct_020691d8 *)e, alpha, 0, 0, 0, 0);
     gUiDevice_polygonId = (gUiDevice_polygonId + 1) & 0x3f;
 }

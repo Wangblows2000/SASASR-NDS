@@ -1,0 +1,71 @@
+/* Former video memory addresses, and the placement of the two former screens on the picture.
+ *
+ * Game code that used to write to a fixed video memory address goes through DC_VRAM() or
+ * DC_VRAM_RANGE(). Both return the main-memory copy that the 2D renderer reads and mark the
+ * memory as changed, so take the pointer again for every write and do not keep it. */
+#ifndef DC_VRAM_H
+#define DC_VRAM_H
+
+#include <nitro/types.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* addr: 0x05xxxxxx palettes, 0x06xxxxxx tile, sprite and texture memory, 0x07xxxxxx sprite tables.
+ * size: bytes that will be written, 0 = everything up to the end of that memory. Each background
+ * and sprite palette (0x200 bytes) and each sprite table (0x400) is a memory of its own. */
+void *dc_vram_ptr(u32 addr, u32 size);
+void dc_vram_clear_all(void);           /* the former banks A to I, 0x06800000-0x068a3fff */
+void dc_vram_clear_palettes(void);      /* 0x05000000-0x050007ff, which is four separate arrays here */
+
+#define DC_VRAM(addr) dc_vram_ptr((u32)(addr), 0)
+#define DC_VRAM_RANGE(addr, size) dc_vram_ptr((u32)(addr), (u32)(size))
+
+/* Change stamps, for the texture caches of gfx2d.c. dc_vram_stamp grows with every write that
+ * changed something; the arrays hold its value at the last change of each block. */
+#define DC_BG_BLOCK 0x800
+#define DC_OBJ_BLOCK 0x400
+extern u32 dc_vram_stamp;
+extern u32 dc_stamp_bg[2][0x80000 / DC_BG_BLOCK];
+extern u32 dc_stamp_obj[2][0x40000 / DC_OBJ_BLOCK];
+extern u32 dc_stamp_pal_bg[2][16];      /* per row of 16 colours */
+extern u32 dc_stamp_pal_obj[2][16];
+extern u16 *dc_pal_bg_ext[2];           /* 4 slots of 16 x 256 colours, NULL until first used */
+extern u32 dc_stamp_pal_ext[2];
+
+/* --- layout of the 2D layers (gfx2d_layout.c) ------------------------------------------------- */
+
+/* Part of a DS screen (DS pixels) and where it goes: output = (dx, dy) + scale * (p - (x0, y0)). */
+typedef struct DcRegion {
+    float x0, y0, x1, y1;
+    float dx, dy, sx, sy;
+    float shade;                        /* darkness of a panel drawn below the region, 0..1 */
+} DcRegion;
+
+enum { DC_LAYER_BG0, DC_LAYER_BG1, DC_LAYER_BG2, DC_LAYER_BG3, DC_LAYER_OBJ };
+enum { DC_SHOW_2D, DC_SHOW_3D_ONLY, DC_SHOW_BITMAP }; /* result of dc_layout_select */
+
+int dc_layout_select(void);             /* chooses the layout for this frame */
+const DcRegion *dc_layout_regions(int engine, int layer, int *count); /* count 0: hidden */
+
+/* --- layout of the menus and messages, which the game draws with the 3D engine ---------------- */
+
+struct UnkStruct_020691d8;              /* UI vertex, UiDevice.h */
+
+void dc_ui_begin(int list, int merged); /* list 0 lower, 1 upper screen; merged: both share the picture */
+int dc_ui_first_list(void);             /* the list to draw first (farther away) */
+int dc_ui_continue(void);               /* second list of a frame: keep counting layers */
+void dc_ui_end(void);
+s32 dc_ui_layer_scale(s32 layer, s32 scale);     /* projection scale (distance) of a layer */
+s32 dc_ui_layer_step(s32 layer, s32 scale);      /* how much nearer the next layer is */
+/* Sets the viewport for a quad and cuts it at the edge of its screen. Returns the vertices to
+ * draw, v itself or tmp, or NULL when the quad is not shown. */
+struct UnkStruct_020691d8 *dc_ui_place(struct UnkStruct_020691d8 *v, struct UnkStruct_020691d8 *tmp);
+int dc_ui_place_list(const u32 *words, u32 count); /* recorded quads; 0 when not shown */
+void dc_ui_model_view(void);            /* viewport of the 3D models in the menus, for this frame */
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* DC_VRAM_H */

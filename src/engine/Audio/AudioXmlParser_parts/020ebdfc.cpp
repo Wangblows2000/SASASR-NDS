@@ -12,7 +12,7 @@ extern Statics_020ebdfc sAngleConstants_AudioXmlParser;
 Statics_020ebdfc sAngleConstants_AudioXmlParser = {
     FxFromFloat(3.14159265f),
     FX_INT(2),
-    FX_Div(FX_Mul(sAngleConstants_AudioXmlParser.pi, sAngleConstants_AudioXmlParser.two), sAngleConstants_AudioXmlParser.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
 };
 }

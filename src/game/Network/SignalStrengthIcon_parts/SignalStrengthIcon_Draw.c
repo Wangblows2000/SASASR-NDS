@@ -15,6 +15,9 @@ void SignalStrengthIcon_Draw(UnkStruct_0200e258 *p) {
     if (((s32 (*)(UnkStruct_0200e258 *))LoadingScreen_IsActive)(p) != 0) {
         return;
     }
+#ifdef PLATFORM_DC
+    return;     /* a local game has no signal to show */
+#endif
     if (NetManager_GetLinkType(*(void **)data_027e018c) != 0) {
         v = NetManager_GetLinkLevel(*(void **)data_027e018c);
         if (p->f10 != NULL) {

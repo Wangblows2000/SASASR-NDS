@@ -29,14 +29,14 @@ UnkStruct_func_02062f28 *UiHelp_ctor(UnkStruct_func_02062f28 *o, UnkStruct_func_
 #pragma thumb on
 
 s32 UiHelp_dtor(s32 p0) {
-    ((s32 (*)())UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     return (s32)p0;
 }
 
 s32 _ZdlPv();
 
 s32 UiHelp_deletingDtor(s32 p0) {
-    ((s32 (*)())UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     _ZdlPv(p0);
     return (s32)p0;
 }

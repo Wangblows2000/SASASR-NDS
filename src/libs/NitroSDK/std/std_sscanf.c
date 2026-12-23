@@ -5,7 +5,12 @@
 #pragma thumb on
 s32 STD_TSScanf(char *buf, const char *fmt, ...)
 {
-    return STD_TVSScanf(buf, fmt, (char *)((u32)&fmt & ~3) + 4);
+    s32 r;
+    __builtin_va_list ap;
+    __builtin_va_start(ap, fmt);
+    r = STD_TVSScanf(buf, fmt, ap);
+    __builtin_va_end(ap);
+    return r;
 }
 
 BOOL STDi_IsSpace(s32 c)
@@ -47,7 +52,7 @@ void STDi_FillBitset(u32 *bm, u32 start, u32 end)
 #define F_UNS 0x1000
 #define F_SKIP 0x2000
 
-#define NEXT(T) (*(T *)((ap += 4) - 4))
+#define NEXT(T) __builtin_va_arg(ap, T)
 
 static inline void SetBit(u32 *bm, u32 c)
 {
@@ -61,7 +66,7 @@ static inline u32 GetBit(const u32 *bm, u32 c)
 
 #pragma thumb on
 /* sscanf-style scanner: %[*][width][hh|h|l|ll] with d i o u p x X n c s [set] */
-s32 STD_TVSScanf(const char *buf, const char *fmt, char *ap)
+s32 STD_TVSScanf(const char *buf, const char *fmt, __builtin_va_list ap)
 {
     const char *start = buf;
     BOOL conv = FALSE;

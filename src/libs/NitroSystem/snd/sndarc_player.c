@@ -72,14 +72,14 @@ BOOL StartSeq(void *handle, int heapIdx, u32 bankIdx, int prio, NNSSndArcStrmInf
     }
     heap = NNSi_SndPlayerAllocHeap(heapIdx, p);
     if (NNSi_SndArcLoadBank(bankIdx, 6, heap, 0, &bank) != 0) {
-        ((void (*)(void *))NNSi_SndPlayerFreeSeqPlayer)(p);
+        NNSi_SndPlayerFreeSeqPlayer((s32)p);
         return FALSE;
     }
     if (NNSi_SndArcLoadSeq(seqIdx, 1, heap, 0, (void **)&seq) != 0) {
-        ((void (*)(void *))NNSi_SndPlayerFreeSeqPlayer)(p);
+        NNSi_SndPlayerFreeSeqPlayer((s32)p);
         return FALSE;
     }
-    ((void (*)(void *, void *, u32, void *))NNSi_SndPlayerStartSeq)(p, (u8 *)seq + seq->dataOfs, 0, bank);
+    NNSi_SndPlayerStartSeq((u8 *)p, (s32)((u8 *)seq + seq->dataOfs), 0, (s32)bank);
     NNS_SndPlayerSetInitialVolume(handle, info->playerNo);
     NNS_SndPlayerSetChannelPriority(handle, info->flags);
     ((void (*)(void *, int))NNS_SndPlayerSetSeqNo)(handle, seqIdx);
@@ -93,10 +93,10 @@ BOOL StartSeqArc(void *handle, int idx, u32 bank, int prio, u8 *info, u8 *data, 
         return FALSE;
     }
     if (NNSi_SndArcLoadBank(bank, 6, NNSi_SndPlayerAllocHeap(idx, player), 0, (void **)&res) != 0) {
-        ((void (*)(void *))NNSi_SndPlayerFreeSeqPlayer)(player);
+        NNSi_SndPlayerFreeSeqPlayer((s32)player);
         return FALSE;
     }
-    ((void (*)(void *, void *, u32, u32))NNSi_SndPlayerStartSeq)(player, data + *(u32 *)(data + 0x18), *(u32 *)info, res);
+    NNSi_SndPlayerStartSeq((u8 *)player, (s32)(data + *(u32 *)(data + 0x18)), *(u32 *)info, res);
     NNS_SndPlayerSetInitialVolume(handle, info[6]);
     NNS_SndPlayerSetChannelPriority(handle, info[7]);
     ((void (*)(void *, u32, u32))NNS_SndPlayerSetSeqArcNo)(handle, g, h);

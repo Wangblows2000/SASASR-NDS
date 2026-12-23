@@ -66,7 +66,7 @@ UnkStruct_wlobj *WfcLink_ctor(UnkStruct_wlobj *p, u32 a, u32 b, u32 c, u32 *cfg,
     p->f31b5 = 0;
     p->f31b2 = 0;
     p->f3330 = 0;
-    p->f3334 = *(vu32 *)0x02fffc3c;
+    p->f3334 = *(vu32 *)DSSHARED(0x02fffc3c);
     p->f3338 = 0;
     p->f333c = 0;
     p->f3358 = 1;
@@ -107,8 +107,8 @@ s32 WfcLink_deletingDtor(s32 p0) {
     return (s32)p0;
 }
 
-void WfcLink_GetLinkLevel(void) {
-    DWC_GetLinkLevel();
+s32 WfcLink_GetLinkLevel(void) {
+    return ((s32 (*)(void))DWC_GetLinkLevel)();
 }
 
 s32 WfcLink_IsMatchSuspended(void) {
@@ -439,7 +439,7 @@ void WfcLink_HandleMessage(UnkMgr_02043be4 *o, const UnkMsg_02043be4 *m)
 
 #pragma thumb on
 
-static inline u32 OS_VCOUNT(void) { return *(vu32 *)0x02fffc3c; }
+static inline u32 OS_VCOUNT(void) { return *(vu32 *)DSSHARED(0x02fffc3c); }
 
 void WfcLink_Update(WfcLink *p) {
     if (NetLink_GetState((u8 *)p) == 7) {
@@ -632,13 +632,11 @@ s32 WfcLink_CanChangeFriendList(void) {
 
 s32 WfcLink_GetFriendStatus(s32 p0, s32 p1, u8 *p2) {
     if ((u32)(s32)p1 < (u32)0x40) {
-        s32 v0;
         if ((s32)p2 != 0) {
             s32 t1 = *(u16 *)((u8 *)((s32)p0 + ((s32)p1 << 1)) + 0x329e);
             *(u16 *)p2 = t1;
-            v0 = t1;
         }
-        s32 t2 = ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x3370) + 0x28) + 0x14))(*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x3370) + 0x28), p1, *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x3370) + 0x28) + 0x14), v0);
+        s32 t2 = ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x3370) + 0x28) + 0x14))(*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x3370) + 0x28), p1);
         s32 t3 = ((s32 (*)(...))DWC_GetFriendStatus)(t2, 0);
         return t3;
     }
@@ -990,9 +988,9 @@ void WfcLink_HandleShutdown(WfcLink *o)
     o->isFinished = 1;
 }
 
-s32 WfcLink_OnFriendMatchConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
+void WfcLink_OnFriendMatchConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
 {
-    return ((s32 (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleFriendMatchConnected)((*(UnkG_020448f8 *)&sWfcLinkState).f4, a, b, c, d, e, f);
+    ((void (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleFriendMatchConnected)((*(UnkG_020448f8 *)&sWfcLinkState).f4, a, b, c, d, e, f);
 }
 
 void WfcLink_OnNewClient(void) {

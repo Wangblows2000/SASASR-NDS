@@ -36,11 +36,11 @@ extern char data_02103aa8[];
 extern char data_02103abc[];
 extern UnkStr23 data_02103ac4;
 
-void MinimapItem_ctor(u8 *p0);
+u8 *MinimapItem_ctor(u8 *p0);
 s32 MinimapItem_dtor(u8 *p0);
 void MinimapItem_Init(MinimapItem *p, s32 a, s32 c, s32 b);
 void MinimapItem_Show(u8 *p0);
-void MinimapItem_SetCell(u8 *p0);
+void MinimapItem_SetCell(u8 *p0, s32 cell);
 void MinimapItem_SetOwner(u8 *p0, s32 p1);
 
 #ifdef __cplusplus

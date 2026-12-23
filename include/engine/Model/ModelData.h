@@ -149,7 +149,7 @@ extern u8 ModelData_vtable[];
 extern char data_02107bac[];
 extern char data_02107bb8[];
 
-void ModelData_Load(NameHash a, u32 b, u32 c, NameHash d, u8 e, u8 f);
+ModelData *ModelData_Load(NameHash a, u32 b, u32 c, NameHash d, u8 e, u8 f);
 ModelData *ModelData_LoadEx(Hash_02038420 a, const char *name, void **c, BOOL hasC, Hash_02038420 d, u8 e, u8 f);
 ModelData *ModelData_dtor(ModelData *self);
 ModelData *ModelData_deletingDtor(ModelData *self);

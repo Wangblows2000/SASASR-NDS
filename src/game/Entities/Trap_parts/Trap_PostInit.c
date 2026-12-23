@@ -308,7 +308,7 @@ BOOL Trap_PostInit(Obj_02034a88_Trap_PostInit *o)
     }
 
     ((void (*)(void *, Hash_02034a88, const char *))ResourceManager_LoadPackage)((*(void * *)&gResourceManager), Mk_02034a88(data_021074a0), data_021074a8);
-    ((void (*)(Obj_02034a88_Trap_PostInit *, Hash_02034a88, Hash_02034a88, s32))Entity_LoadModel)(o, Mk_02034a88(data_021074a0), kTrapAssets[o->kind].a, 1);
+    ((void (*)(Obj_02034a88_Trap_PostInit *, Hash_02034a88, s32, s32))Entity_LoadModel)(o, Mk_02034a88(data_021074a0), kTrapAssets[o->kind].a.v, 1);
     if ((*(Kind_02034a88 *)((u32)&kTrapAssets[o->kind])).b.v != (u32)-1) {
         Model_CreateAnimPlayer((u8 *)o->f40);
         o->f140 = ((void * (*)(Hash_02034a88, Hash_02034a88, Hash_02034a88, BOOL))ModelAnim_Load)(Mk_02034a88(data_021074a0), kTrapAssets[o->kind].b, None_02034a88(), 1);

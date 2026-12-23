@@ -11,7 +11,7 @@ s32 HudEliminatorPanel_ctor(u8 *p0) {
     s32 t0 = _Znwm(0x24);
     s32 v1 = t0;
     if (t0 != 0) {
-        s32 t2 = ((s32 (*)())HudTimeLimit_ctor)();
+        s32 t2 = (s32)HudTimeLimit_ctor((HudTimeLimit *)t0);
         v1 = t2;
     }
     *(u32 *)((u8 *)p0 + 0x18) = v1;

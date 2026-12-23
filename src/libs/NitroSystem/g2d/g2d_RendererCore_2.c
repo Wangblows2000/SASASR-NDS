@@ -123,16 +123,16 @@ void NNS_G2dRndCoreBeginRendering(NNSG2dRendererInstance *r) {
         UnkImg_020c436c *img;
         void *pltt;
         u32 loc;
-        *(vu32 *)0x04000440 = 0;
-        *(vu32 *)0x04000444 = 0;
+        DSGE(0x04000440, 0);
+        DSGE(0x04000444, 0);
         {
             s32 y = -r->rendererCore.pCurrentTargetSurface->viewRect.posY;
             s32 x = -r->rendererCore.pCurrentTargetSurface->viewRect.posX;
-            *(vu32 *)0x04000470 = x;
-            *(vu32 *)0x04000470 = y;
-            *(vu32 *)0x04000470 = 0;
+            DSGE(0x04000470, x);
+            DSGE(0x04000470, y);
+            DSGE(0x04000470, 0);
         }
-        *(vu32 *)0x04000440 = 1;
+        DSGE(0x04000440, 1);
         img = (UnkImg_020c436c *)(*(NNSG2dRendererInstance * *)&pTheInstance_)->rendererCore.pImgProxy;
         loc = 0;
         if (NNS_G2dIsImageReadyToUse((s32)img, 0)) {
@@ -160,9 +160,9 @@ void NNS_G2dRndCoreBeginRendering(NNSG2dRendererInstance *r) {
 void NNS_G2dRndCoreEndRendering(void) {
     s32 t0 = *(u32 *)((u8 *)&pTheInstance_);
     if (*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)&pTheInstance_) + 0x14) == 0) {
-        *(volatile u32 *)0x4000440 = 0;
-        *(volatile u32 *)0x4000448 = 1;
-        *(volatile u32 *)0x4000440 = 1;
+        DSGE(0x4000440, 0);
+        DSGE(0x4000448, 1);
+        DSGE(0x4000440, 1);
     } else {
         *(u32 *)((u8 *)t0 + 0x10) = 0;
         *(u32 *)((u8 *)*(u32 *)((u8 *)&pTheInstance_) + 0x2c) = 0;

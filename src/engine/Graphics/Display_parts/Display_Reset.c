@@ -64,7 +64,7 @@ void GX_SetGraphicsMode(s32, s32, s32);
 void GX_SetBankForSubBG(s32);
 void GX_SetBankForSubOBJ(s32);
 void GXS_SetGraphicsMode(s32);
-void G3X_SetToonTable(void);
+void G3X_SetToonTable(s32);
 void G3X_SetFogTable(const u32 *);
 void G3X_SetFog(s32, s32, s32, s32);
 void G3X_SetClearColor(s32, s32, s32, s32, s32);
@@ -85,23 +85,23 @@ void ObjVram_Init(s32, s32);
 void PaletteSlots_Init(s32, s32);
 void SpriteRenderer_Init(void);
 
-#define REG_DISPCNT     (*(vu32 *)0x04000000)
-#define REG_BG0CNT      (*(vu16 *)0x04000008)
-#define REG_BG1CNT      (*(vu16 *)0x0400000a)
-#define REG_BG2CNT      (*(vu16 *)0x0400000c)
-#define REG_BG3CNT      (*(vu16 *)0x0400000e)
-#define REG_BLDCNT      (*(vu16 *)0x04000050)
-#define REG_DISP3DCNT   (*(vu16 *)0x04000060)
-#define REG_IME         (*(vu16 *)0x04000208)
-#define REG_POWCNT      (*(vu16 *)0x04000304)
-#define REG_FOG_COLOR   (*(vu32 *)0x04000358)
-#define REG_SWAP        (*(vu32 *)0x04000540)
-#define REG_VIEWPORT    (*(vu32 *)0x04000580)
-#define REG_DB_DISPCNT  (*(vu32 *)0x04001000)
-#define REG_DB_BG0CNT   (*(vu16 *)0x04001008)
-#define REG_DB_BG1CNT   (*(vu16 *)0x0400100a)
-#define REG_DB_BG2CNT   (*(vu16 *)0x0400100c)
-#define REG_DB_BG3CNT   (*(vu16 *)0x0400100e)
+#define REG_DISPCNT     (*(vu32 *)DSREG(0x04000000))
+#define REG_BG0CNT      (*(vu16 *)DSREG(0x04000008))
+#define REG_BG1CNT      (*(vu16 *)DSREG(0x0400000a))
+#define REG_BG2CNT      (*(vu16 *)DSREG(0x0400000c))
+#define REG_BG3CNT      (*(vu16 *)DSREG(0x0400000e))
+#define REG_BLDCNT      (*(vu16 *)DSREG(0x04000050))
+#define REG_DISP3DCNT   (*(vu16 *)DSREG(0x04000060))
+#define REG_IME         (*(vu16 *)DSREG(0x04000208))
+#define REG_POWCNT      (*(vu16 *)DSREG(0x04000304))
+#define REG_FOG_COLOR   (*(vu32 *)DSREG(0x04000358))
+#define REG_SWAP        (*(vu32 *)DSREG(0x04000540))
+#define REG_VIEWPORT    (*(vu32 *)DSREG(0x04000580))
+#define REG_DB_DISPCNT  (*(vu32 *)DSREG(0x04001000))
+#define REG_DB_BG0CNT   (*(vu16 *)DSREG(0x04001008))
+#define REG_DB_BG1CNT   (*(vu16 *)DSREG(0x0400100a))
+#define REG_DB_BG2CNT   (*(vu16 *)DSREG(0x0400100c))
+#define REG_DB_BG3CNT   (*(vu16 *)DSREG(0x0400100e))
 
 #pragma thumb on
 
@@ -150,7 +150,7 @@ void Display_Reset(Display *o)
     for (i = 0; i < 32; i++) {
         sToonTable[i] = (u16)((i << 0) | (i << 5) | (i << 10));
     }
-    G3X_SetToonTable();
+    G3X_SetToonTable((s32)sToonTable);
     for (i = 0; i < 8; i++) {
         fog[i] = (u32)((i * 16) | ((i * 16 + 4) << 8) | ((i * 16 + 8) << 16) | ((i * 16 + 12) << 24));
     }

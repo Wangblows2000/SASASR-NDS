@@ -92,7 +92,7 @@ u8 *MissionAirTargetMode_deletingDtor(u8 *p) {
 }
 
 void MissionAirTargetMode_Init(s32 p0) {
-    ((s32 (*)())MissionMode_Init)();
+    MissionMode_Init((MissionMode *)p0);
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 9);
     Race_SetTimer(*(u32 *)((u8 *)&gRace), *(u32 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xb20), 1);
     *(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xbd5) = 0;

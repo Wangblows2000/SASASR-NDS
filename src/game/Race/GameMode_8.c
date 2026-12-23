@@ -125,7 +125,7 @@ void MissionBattleMode_OnTimeOut(u8 *p0) {
     STAudio_Play((const char *)0xc1489c3f, 0, 0);
 }
 
-void MissionHitContestMode_ctor(u8 *p0) {
+s32 MissionHitContestMode_ctor(u8 *p0) {
     *(u32 *)p0 = (u32)MissionMode_vtable;
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)((u8 *)p0 + 0x208) = 0;
@@ -134,6 +134,7 @@ void MissionHitContestMode_ctor(u8 *p0) {
     *(u8 *)((u8 *)p0 + 0x211) = 0;
     *(u8 *)((u8 *)p0 + 0x212) = 0;
     *(u32 *)p0 = (u32)MissionHitContestMode_vtable;
+    return (s32)p0;
 }
 
 void MissionHitContestMode_Init(u8 *p) {

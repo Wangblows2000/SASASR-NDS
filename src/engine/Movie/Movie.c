@@ -4,12 +4,12 @@
 
 #pragma thumb on
 
-void Movie_Alloc(s32 p0) {
-    Heap_Alloc(1, p0);
+void *Movie_Alloc(u32 p0) {
+    return Heap_Alloc(1, p0);
 }
 
-void Movie_Free(s32 p0) {
-    Heap_Free((void *)1, (void *)p0);
+void Movie_Free(void *p0) {
+    Heap_Free((void *)1, p0);
 }
 
 void Movie_PlayIntro(void) {

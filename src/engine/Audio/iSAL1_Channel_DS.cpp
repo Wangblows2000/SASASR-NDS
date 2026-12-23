@@ -50,7 +50,7 @@ struct UnkObj_0205a230 {
 extern "C" {
 
 UnkObj_0205a230 *iSAL1_Channel_DS_ctor(UnkObj_0205a230 *o, s32 a, s32 b, s8 ch) {
-    iSAL1_Channel_ctor((UnkObj_0205895c *)o);
+    iSAL1_Channel_ctor((UnkObj_0205895c *)o, a, b);
     *(void **)o = iSAL1_Channel_DS_vtable;
     o->v16();
     o->f94 = ch;
@@ -59,27 +59,28 @@ UnkObj_0205a230 *iSAL1_Channel_DS_ctor(UnkObj_0205a230 *o, s32 a, s32 b, s8 ch) 
 }
 
 s32 iSAL1_Channel_DS_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_Channel_dtorBase)();
+    ((s32 (*)(...))iSAL1_Channel_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL1_Channel_DS_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_Channel_dtorBase)();
+    ((s32 (*)(...))iSAL1_Channel_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
 void iSAL1_Channel_DS_Reset(s32 p0) {
-    ((s32 (*)(...))iSAL1_Channel_Reset)();
+    ((s32 (*)(...))iSAL1_Channel_Reset)(p0);
     *(u16 *)((u8 *)p0 + 0x96) = 0x40;
     *(u16 *)((u8 *)p0 + 0x98) = 0x64;
 }
 
-void iSAL1_Channel_DS_ApplyVolume(s32 p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Channel_ApplyVolume)();
+s32 iSAL1_Channel_DS_ApplyVolume(s32 p0) {
+    s32 t0 = ((s32 (*)(...))iSAL1_Channel_ApplyVolume)(p0);
     if (t0 == 0) {
-        iSAL1_Channel_DS_PS2CalcAndSetVolume((UnkStruct_0205a500 *)p0);
+        t0 = iSAL1_Channel_DS_PS2CalcAndSetVolume((UnkStruct_0205a500 *)p0);
     }
+    return t0;
 }
 
 s32 iSAL1_Channel_DS_ApplyFreq(UnkStruct_0205a2a0 *o) {
@@ -99,18 +100,20 @@ s32 iSAL1_Channel_DS_ApplyFreq(UnkStruct_0205a2a0 *o) {
     return 0;
 }
 
-void iSAL1_Channel_DS_ApplyPosition(s32 p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Channel_ApplyPosition)();
+s32 iSAL1_Channel_DS_ApplyPosition(s32 p0) {
+    s32 t0 = ((s32 (*)(...))iSAL1_Channel_ApplyPosition)(p0);
     if (t0 == 0) {
-        iSAL1_Channel_DS_PS2CalcAndSetVolume((UnkStruct_0205a500 *)p0);
+        t0 = iSAL1_Channel_DS_PS2CalcAndSetVolume((UnkStruct_0205a500 *)p0);
     }
+    return t0;
 }
 
-void iSAL1_Channel_DS_ApplyPan(s32 p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Channel_ApplyPan)();
+s32 iSAL1_Channel_DS_ApplyPan(s32 p0) {
+    s32 t0 = ((s32 (*)(...))iSAL1_Channel_ApplyPan)(p0);
     if (t0 == 0) {
-        iSAL1_Channel_DS_PS2CalcAndSetVolume((UnkStruct_0205a500 *)p0);
+        t0 = iSAL1_Channel_DS_PS2CalcAndSetVolume((UnkStruct_0205a500 *)p0);
     }
+    return t0;
 }
 
 s32 iSAL1_Channel_DS_unk_0205a32c(s32 p0) {
@@ -130,8 +133,8 @@ s32 iSAL1_Channel_DS_IsPlaying(u8 *p0) {
     return v3;
 }
 
-s32 iSAL1_Channel_DS_AttachData(u8 *p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Channel_AttachData)();
+s32 iSAL1_Channel_DS_AttachData(u8 *p0, u8 *p1) {
+    s32 t0 = iSAL1_Channel_AttachData(p0, p1);
     s32 v1 = t0;
     if (t0 == 0) {
         *(u32 *)((u8 *)p0 + 0x7c) = 2;
@@ -141,7 +144,7 @@ s32 iSAL1_Channel_DS_AttachData(u8 *p0) {
 }
 
 s32 iSAL1_Channel_DS_DetachData(u8 *p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Channel_DetachData)();
+    s32 t0 = ((s32 (*)(...))iSAL1_Channel_DetachData)(p0);
     s32 v1 = t0;
     if (t0 == 0) {
         *(u32 *)((u8 *)p0 + 0x7c) = 1;
@@ -226,7 +229,7 @@ BOOL iSAL1_Channel_DS_Pause(iSAL1_Channel *p) {
 }
 
 s32 iSAL1_Channel_DS_Resume(s32 p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Channel_Resume)();
+    s32 t0 = ((s32 (*)(...))iSAL1_Channel_Resume)(p0);
     s32 v1 = t0;
     if (t0 == 0) {
         if (*(u8 *)((u8 *)p0 + 0x84) == 1) {

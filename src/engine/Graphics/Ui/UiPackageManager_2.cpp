@@ -167,7 +167,7 @@ struct UnkPair_02065a78 {
     UnkPair_02065a78(const UnkPair_02065a78 &o) : key(o.key), val(o.val) {}
 };
 
-inline void *operator new(unsigned long, void *p) {
+inline void *operator new(__SIZE_TYPE__, void *p) {
     return p;
 }
 

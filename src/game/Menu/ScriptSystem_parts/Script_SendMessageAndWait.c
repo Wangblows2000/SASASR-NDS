@@ -22,7 +22,7 @@ void Script_SendMessageAndWait(UnkObj_02055274 *p0, UnkArg_02055274 *p1) {
         (*(H5274 *)&t.value) = h;
         t.type = type;
         ((void (*)(H5274, s32))ScriptValue_AddRef)(h, type);
-        ((BOOL (*)(u32, u64, void *, u32))ScriptManager_PostMessage)(o->key, *(u64 *)&p1->val->key, &t, 1);
+        ScriptManager_PostMessage(o->key, p1->val->key.a, p1->val->key.b, &t, 1);
         ScriptVariant_dtor((s32)&t);
         p0->f24 = 2;
         return;

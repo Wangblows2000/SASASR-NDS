@@ -6,6 +6,9 @@
 #include "libs/NitroSDK/fx/fx_sincos.h"
 #include "libs/NitroSDK/gx/gx_g3imm.h"
 #include "libs/NitroSDK/mi/mi_memory.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#endif
 
 #pragma optimize_for_size on
 static inline s32 FxMul_020679e0(s32 a, s32 b) {
@@ -18,6 +21,9 @@ void UiRenderer_SetLayer(s32 v) {
     }
     sUiRenderState.currentLayer = v;
     s = sUiRenderState.projectionScale;
+#ifdef PLATFORM_DC
+    s = dc_ui_layer_scale(v, s);    /* backgrounds go behind the 3D models */
+#endif
     sUiScaledProjection[0] = FxMul_020679e0(sUiProjection[0], s);
     sUiScaledProjection[5] = FxMul_020679e0(sUiProjection[5], s);
     sUiScaledProjection[10] = FxMul_020679e0(sUiProjection[10], s);
@@ -25,11 +31,15 @@ void UiRenderer_SetLayer(s32 v) {
     sUiScaledProjection[13] = FxMul_020679e0(sUiProjection[13], s);
     sUiScaledProjection[14] = FxMul_020679e0(sUiProjection[14], s);
     sUiScaledProjection[15] = FxMul_020679e0(sUiProjection[15], s);
-    *(vu32 *)0x04000440 = 0;
+    DSGE(0x04000440, 0);
     G3_LoadMtx44((s32)sUiScaledProjection);
+#ifdef PLATFORM_DC
+    sUiRenderState.projectionScale -= dc_ui_layer_step(v, sUiRenderState.projectionScale);
+#else
     if (sUiRenderState.projectionScale > 0x20) {
         sUiRenderState.projectionScale -= 0x20;
     }
+#endif
 }
 
 s32 UiRenderer_MulColorTo5Bit(s32 a, s32 b) {
@@ -47,13 +57,13 @@ s32 UiRenderer_MulColor(s32 a, s32 b) {
 }
 #pragma optimize_for_size reset
 
-s32 UiRenderer_HasTexture(void) {
-    s32 t0 = ((s32 (*)())UiTextureList_FindTexture)(gUiTextures);
+s32 UiRenderer_HasTexture(s32 package, u32 key) {
+    s32 t0 = (s32)UiTextureList_FindTexture((UnkStruct_020675b8 *)gUiTextures, key);
     return (t0 != 0);
 }
 
 void UiRenderer_Init(void) {
-    ((s32 (*)())UiDevice_Init)();
+    UiDevice_Init();
 }
 
 void UiRenderer_Shutdown(void) {
@@ -62,6 +72,9 @@ void UiRenderer_Shutdown(void) {
 
 void UiRenderer_Begin(void) {
     sUiRenderState.vertexZ = -0x1000;
+#ifdef PLATFORM_DC
+    if (!dc_ui_continue())          /* the second screen is drawn in front of the first */
+#endif
     sUiRenderState.projectionScale = 0x1000;
     sUiRenderState.currentLayer = 999999;
     MTX_OrthoW(0, 0xc00, 0, 0x1000, 0x1000, 0x64000, 0x1000, (Mtx44_020cd6d4 *)sUiProjection);
@@ -70,6 +83,9 @@ void UiRenderer_Begin(void) {
 
 void UiRenderer_End(void) {
     UiDevice_End();
+#ifdef PLATFORM_DC
+    dc_ui_end();
+#endif
 }
 
 #pragma optimize_for_size on

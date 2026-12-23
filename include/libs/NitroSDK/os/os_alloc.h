@@ -39,7 +39,7 @@ typedef struct W49HeapInfo W49HeapInfo;
 #define HW_C6_PR_4KB  0x16
 #define HW_C6_PR_4MB  0x2a        /* used by the arena set-up for region 1 */
 #define HW_C6_PR_ENABLE 1
-#define HW_EXCP_VECTOR_MAIN 0x02fffd9c   /* also written through the mirror 027ffd9c */
+#define HW_EXCP_VECTOR_MAIN DSSHARED(0x02fffd9c)   /* also written through the mirror 027ffd9c */
 #define HW_LCD_LINES 0x107        /* 263 scan lines per frame */
 #define OS_IE_V_COUNT        (1 << 2)
 #define OS_IE_TIMER0         (1 << 3)

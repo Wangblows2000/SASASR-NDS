@@ -14,13 +14,13 @@ BOOL ModsDecoder_DrawFrame(ModsDecoder *s, u32 a1, u32 a2, u32 mode)
     }
     if (mode != 0) {
         if (s->filteredLuma == NULL) {
-            s->filteredLuma = ((void * (*)(u32))Movie_Alloc)(s->header.height << 8);
+            s->filteredLuma = Movie_Alloc(s->header.height << 8);
             if (s->filteredLuma == NULL) {
                 return FALSE;
             }
         }
         if (s->filteredChroma == NULL) {
-            s->filteredChroma = ((void * (*)(u32))Movie_Alloc)((s->header.height >> 1) << 8);
+            s->filteredChroma = Movie_Alloc((s->header.height >> 1) << 8);
             if (s->filteredChroma == NULL) {
                 return FALSE;
             }

@@ -149,7 +149,7 @@ extern "C" {
 #pragma thumb on
 #pragma opt_propagation off
 
-extern "C" void ScriptHeap_Alloc(s32 a) {
+extern "C" s32 ScriptHeap_Alloc(s32 a) {
     if ((*(UnkSglHolder_w15 *)&sScriptHeap).inst == NULL) {
         UnkSgl_w15 *p = (UnkSgl_w15 *)_ZnwmPv(0x3c, sScriptHeapStorage);
         if (p) {
@@ -169,7 +169,7 @@ extern "C" void ScriptHeap_Alloc(s32 a) {
         (*(UnkSglHolder_w15 *)&sScriptHeap).inst = p;
         ((UnkSglCpp_w15 *)p)->v13();
     }
-    ((UnkSglCpp_w15 *)(*(UnkSglHolder_w15 *)&sScriptHeap).inst)->v00(a);
+    return ((UnkSglCpp_w15 *)(*(UnkSglHolder_w15 *)&sScriptHeap).inst)->v00(a);
 }
 
 #pragma thumb reset
@@ -218,7 +218,7 @@ void LockedHeap_unk_02053c80(void) {
 }
 
 s32 Allocator_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
@@ -335,16 +335,16 @@ void LockedHeap_Free(s32 p0, s32 p1) {
     OS_UnlockMutex((s32)((u8 *)p0 + 0x24));
 }
 
-void LockedHeap_AllocForward(u8 *p0, s32 p1) {
-    ((s32 (*)(...))*(u32 *)*(u32 *)p0)(p0, p1, *(u32 *)*(u32 *)p0);
+s32 LockedHeap_AllocForward(u8 *p0, s32 p1) {
+    return ((s32 (*)(...))*(u32 *)*(u32 *)p0)(p0, p1, *(u32 *)*(u32 *)p0);
 }
 
-void LockedHeap_unk_02053d9c(u8 *p0, s32 p1, s32 p2) {
-    ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)p0 + 0x8))(p0, p1, p2, *(u32 *)((u8 *)*(u32 *)p0 + 0x8));
+s32 LockedHeap_unk_02053d9c(u8 *p0, s32 p1, s32 p2) {
+    return ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)p0 + 0x8))(p0, p1, p2, *(u32 *)((u8 *)*(u32 *)p0 + 0x8));
 }
 
-void LockedHeap_unk_02053da8(u8 *p0, s32 p1, s32 p2) {
-    ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)p0 + 0xc))(p0, p1, p2, *(u32 *)((u8 *)*(u32 *)p0 + 0xc));
+s32 LockedHeap_unk_02053da8(u8 *p0, s32 p1, s32 p2) {
+    return ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)p0 + 0xc))(p0, p1, p2, *(u32 *)((u8 *)*(u32 *)p0 + 0xc));
 }
 
 #pragma thumb reset
@@ -524,12 +524,12 @@ void ScriptHeap_dtor(void) {
 }
 
 s32 ScriptHeap_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
 s32 LockedHeap_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

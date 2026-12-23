@@ -35,12 +35,16 @@ struct SndHandle_w17 {
 };
 
 extern "C" void _ZdlPv(void *p);
+#ifdef PLATFORM_DC
+/* dreamcast/platform/snd.c: copies new sample data to sound memory. */
+extern "C" void dc_snd_sample_loaded(const void *data, u32 bytes, u32 format);
+#endif
 
 #pragma thumb on
-iSAL1_AudioManager_DS *iSAL1_AudioManager_DS_ctor(iSAL1_AudioManager_DS *o, s32 unused, const char *name) {
+iSAL1_AudioManager_DS *iSAL1_AudioManager_DS_ctor(iSAL1_AudioManager_DS *o, s32 itemName, const char *name) {
     void **p;
     s32 i;
-    iSAL1_AudioManager_ctor((UnkStruct_02057194 *)o);
+    iSAL1_AudioManager_ctor((UnkStruct_02057194 *)o, itemName);
     o->base.vtable = (void **)iSAL1_AudioManager_DS_vtable;
     if (name != NULL) {
         ((void (*)(char *, const char *, s32))AudioUtil_StrNCpy)((char *)gAudioRootPath, name, 0x40);
@@ -266,7 +270,7 @@ void iSAL1_AudioManager_DS_PauseSeq(UnkObj59_w17 *o, BOOL on) {
 }
 
 void iSAL1_AudioManager_DS_Reset(s32 p0) {
-    ((s32 (*)(...))iSAL1_AudioManager_Reset)();
+    ((s32 (*)(...))iSAL1_AudioManager_Reset)(p0);
     *(u32 *)((u8 *)p0 + 0x168) = 0;
 }
 
@@ -413,6 +417,9 @@ s32 iSAL1_AudioManager_DS_LoadDsw(void *unused, UnkStruct_02059db4 *o)
     o->f48 = res;
     o->f38 = n;
     o->f30 = hdr.sampleRate << 12;
+#ifdef PLATFORM_DC
+    dc_snd_sample_loaded(data, n, hdr.format);
+#endif
     switch (hdr.format) {
     case 2:
         o->f5a = 9;
@@ -474,6 +481,9 @@ s32 iSAL1_AudioManager_DS_SetupDswFromMemory(void *o, UnkDst_02059fd8 *d, UnkSrc
     d->f58 = 3;
     d->f38 = n - 0xc;
     d->f30 = sub->f2 << 12;
+#ifdef PLATFORM_DC
+    dc_snd_sample_loaded((const void *)d->f34, d->f38, sub->type);
+#endif
     switch (sub->type) {
     case 2: d->f5a = 9; break;
     case 0: d->f5a = 7; break;
@@ -643,7 +653,7 @@ s32 iSAL1_AudioManager_DS_unk_0205a200(void) {
 }
 
 s32 ChannelData_Exp_NDS_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
@@ -651,7 +661,7 @@ void ChannelData_Exp_NDS_dtor(void) {
 }
 
 s32 func_0205a214(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
@@ -659,7 +669,7 @@ void func_0205a220(void) {
 }
 
 s32 func_0205a224(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

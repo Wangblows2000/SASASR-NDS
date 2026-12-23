@@ -17,7 +17,7 @@ void NNS_G3dGeFlushBuffer(void) {
     if (t1 != 0) {
         s32 t2 = *(u32 *)t1;
         if (t2 != 0) {
-            MIi_CpuSend32((const void *)(t1 + 0x4), (volatile void *)0x4000400, (t2 << 2));
+            MIi_CpuSend32((const void *)(t1 + 0x4), (volatile void *)DSREG(0x4000400), (t2 << 2));
             *(u32 *)*(u32 *)NNS_G3dGeBuffer = 0;
         }
     }

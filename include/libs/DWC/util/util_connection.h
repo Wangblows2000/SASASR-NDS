@@ -17,7 +17,7 @@ typedef struct UnkTab4_02086c9c UnkTab4_02086c9c;
 typedef struct WfcApEntry WfcApEntry;
 typedef struct WfcSettingsSlot WfcSettingsSlot;
 
-#define LID_CLOSED_MASK 0x8000                   /* u16 at 0x02ffffa8 (HW_BUTTON_XY_BUF) */
+#define LID_CLOSED_MASK 0x8000                   /* u16 at DSSHARED(0x02ffffa8) (HW_BUTTON_XY_BUF) */
 #define CELL_ERASE_BUTTON 0x11
 #define CELL_ERASE_BUTTON_PRESSED 0x32
 #define CELL_ICON_EMPTY 0x56

@@ -138,13 +138,13 @@ void NNS_G2dBeginRendering(W43Renderer *r) {
     (*(W43RndState *)&currentMtxCachePos_).stackTop = 0;
     (*(W43RndState *)&currentMtxCachePos_).count = 0;
     MIi_CpuClearFast(0, mtxStateStack_, 0x100);
-    *(vu32 *)0x04000444 = 0;
-    *(vu32 *)0x04000454 = 0;
+    DSGE(0x04000444, 0);
+    DSGE(0x04000454, 0);
     NNSi_G2dIdentity();
 }
 
 void NNS_G2dEndRendering(void) {
-    *(volatile u32 *)0x4000448 = 1;
+    DSGE(0x4000448, 1);
     s32 t0 = *(u32 *)((u8 *)((u8 *)&currentMtxCachePos_) + 0x8);
     s32 t1 = *(u32 *)((u8 *)*(u32 *)((u8 *)((u8 *)&currentMtxCachePos_) + 0x8) + 0x7c);
     if (t1 != 0) {
@@ -166,13 +166,13 @@ void NNS_G2dDrawCell(s32 p0) {
         s32 t1 = ((s32 (*)())NNSi_G2dGetOamSoftEmuAutoZOffsetStep)(p0, t0);
         NNSi_G2dSetOamSoftEmuAutoZOffsetFlag(1);
         NNSi_G2dSetOamSoftEmuAutoZOffsetStep(*(u32 *)(*(u32 *)((u8 *)((u8 *)&currentMtxCachePos_) + 0x8) + 0x80));
-        ((s32 (*)())DrawCellImpl_)(p0);
+        DrawCellImpl_((const void *)p0);
         NNSi_G2dSetOamSoftEmuAutoZOffsetFlag(0);
         NNSi_G2dSetOamSoftEmuAutoZOffsetStep(t1);
         NNSi_G2dResetOamSoftEmuAutoZOffset();
         return;
     }
-    ((s32 (*)())DrawCellImpl_)();
+    DrawCellImpl_((const void *)p0);
 }
 
 void NNS_G2dDrawCellAnimation(s32 p0) {
@@ -181,13 +181,13 @@ void NNS_G2dDrawCellAnimation(s32 p0) {
         s32 t1 = ((s32 (*)())NNSi_G2dGetOamSoftEmuAutoZOffsetStep)(p0, t0);
         NNSi_G2dSetOamSoftEmuAutoZOffsetFlag(1);
         NNSi_G2dSetOamSoftEmuAutoZOffsetStep(*(u32 *)(*(u32 *)((u8 *)((u8 *)&currentMtxCachePos_) + 0x8) + 0x80));
-        ((s32 (*)())DrawCellAnimationImpl_)(p0);
+        DrawCellAnimationImpl_((UnkStruct_020c260c *)p0);
         NNSi_G2dSetOamSoftEmuAutoZOffsetFlag(0);
         NNSi_G2dSetOamSoftEmuAutoZOffsetStep(t1);
         NNSi_G2dResetOamSoftEmuAutoZOffset();
         return;
     }
-    ((s32 (*)())DrawCellAnimationImpl_)();
+    DrawCellAnimationImpl_((UnkStruct_020c260c *)p0);
 }
 
 #pragma thumb reset

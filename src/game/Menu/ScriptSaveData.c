@@ -133,15 +133,16 @@ struct UnkG_02052588 {
     UnkEnt_02052588 ents[1];
 };
 
-/* w14: ARM9 hardware divider access (registers 0x04000280..0x040002ac). */
+/* w14: ARM9 hardware divider access (registers DSREG(0x04000280)..DSREG(0x040002ac)). */
 
-#define W14_DIVCNT   (*(volatile u16 *)0x04000280)
-#define W14_NUMER32  (*(volatile u32 *)0x04000290)
-#define W14_NUMER64  (*(volatile u64 *)0x04000290)
-#define W14_DENOM64  (*(volatile u64 *)0x04000298)
-#define W14_RESULT32 (*(s32 *)0x040002a0)
-#define W14_RESULT64 (*(u64 *)0x040002a0)
-#define W14_REM32    (*(volatile u32 *)0x040002a8)
+#define W14_DIVCNT   (*(volatile u16 *)DSREG(0x04000280))
+#define W14_NUMER32  (*(volatile u32 *)DSREG(0x04000290))
+#define W14_NUMER64  (*(volatile u64 *)DSREG(0x04000290))
+#define W14_DENOM64  (*(volatile u64 *)DSREG(0x04000298))
+s64 dc_div_result(void); /* dreamcast/platform/fxmath.c */
+#define W14_RESULT32 ((s32)dc_div_result())
+#define W14_RESULT64 ((u64)dc_div_result())
+#define W14_REM32    (*(volatile u32 *)DSREG(0x040002a8))
 #define W14_DIV_BUSY 0x8000
 
 static inline void HwDivWait_w14(void)
@@ -744,7 +745,7 @@ void Script_GetOwnerInfo(void *unused, UnkArg_02052be4 *arg)
             buf[i] = info.comment[i];
         }
         buf[len] = 0;
-        VarInit_Script_GetOwnerInfo(&v, ((s32 (*)(const char *))VMRefString_CreateWithLength)(buf) + 2, 5);
+        VarInit_Script_GetOwnerInfo(&v, (s32)VMRefString_CreateWithLength(buf, len) + 2, 5);
         ScriptVariant_Assign(arg->f14, (u8 *)&v);
         ScriptVariant_dtor((s32)&v);
         break;

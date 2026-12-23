@@ -17,8 +17,8 @@ s32 iSAudioHeap_ctorWithMemory(u8 *p0, s32 p1, s32 p2, s32 p3) {
     } else {
         *(u32 *)((u8 *)p0 + 0xc) = p1;
     }
-    ((s32 (*)())AudioUtil_StrNCpy)(((u8 *)p0 + 0x10), p3, 0x20);
-    s32 t1 = ((s32 (*)())Audio_HashString)(((u8 *)p0 + 0x10));
+    AudioUtil_StrNCpy((char *)p0 + 0x10, (const char *)p3, 0x20);
+    s32 t1 = Audio_HashString((const char *)p0 + 0x10);
     *(u32 *)((u8 *)p0 + 0x30) = t1;
     *(u8 *)((u8 *)p0 + 0x34) = 0;
     return (s32)p0;
@@ -41,8 +41,8 @@ iSAudioHeap *iSAudioHeap_ctor(iSAudioHeap *o, const char *name) {
     } else {
         o->current = 0;
     }
-    ((void (*)(char *, const char *, s32))AudioUtil_StrNCpy)(o->name, name, 0x20);
-    o->id = ((s32 (*)(char *))Audio_HashString)(o->name);
+    AudioUtil_StrNCpy(o->name, name, 0x20);
+    o->id = Audio_HashString(o->name);
     o->isLocked = 0;
     return o;
 }
@@ -53,7 +53,7 @@ void iSAudioHeap_dtor(void) {
 s32 _ZdlPv();
 
 s32 iSAudioHeap_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -191,7 +191,7 @@ s32 iSAudioHeap_GiveRemainingTo(u8 *p0, u8 *p1) {
 }
 
 s32 iSAudioHeapMan_Init(s32 p0) {
-    s32 t0 = ((s32 (*)())Audio_Alloc)(4, p0, 0);
+    s32 t0 = (s32)Audio_Alloc(4, p0, 0);
     *(u32 *)((u8 *)((u8 *)&gAudioHeapMan) + 0x10) = t0;
     if (t0 == 0) {
         return 1;

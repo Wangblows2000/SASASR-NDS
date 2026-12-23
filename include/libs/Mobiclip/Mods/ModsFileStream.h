@@ -38,8 +38,8 @@ struct ModsFileStream {
 extern "C" {
 #endif
 
-void ModsFileStream_Alloc(void);
-void ModsFileStream_Free(void);
+void *ModsFileStream_Alloc(u32 size);
+void ModsFileStream_Free(void *p);
 s32 ModsFileStream_Init(u8 *p0, u8 *p1);
 BOOL ModsFileStream_Seek(ModsFileStream *p, u32 x);
 s32 ModsFileStream_Read(u8 *p0, s32 p1, s32 p2);

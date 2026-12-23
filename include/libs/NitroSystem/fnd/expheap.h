@@ -103,7 +103,7 @@ void *AllocFromHead_expheap(W42ExpHead *heap, u32 size, s32 align);
 void *AllocFromTail_expheap(W42ExpHead *e, u32 size, s32 align);
 BOOL RecycleRegion(NNSiFndExpHeapHead *e, const NNSiMemRegion *r);
 void *NNS_FndCreateExpHeapEx(void *start, u32 size, u16 opt);
-void NNS_FndDestroyExpHeap(void);
+void NNS_FndDestroyExpHeap(s32 p0);
 void *NNS_FndAllocFromExpHeapEx(void *heap, u32 size, s32 align);
 void NNS_FndFreeToExpHeap(void *heap, void *mem);
 u16 NNS_FndSetGroupIDForExpHeap(void *heap, u16 id);

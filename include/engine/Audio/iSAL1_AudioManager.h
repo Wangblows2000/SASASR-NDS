@@ -100,7 +100,7 @@ extern char data_02109544[];
 extern char data_02109558[];
 extern char data_02109568[];
 
-UnkStruct_02057194 *iSAL1_AudioManager_ctor(UnkStruct_02057194 *o);
+UnkStruct_02057194 *iSAL1_AudioManager_ctor(UnkStruct_02057194 *o, s32 name);
 UnkObj_02057228_iSAL1_AudioManager_dtor *iSAL1_AudioManager_dtor(UnkObj_02057228_iSAL1_AudioManager_dtor *o);
 UnkObj_02057228_iSAL1_AudioManager_deletingDtor *iSAL1_AudioManager_deletingDtor(UnkObj_02057228_iSAL1_AudioManager_deletingDtor *o);
 UnkObj_02057228_iSAL1_AudioManager_dtorBase *iSAL1_AudioManager_dtorBase(UnkObj_02057228_iSAL1_AudioManager_dtorBase *o);

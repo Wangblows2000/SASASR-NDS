@@ -123,7 +123,7 @@ struct UnkVec_0205d214 {
 struct UnkObj_0205d214 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual s32 v8(UnkVec_0205d214 a, UnkVec_0205d214 b);
+    virtual s32 v8(const UnkVec_0205d214 &a, const UnkVec_0205d214 &b);
 };
 
 struct UnkData_0205d214_iSAL2_SounderGroup_SetPosition {
@@ -153,13 +153,13 @@ struct UnkStruct_0205d214_iSAL2_SounderGroup_SetPosition {
 
 extern "C" {
 
-s32 iSAL2_SounderGroup_SetPosition(UnkStruct_0205d214_iSAL2_SounderGroup_SetPosition *p, UnkVec_0205d214 a, UnkVec_0205d214 b) {
-    ((void (*)(UnkStruct_0205d214_iSAL2_SounderGroup_SetPosition *, UnkVec_0205d214, UnkVec_0205d214))iSAL1_PlaybackItem_SetPosition)(p, a, b);
+s32 iSAL2_SounderGroup_SetPosition(UnkStruct_0205d214_iSAL2_SounderGroup_SetPosition *p, const UnkVec_0205d214 *a, const UnkVec_0205d214 *b) {
+    iSAL1_PlaybackItem_SetPosition((u8 *)p, (u8 *)a, (u8 *)b);
     W18Iter_Reset((UnkStruct_0205d13c_iSAL2_SounderGroup_IsPlaying *)p);
     while (W18Iter_Next((UnkStruct_0205d13c_iSAL2_SounderGroup_IsPlaying *)p)) {
         UnkData_0205d214_iSAL2_SounderGroup_SetPosition *d = (UnkData_0205d214_iSAL2_SounderGroup_SetPosition *)W18Iter_Get((UnkStruct_0205d13c_iSAL2_SounderGroup_IsPlaying *)p);
         if (d != NULL && d->f28 != NULL) {
-            d->f28->v8(a, b);
+            d->f28->v8(*a, *b);
         }
     }
     return 0;

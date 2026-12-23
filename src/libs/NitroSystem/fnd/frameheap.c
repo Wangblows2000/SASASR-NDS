@@ -120,8 +120,8 @@ void *NNS_FndCreateFrmHeapEx(void *start, u32 size, u16 opt) {
     return InitFrameHeap(start, end, opt);
 }
 
-void NNS_FndDestroyFrmHeap(void) {
-    ((s32 (*)())NNSi_FndFinalizeHeap)();
+void NNS_FndDestroyFrmHeap(s32 p0) {
+    NNSi_FndFinalizeHeap(p0);
 }
 
 void *NNS_FndAllocFromFrmHeapEx(void *heap, u32 size, s32 align) {

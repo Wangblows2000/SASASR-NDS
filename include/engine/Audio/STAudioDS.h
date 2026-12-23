@@ -51,8 +51,8 @@ extern Statics_020ec0d0 sAngleConstants_STAudioDS;
 extern u8 data_0210a4ac[];
 
 s32 STAudio_Create(u32 a, const char *name, s32 c);
-void STAudio_CreateChannel(s32 p0, s32 p1, s32 p2);
-void STAudio_CreateStreamer(s32 p0, s32 p1, s32 p2);
+void *STAudio_CreateChannel(s32 p0, s32 p1, s32 p2);
+void *STAudio_CreateStreamer(s32 p0, s32 p1, s32 p2);
 
 #ifdef __cplusplus
 }

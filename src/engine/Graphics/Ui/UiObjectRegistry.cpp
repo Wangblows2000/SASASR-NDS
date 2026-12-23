@@ -661,10 +661,11 @@ static inline W20MapVOwner_UiObjectRegistry_SetAnimProgress *W20Map_Find_UiObjec
     return static_cast<W20MapVOwner_UiObjectRegistry_SetAnimProgress *>(UiObjectRegistry_FindNode(m, &k));
 }
 
-extern "C" s32 UiObjectRegistry_SetAnimProgress(UiObjectRegistry *m, u32 key, s32 a, s32 b, s32 c) {
+extern "C" s32 UiObjectRegistry_SetAnimProgress(UiObjectRegistry *m, u32 key, s32 a, s32 b, float t) {
     W20MapVOwner_UiObjectRegistry_SetAnimProgress *o = W20Map_Find_UiObjectRegistry_SetAnimProgress(m, key);
     if (o != 0) {
-        return o->v07(a, b, c);
+        /* slot 7: not o->v07(), a float would be promoted to double by (...) */
+        return ((BOOL (*)(void *, u32, u32, float))(*(u32 **)o)[7])(o, a, b, t);
     }
     return 0;
 }

@@ -46,7 +46,7 @@ extern "C" {
 #endif
 
 void NetEventQueue_SetHeap(u8 *p0, s32 p1);
-void NetEventQueue_New(u8 *p0, s32 p1, s32 p2);
+s32 NetEventQueue_New(u8 *p0, s32 p1, s32 p2);
 void NetEventQueue_PushSimple(u8 *p0, s32 p1);
 void NetEventQueue_Push(u8 *p0, u8 *p1);
 s32 NetEventQueue_Peek(u8 *p0);

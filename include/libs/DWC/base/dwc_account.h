@@ -100,4 +100,43 @@ BOOL DWC_IsEqualFriendData(void *a, void *b);
 }
 #endif
 
+#ifdef PLATFORM_DC
+/* The Dreamcast port has no Nintendo WFC library: no profile exists and no friend record is ever
+   valid. The saved roster keeps its layout and stays empty. */
+static inline s32 DcNoWfc_DWC_IsValidFriendData(const void *a) { return 0; }
+static inline BOOL DcNoWfc_DWC_IsEqualFriendData(const void *a, const void *b) { return FALSE; }
+static inline s32 DcNoWfc_DWC_GetFriendDataType(const void *a) { return 0; }
+static inline u64 DcNoWfc_DWC_GetFriendKey(const void *a) { return 0; }
+static inline s32 DcNoWfc_DWC_GetGsProfileId(const void *user, const void *a) { return 0; }
+static inline u64 DcNoWfc_DWC_CreateFriendKey(const void *a) { return 0; }
+static inline void DcNoWfc_DWC_CreateFriendKeyToken(void *a, u64 key) { ((u32 *)a)[0] = ((u32 *)a)[1] = ((u32 *)a)[2] = 0; }
+static inline void DcNoWfc_DWC_CreateExchangeToken(const void *user, void *a) { ((u32 *)a)[0] = ((u32 *)a)[1] = ((u32 *)a)[2] = 0; }
+static inline BOOL DcNoWfc_DWC_CheckFriendKey(const void *user, u64 key) { return FALSE; }
+static inline void DcNoWfc_DWC_CreateUserData(s32 user) {  }
+static inline BOOL DcNoWfc_DWC_CheckUserData(const void *a) { return FALSE; }
+static inline BOOL DcNoWfc_DWC_CheckHasProfile(const void *a) { return FALSE; }
+static inline BOOL DcNoWfc_DWC_CheckValidConsole(const void *a) { return FALSE; }
+static inline void DcNoWfc_DWC_ClearDirtyFlag(const void *a) {  }
+static inline s32 DcNoWfc_DWCi_Acc_IsMutualBuddy(s32 a) { return 0; }
+static inline s32 DcNoWfc_DWCi_Acc_IsLostBuddy(const void *a) { return 0; }
+static inline void DcNoWfc_DWCi_Acc_ClearBuddyFlags(s32 a) {  }
+#define DWC_IsValidFriendData DcNoWfc_DWC_IsValidFriendData
+#define DWC_IsEqualFriendData DcNoWfc_DWC_IsEqualFriendData
+#define DWC_GetFriendDataType DcNoWfc_DWC_GetFriendDataType
+#define DWC_GetFriendKey DcNoWfc_DWC_GetFriendKey
+#define DWC_GetGsProfileId DcNoWfc_DWC_GetGsProfileId
+#define DWC_CreateFriendKey DcNoWfc_DWC_CreateFriendKey
+#define DWC_CreateFriendKeyToken DcNoWfc_DWC_CreateFriendKeyToken
+#define DWC_CreateExchangeToken DcNoWfc_DWC_CreateExchangeToken
+#define DWC_CheckFriendKey DcNoWfc_DWC_CheckFriendKey
+#define DWC_CreateUserData DcNoWfc_DWC_CreateUserData
+#define DWC_CheckUserData DcNoWfc_DWC_CheckUserData
+#define DWC_CheckHasProfile DcNoWfc_DWC_CheckHasProfile
+#define DWC_CheckValidConsole DcNoWfc_DWC_CheckValidConsole
+#define DWC_ClearDirtyFlag DcNoWfc_DWC_ClearDirtyFlag
+#define DWCi_Acc_IsMutualBuddy DcNoWfc_DWCi_Acc_IsMutualBuddy
+#define DWCi_Acc_IsLostBuddy DcNoWfc_DWCi_Acc_IsLostBuddy
+#define DWCi_Acc_ClearBuddyFlags DcNoWfc_DWCi_Acc_ClearBuddyFlags
+#endif
+
 #endif /* LIBS_DWC_BASE_DWC_ACCOUNT_H */

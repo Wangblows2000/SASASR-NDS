@@ -171,7 +171,7 @@ extern "C" void UiSceneManager_AddScenes(UnkTree_02064878 *t, u32 *data) {
                     }
                 }
             }
-            ((void (*)(UnkTree_02064878 *))UiSceneManager_Rebalance)(t);
+            UiSceneManager_Rebalance((UiSceneManager *)t, (UnkNode_02064f34 *)n);
         }
     next:
         data += 6;
@@ -593,8 +593,8 @@ struct W20Scene_UiSceneManager_SetAnimProgress {
     u32 f30;
 };
 
-extern "C" s32 UiSceneManager_SetAnimProgress(void *p, u32 key, s32 a, s32 b, s32 c) {
-    return UiObjectRegistry_SetAnimProgress(&gUiObjects, key, a, b, c);
+extern "C" s32 UiSceneManager_SetAnimProgress(void *p, u32 key, s32 a, s32 b, float t) {
+    return UiObjectRegistry_SetAnimProgress(&gUiObjects, key, a, b, t);
 }
 
 #pragma thumb reset
@@ -602,12 +602,12 @@ extern "C" s32 UiSceneManager_SetAnimProgress(void *p, u32 key, s32 a, s32 b, s3
 
 #pragma thumb on
 
-void UiSceneManager_PauseAnim(void) {
-    ((s32 (*)(...))UiObjectRegistry_PauseAnim)(((u8 *)&gUiObjects));
+void UiSceneManager_PauseAnim(s32 p0, s32 p1) {
+    UiObjectRegistry_PauseAnim(&gUiObjects, p1);
 }
 
-void UiSceneManager_ResumeAnim(void) {
-    ((s32 (*)(...))UiObjectRegistry_ResumeAnim)(((u8 *)&gUiObjects));
+void UiSceneManager_ResumeAnim(s32 p0, s32 p1) {
+    UiObjectRegistry_ResumeAnim(&gUiObjects, p1);
 }
 
 #pragma thumb reset
@@ -637,8 +637,8 @@ extern "C" void UiSceneManager_Update(UiSceneManager *l) {
 
 #pragma thumb on
 
-void UiSceneManager_IsAnimFinished(void) {
-    ((s32 (*)(...))UiObjectRegistry_IsAnimFinished)(((u8 *)&gUiObjects));
+BOOL UiSceneManager_IsAnimFinished(s32 p0, s32 p1) {
+    return UiObjectRegistry_IsAnimFinished(&gUiObjects, p1);
 }
 
 void UiSceneManager_Draw(s32 p0, s32 p1) {
@@ -649,7 +649,7 @@ void UiSceneManager_Draw(s32 p0, s32 p1) {
 }
 
 s32 UiSceneManager_ShowObject(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_Find(&gUiObjects, p1);
     if (t0 != 0) {
         ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)t0 + 0x48))(t0, p2);
         return 1;
@@ -658,7 +658,7 @@ s32 UiSceneManager_ShowObject(s32 p0, s32 p1, s32 p2) {
 }
 
 s32 UiSceneManager_HideObject(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_Find(&gUiObjects, p1);
     if (t0 != 0) {
         ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)t0 + 0x4c))(t0, p2);
         return 1;
@@ -666,21 +666,21 @@ s32 UiSceneManager_HideObject(s32 p0, s32 p1, s32 p2) {
     return 0;
 }
 
-s32 UiSceneManager_EditTransform(void) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+s32 UiSceneManager_EditTransform(s32 p0, s32 p1) {
+    s32 t0 = (s32)UiObjectRegistry_Find(&gUiObjects, p1);
     if (t0 != 0) {
-        s32 t1 = ((s32 (*)(...))UiObject_EditTransform)();
+        s32 t1 = (s32)UiObject_EditTransform((W20Obj *)t0);
         return t1;
     }
     return 0;
 }
 
-void UiSceneManager_FindObject(void) {
-    ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+s32 UiSceneManager_FindObject(s32 p0, s32 p1) {
+    return (s32)UiObjectRegistry_Find(&gUiObjects, p1);
 }
 
 s32 UiSceneManager_SetTextSource(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_FindText)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_FindText(&gUiObjects, p1);
     if (t0 != 0) {
         *(u32 *)((u8 *)t0 + 0x11c) = p2;
         return 1;
@@ -689,7 +689,7 @@ s32 UiSceneManager_SetTextSource(s32 p0, s32 p1, s32 p2) {
 }
 
 s32 UiSceneManager_SetText(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_FindText)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_FindText(&gUiObjects, p1);
     if (t0 != 0) {
         s32 t1 = UiText_SetString(t0, p2);
         return t1;
@@ -745,7 +745,7 @@ extern "C" s32 UiSceneManager_SetTextFromScene(void *p, u32 key, s32 a, u32 key2
 #pragma thumb on
 
 s32 UiSceneManager_SetTexture(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_FindTexture)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_FindTexture(&gUiObjects, p1);
     if (t0 != 0) {
         s32 t1 = UiTexture_SetTexture(t0, p2);
         return t1;
@@ -753,8 +753,8 @@ s32 UiSceneManager_SetTexture(s32 p0, s32 p1, s32 p2) {
     return 0;
 }
 
-void UiSceneManager_SetAnimOverrides(void) {
-    ((s32 (*)(...))UiObjectRegistry_SetAnimOverrides)(((u8 *)&gUiObjects));
+BOOL UiSceneManager_SetAnimOverrides(s32 p0, s32 p1, s32 p2) {
+    return UiObjectRegistry_SetAnimOverrides(&gUiObjects, p1, p2);
 }
 
 #pragma thumb reset
@@ -793,7 +793,7 @@ struct W20Scene_UiSceneManager_GetString {
 extern "C" s32 UiSceneManager_GetString(void *p, u32 key, s32 a) {
     W20Scene_UiSceneManager_GetString *s = (W20Scene_UiSceneManager_GetString *)UiSceneManager_FindScene((UnkTree_02064f04 *)p, &key);
     if (s != 0) {
-        return ((s32 (*)(W20Scene_UiSceneManager_GetString *, s32))UiScene_GetString)(s, a);
+        return UiScene_GetString((u8 *)s, a);
     }
     return 0;
 }
@@ -1005,8 +1005,8 @@ extern "C" BOOL UiSceneManager_EnableScene(void *p, u32 key) {
 
 #pragma thumb on
 
-s32 UiSceneManager_GetText(void) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_FindText)(((u8 *)&gUiObjects));
+s32 UiSceneManager_GetText(s32 p0, s32 p1) {
+    s32 t0 = (s32)UiObjectRegistry_FindText(&gUiObjects, p1);
     if (t0 != 0) {
         return *(u32 *)((u8 *)*(u32 *)((u8 *)t0 + 0x120) + 0x18);
     }
@@ -1120,7 +1120,7 @@ extern "C" BOOL UiSceneManager_GetObjectBounds(void *p, u32 key, UnkInfo_02064de
 #pragma thumb on
 
 void UiSceneManager_SwapTexture(s32 p0, s32 p1, s32 p2, s32 p3) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_Find(&gUiObjects, p1);
     if (t0 != 0) {
         if (*(u32 *)((u8 *)*(u32 *)(t0 + 0xd0) + 0x4) == 0x52545854) {
             UiTexture_SwapTexture((UnkObj_02066ca4 *)t0, p2, p3);
@@ -1129,7 +1129,7 @@ void UiSceneManager_SwapTexture(s32 p0, s32 p1, s32 p2, s32 p3) {
 }
 
 void UiSceneManager_LoadTextureFile(s32 p0, s32 p1, s32 p2, s32 p3) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+    s32 t0 = (s32)UiObjectRegistry_Find(&gUiObjects, p1);
     if (t0 != 0) {
         if (*(u32 *)((u8 *)*(u32 *)(t0 + 0xd0) + 0x4) == 0x52545854) {
             UiTexture_LoadTextureFile((UnkObj_02066d74 *)t0, (const char *)p2, p3);
@@ -1137,8 +1137,8 @@ void UiSceneManager_LoadTextureFile(s32 p0, s32 p1, s32 p2, s32 p3) {
     }
 }
 
-s32 UiSceneManager_IsTextureLoading(void) {
-    s32 t0 = ((s32 (*)(...))UiObjectRegistry_Find)(((u8 *)&gUiObjects));
+s32 UiSceneManager_IsTextureLoading(s32 p0, s32 p1) {
+    s32 t0 = (s32)UiObjectRegistry_Find(&gUiObjects, p1);
     if (t0 != 0) {
         s32 t1 = *(u32 *)((u8 *)*(u32 *)(t0 + 0xd0) + 0x4);
         if (t1 == 0x52545854) {

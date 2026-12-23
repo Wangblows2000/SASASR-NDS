@@ -308,7 +308,7 @@ extern char data_02109c5c[];
 extern char data_02109c60[];
 extern u8 sSeqHeapCreated;
 
-iSAL1_AudioManager_DS *iSAL1_AudioManager_DS_ctor(iSAL1_AudioManager_DS *o, s32 unused, const char *name);
+iSAL1_AudioManager_DS *iSAL1_AudioManager_DS_ctor(iSAL1_AudioManager_DS *o, s32 itemName, const char *name);
 UnkObj_02059a40 *iSAL1_AudioManager_DS_dtor(UnkObj_02059a40 *o);
 UnkObj_02059a60 *iSAL1_AudioManager_DS_deletingDtor(UnkObj_02059a60 *o);
 s32 iSAL1_AudioManager_DS_Init(UnkObj_02059a84 *o);

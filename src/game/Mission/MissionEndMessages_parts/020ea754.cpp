@@ -10,9 +10,9 @@ struct Statics_020ea754 {
 extern "C" {
 extern Statics_020ea754 sAngleConstants_MissionEndMessages;
 Statics_020ea754 sAngleConstants_MissionEndMessages = {
-    FX_Div(FX_Mul(sAngleConstants_MissionEndMessages.pi = FxFromFloat(3.14159265f), sAngleConstants_MissionEndMessages.two), sAngleConstants_MissionEndMessages.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

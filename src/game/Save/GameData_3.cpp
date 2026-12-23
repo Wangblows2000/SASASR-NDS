@@ -374,43 +374,37 @@ void SaveData_SetCupBonusAwarded(u8 *o, s32 i, BOOL on)
 }
 
 void SaveData_SetRacerOwned(s32 p0, s32 p1) {
-    s32 v0;
     if ((s32)p1 < 0x14) {
         s32 t1 = *(u8 *)((u8 *)((u8 *)p0 + 0x44) + ((u32)(s32)p1 >> 3));
         *(u8 *)((u8 *)((u8 *)p0 + 0x44) + ((u32)(s32)p1 >> 3)) = (((u32)((1 << ((s32)p1 & 7)) << 0x18) >> 0x18) | *(u8 *)((u8 *)((u8 *)p0 + 0x44) + ((u32)(s32)p1 >> 3)));
-        v0 = t1;
     }
     s32 t2 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18))(*(u32 *)((u8 *)t2 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18), v0);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18))(*(u32 *)((u8 *)t2 + 0x8));
     }
     SaveData_CheckShopChallenges((SaveData *)p0);
 }
 
 void SaveData_SetTrackOwned(s32 p0, s32 p1) {
-    s32 v0;
     if ((s32)p1 < 0x18) {
         s32 t1 = *(u8 *)((u8 *)((u8 *)p0 + 0x47) + ((u32)(s32)p1 >> 3));
         *(u8 *)((u8 *)((u8 *)p0 + 0x47) + ((u32)(s32)p1 >> 3)) = (((u32)((1 << ((s32)p1 & 7)) << 0x18) >> 0x18) | *(u8 *)((u8 *)((u8 *)p0 + 0x47) + ((u32)(s32)p1 >> 3)));
-        v0 = t1;
     }
     s32 t2 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18))(*(u32 *)((u8 *)t2 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18), v0);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18))(*(u32 *)((u8 *)t2 + 0x8));
     }
     SaveData_CheckShopChallenges((SaveData *)p0);
 }
 
 void SaveData_SetMusicOwned(s32 p0, s32 p1) {
-    s32 v0;
     if ((s32)p1 < 0x18) {
         s32 t1 = *(u8 *)((u8 *)((u8 *)p0 + 0x4a) + ((u32)(s32)p1 >> 3));
         *(u8 *)((u8 *)((u8 *)p0 + 0x4a) + ((u32)(s32)p1 >> 3)) = (((u32)((1 << ((s32)p1 & 7)) << 0x18) >> 0x18) | *(u8 *)((u8 *)((u8 *)p0 + 0x4a) + ((u32)(s32)p1 >> 3)));
-        v0 = t1;
     }
     s32 t2 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18))(*(u32 *)((u8 *)t2 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18), v0);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t2 + 0x8) + 0x18))(*(u32 *)((u8 *)t2 + 0x8));
     }
     SaveData_CheckShopChallenges((SaveData *)p0);
 }
@@ -563,33 +557,25 @@ s32 SaveData_GetPercentUnlocked(u8 *o)
 }
 
 void SaveData_SetMissionUnlocked(s32 p0, s32 p1) {
-    s32 v0;
-    s32 v1;
     if ((s32)p1 < 0x37) {
         s32 t2 = *(u8 *)((u8 *)((u8 *)p0 + 0x6) + (s32)p1);
         *(u8 *)((u8 *)((u8 *)p0 + 0x6) + (s32)p1) = (1 | *(u8 *)((u8 *)((u8 *)p0 + 0x6) + (s32)p1));
-        v0 = t2;
-        v1 = (s32)((u8 *)p0 + 0x6);
     }
     s32 t3 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18), v0, v1);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8));
     }
 }
 
 void SaveData_SetCupUnlocked(s32 p0, s32 p1) {
-    s32 v0;
-    s32 v1;
     if ((s32)p1 < 6) {
         s32 t2 = (1 | *(u8 *)((u8 *)p0 + (s32)p1));
         s32 t3 = *(u8 *)((u8 *)p0 + (s32)p1);
         *(u8 *)((u8 *)p0 + (s32)p1) = t2;
-        v0 = t2;
-        v1 = t3;
     }
     s32 t4 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t4 + 0x8) + 0x18))(*(u32 *)((u8 *)t4 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t4 + 0x8) + 0x18), v0, v1);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t4 + 0x8) + 0x18))(*(u32 *)((u8 *)t4 + 0x8));
     }
 }
 
@@ -999,47 +985,35 @@ void SaveData_CheckAllChallenges(SaveData *o)
 }
 
 void SaveData_SetRacerPlayed(s32 p0, s32 p1) {
-    s32 v0;
-    s32 v1;
     if ((s32)p1 < 0x14) {
         s32 t2 = *(u8 *)((u8 *)((u8 *)p0 + 0x4d) + ((u32)(s32)p1 >> 3));
         *(u8 *)((u8 *)((u8 *)p0 + 0x4d) + ((u32)(s32)p1 >> 3)) = (((u32)((1 << ((s32)p1 & 7)) << 0x18) >> 0x18) | *(u8 *)((u8 *)((u8 *)p0 + 0x4d) + ((u32)(s32)p1 >> 3)));
-        v0 = t2;
-        v1 = ((u32)(s32)p1 >> 3);
     }
     s32 t3 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18), v0, v1);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8));
     }
 }
 
 void SaveData_SetTrackPlayed(s32 p0, s32 p1) {
-    s32 v0;
-    s32 v1;
     if ((s32)p1 < 0x18) {
         s32 t2 = *(u8 *)((u8 *)((u8 *)p0 + 0x50) + ((u32)(s32)p1 >> 3));
         *(u8 *)((u8 *)((u8 *)p0 + 0x50) + ((u32)(s32)p1 >> 3)) = (((u32)((1 << ((s32)p1 & 7)) << 0x18) >> 0x18) | *(u8 *)((u8 *)((u8 *)p0 + 0x50) + ((u32)(s32)p1 >> 3)));
-        v0 = t2;
-        v1 = ((u32)(s32)p1 >> 3);
     }
     s32 t3 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18), v0, v1);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8));
     }
 }
 
 void SaveData_SetMissionPlayed(s32 p0, s32 p1) {
-    s32 v0;
-    s32 v1;
     if ((s32)p1 < 0x37) {
         s32 t2 = *(u8 *)((u8 *)((u8 *)p0 + 0x6) + (s32)p1);
         *(u8 *)((u8 *)((u8 *)p0 + 0x6) + (s32)p1) = (4 | *(u8 *)((u8 *)((u8 *)p0 + 0x6) + (s32)p1));
-        v0 = t2;
-        v1 = (s32)((u8 *)p0 + 0x6);
     }
     s32 t3 = *(u32 *)((u8 *)&gGameData);
     if (*(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0x1410) == 0) {
-        ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18), v0, v1);
+        ((void (*)(u32))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)t3 + 0x8) + 0x18))(*(u32 *)((u8 *)t3 + 0x8));
     }
 }
 
@@ -1292,13 +1266,14 @@ void TrackTimes_SetBestTotalLicense(s32 p0, s32 p1, s32 p2) {
 
 #pragma thumb reset
 
-#define REG_DIVCNT   (*(vu16 *)0x04000280)
-#define REG_DIV_NUMER (*(vu64_FriendRoster_FormatFriendKey *)0x04000290)
-#define REG_DIV_NUMER_L (*(vu32 *)0x04000290)
-#define REG_DIV_DENOM (*(vu64_FriendRoster_FormatFriendKey *)0x04000298)
-#define REG_DIV_RESULT (*(u64 *)0x040002a0)
-#define REG_DIV_RESULT_L (*(u32 *)0x040002a0)
-#define REG_DIVREM_RESULT_L (*(vu32 *)0x040002a8)
+#define REG_DIVCNT   (*(vu16 *)DSREG(0x04000280))
+#define REG_DIV_NUMER (*(vu64_FriendRoster_FormatFriendKey *)DSREG(0x04000290))
+#define REG_DIV_NUMER_L (*(vu32 *)DSREG(0x04000290))
+#define REG_DIV_DENOM (*(vu64_FriendRoster_FormatFriendKey *)DSREG(0x04000298))
+extern "C" s64 dc_div_result(void); /* dreamcast/platform/fxmath.c */
+#define REG_DIV_RESULT dc_div_result()
+#define REG_DIV_RESULT_L ((u32)dc_div_result())
+#define REG_DIVREM_RESULT_L (*(vu32 *)DSREG(0x040002a8))
 
 static inline void div32(u32 n, u32 d) {
     REG_DIVCNT = 0;
@@ -1674,7 +1649,7 @@ struct UnkPool_020159d0 {
     u32 size;
     u8 fc;
     UnkPool_020159d0(void *b, u32 n) { vt = SaveBlock_vtable; buf = b; size = n; fc = 0; }
-    void *operator new(unsigned long n) { return _Znwm(n); }
+    void *operator new(__SIZE_TYPE__ n) { return _Znwm(n); }
 };
 
 struct UnkObj1488_020159d0 {
@@ -1914,12 +1889,14 @@ s32 GameData_IsWfcDataDirty(s32 p0) {
     return *(u8 *)((u8 *)p0 + 0x1412);
 }
 
-void GameData_ClearLicenseSavePending(s32 p0) {
+s32 GameData_ClearLicenseSavePending(s32 p0) {
     *(u8 *)((u8 *)p0 + 0x1411) = 0;
+    return (s32)p0;
 }
 
-void GameData_ClearWfcDataDirty(s32 p0) {
+s32 GameData_ClearWfcDataDirty(s32 p0) {
     *(u8 *)((u8 *)p0 + 0x1412) = 0;
+    return (s32)p0;
 }
 
 #pragma thumb reset

@@ -830,7 +830,7 @@ void AiController_FindTarget(AiController *o, s32 mode, s32 id)
 
 void AiController_OnPickupReceived(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x7c) = 0;
-    ((s32 (*)())AiController_ResetPickupDelay)(p0, 0);
+    AiController_ResetPickupDelay((AiController *)p0);
 }
 
 static inline u32 Rand_0201a5e4(Racer *c, u32 max) {
@@ -1176,10 +1176,10 @@ void AiController_Reset(AiController *p) {
 void AiController_dtor(void) {
 }
 
-s32 _ZdlPv();
+void _ZdlPv(void *p);
 
 s32 AiController_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

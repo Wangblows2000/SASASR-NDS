@@ -93,7 +93,8 @@ BOOL LoadSingleWave(SNDBankData *arc, u32 idx, u32 fileIdx, void *heap) {
 
 BOOL LoadSingleWaves(void *arc, void *bank, u32 waveArc, u32 fileIdx, void *heap) {
     SNDInstData inst;
-    UnkIter_020c7efc it = ((UnkIter_020c7efc (*)(void))SND_GetFirstInstDataPos)();
+    UnkIter_020c7efc it;
+    SND_GetFirstInstDataPos((W187Pair *)&it);
     if (bank == NULL) {
         return FALSE;
     }

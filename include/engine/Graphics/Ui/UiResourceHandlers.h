@@ -89,6 +89,7 @@ struct UnkRec_02065180 {
 
 struct UnkOut_02065180 {
     UnkRec_02065180 *rec;
+    u32 size;
 };
 
 #ifdef __cplusplus

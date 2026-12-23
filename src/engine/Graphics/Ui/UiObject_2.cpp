@@ -342,15 +342,14 @@ extern "C" void UiObject_GetPosition(W20Obj *p, s32 *out) {
 
 #pragma thumb on
 
-void UiObject_GetDepth(u8 *p0) {
+float UiObject_GetDepth(u8 *p0) {
     s32 t0 = *(u32 *)((u8 *)p0 + 0xd8);
     if (t0 != 0) {
-        s32 t1 = ((s32 (*)(...))*(u32 *)(*(u32 *)t0 + 0x90))(t0, *(u32 *)(*(u32 *)t0 + 0x90));
-        s32 t2 = ((s32 (*)(...))_fflt)(*(u32 *)((u8 *)p0 + 0x54));
-        _fadd(t2, t1);
-        return;
+        float t1 = ((float (*)(u8 *))*(u32 *)(*(u32 *)t0 + 0x90))((u8 *)t0);
+        float t2 = (float)*(s32 *)((u8 *)p0 + 0x54);
+        return t2 + t1;
     }
-    ((s32 (*)(...))_fflt)(*(u32 *)((u8 *)p0 + 0x54));
+    return (float)*(s32 *)((u8 *)p0 + 0x54);
 }
 
 void UiObject_GetBounds(s32 p0, u8 *p1) {

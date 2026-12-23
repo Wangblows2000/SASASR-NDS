@@ -48,7 +48,7 @@ s32 UiVramQueue_IsEmpty(void) {
 #pragma thumb reset
 
 #pragma optimize_for_size on
-#define VCOUNT_02067848 (*(volatile u16 *)0x04000006)
+#define VCOUNT_02067848 (*(volatile u16 *)DSREG(0x04000006))
 #pragma thumb on
 #pragma always_inline on
 static inline void Release_02067848(UiVramUpload *e) {

@@ -184,7 +184,7 @@ void SequenceEdgeHandle_(NNSG2dAnimController *c);
 s32 SetAnimCtrlCurrentFrameImpl_(u8 *p0, s32 p1);
 s32 NNS_G2dGetAnimCtrlCurrentElement(u8 *p0);
 BOOL NNS_G2dTickAnimCtrl(NNSG2dAnimController *c, fx32 frames);
-s32 NNS_G2dSetAnimCtrlCurrentFrame(u8 *p0);
+s32 NNS_G2dSetAnimCtrlCurrentFrame(u8 *p0, s32 p1);
 void NNS_G2dInitAnimCtrl(u8 *p0);
 void NNS_G2dInitAnimCallBackFunctor(u8 *p0);
 void NNS_G2dResetAnimCtrlState(NNSG2dAnimController *c);

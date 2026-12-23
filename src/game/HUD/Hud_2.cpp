@@ -208,7 +208,7 @@ s32 Drawable_dtor(u8 *p0) {
 }
 
 s32 UiTextSource_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

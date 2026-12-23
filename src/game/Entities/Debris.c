@@ -12,8 +12,8 @@ typedef struct World_01ffe080_Track_Raycast World_01ffe080_Track_Raycast;
 
 #pragma thumb on
 
-s32 Debris_Init(void) {
-    ((s32 (*)())Entity_Init)();
+s32 Debris_Init(u8 *p0) {
+    Entity_Init((Entity *)p0);
     return 1;
 }
 
@@ -50,7 +50,7 @@ void Debris_SetEnumProperty(void) {
 }
 
 void Debris_SetBoolProperty(Debris *self, Id_0200edf8 id, u8 v) {
-    if (id.v == kDebrisPropCone.f4.v && v) {
+    if (id.v == kDebrisPropClampToGround.v && v) {
         RayHit hit;
         VecFx32 dir;
         dir.y = -0x1000;
@@ -61,7 +61,7 @@ void Debris_SetBoolProperty(Debris *self, Id_0200edf8 id, u8 v) {
             self->base.position.y = hit.pos.y;
             self->base.position.z = hit.pos.z;
         }
-    } else if (id.v == kDebrisPropCone.f8.v) {
+    } else if (id.v == kDebrisPropDestructible.v) {
         self->isDestructible = v;
     }
 }

@@ -106,8 +106,8 @@ s32 NameHash_IsNotEqual_Camera(u8 *p0, u8 *p1) {
     return 0;
 }
 
-s32 NameHash_ctor_Camera(u8 *p0) {
-    s32 t0 = ((s32 (*)(...))NameHash_FromString)();
+s32 NameHash_ctor_Camera(u8 *p0, const s8 *p1) {
+    s32 t0 = NameHash_FromString(p0, p1);
     *(u32 *)p0 = t0;
     return (s32)p0;
 }
@@ -121,8 +121,8 @@ struct UnkStruct_020114f0_Vec {
     UnkStruct_020114f0_Vec(fx32 x_, fx32 y_, fx32 z_) : x(x_), y(y_), z(z_) {}
 };
 
-extern "C" UnkStruct_020114f0_Vec Vec_Add_Camera(const UnkStruct_020114f0_Vec &a, const UnkStruct_020114f0_Vec &b) {
-    return UnkStruct_020114f0_Vec(a.x + b.x, a.y + b.y, a.z + b.z);
+extern "C" void Vec_Add_Camera(UnkStruct_020114f0_Vec *out, const UnkStruct_020114f0_Vec &a, const UnkStruct_020114f0_Vec &b) {
+    *out = UnkStruct_020114f0_Vec(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
 #pragma thumb on
@@ -144,8 +144,8 @@ static inline fx32 Mul_02011528(fx32 a, fx32 b) {
     return (fx32)(((s64)a * b + 0x800) >> 12);
 }
 
-extern "C" UnkStruct_02011528_Vec Vec_Scale_Camera(const UnkStruct_02011528_Vec &v, const fx32 &s) {
-    return UnkStruct_02011528_Vec(Mul_02011528(v.x, s), Mul_02011528(v.y, s), Mul_02011528(v.z, s));
+extern "C" void Vec_Scale_Camera(UnkStruct_02011528_Vec *out, const UnkStruct_02011528_Vec &v, const fx32 &s) {
+    *out = UnkStruct_02011528_Vec(Mul_02011528(v.x, s), Mul_02011528(v.y, s), Mul_02011528(v.z, s));
 }
 
 #pragma thumb on
@@ -205,7 +205,8 @@ void Racer_GetSpeed(u8 *p0, s32 p1) {
 
 #pragma thumb reset
 
-void Vec_AsConstVecFx32_Camera(void) {
+s32 Vec_AsConstVecFx32_Camera(s32 p0) {
+    return p0;
 }
 
 #pragma thumb on
@@ -231,7 +232,8 @@ s32 FX_CosIdx_Camera(s32 p0) {
 
 #pragma thumb reset
 
-void Vec_AsVecFx32_Camera(void) {
+s32 Vec_AsVecFx32_Camera(s32 p0) {
+    return p0;
 }
 
 /* paramclone of GameData_GetCurrentLicenseIndex (src/auto/GameData_GetCurrentLicenseIndex.c); immediates and relocations remapped. */
@@ -299,7 +301,8 @@ BOOL Racer_IsStartingAllStar(u8 *p)
     return r;
 }
 
-void Mtx33_GetRight_Camera(void) {
+s32 Mtx33_GetRight_Camera(s32 p0) {
+    return p0;
 }
 
 void Fx_AddRaw_Camera(u8 *p0, s32 p1) {
@@ -380,8 +383,8 @@ struct UnkStruct_0201182c_Vec {
     UnkStruct_0201182c_Vec(fx32 x_, fx32 y_, fx32 z_) : x(x_), y(y_), z(z_) {}
 };
 
-extern "C" UnkStruct_0201182c_Vec Vec_Sub_Camera(const UnkStruct_0201182c_Vec &a, const UnkStruct_0201182c_Vec &b) {
-    return UnkStruct_0201182c_Vec(a.x - b.x, a.y - b.y, a.z - b.z);
+extern "C" void Vec_Sub_Camera(UnkStruct_0201182c_Vec *out, const UnkStruct_0201182c_Vec &a, const UnkStruct_0201182c_Vec &b) {
+    *out = UnkStruct_0201182c_Vec(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 #pragma thumb on
@@ -395,7 +398,7 @@ void CameraManager_GetEye(u8 *p0, u8 *p1) {
 #pragma thumb reset
 
 s32 Vec_GetLength_Camera(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)(...))VEC_Mag)(p0, p1);
+    s32 t0 = VEC_Mag((const VecFx32 *)p0);
     return t0;
 }
 
@@ -897,7 +900,8 @@ struct Tgt_020123cc {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual Hash_020123cc_OrbitCamera_Update v4();
+    virtual void GetTypeHash();
+    Hash_020123cc_OrbitCamera_Update v4() { Hash_020123cc_OrbitCamera_Update r; ((void (*)(Hash_020123cc_OrbitCamera_Update *, void *))(*(void ***)this)[4])(&r, this); return r; }
     VecFx32 pos;
     Mtx_020123cc rot;
     u8 pad34[0xa4];

@@ -383,7 +383,7 @@ void NNS_SndArcStrmInit(s32 a0, s32 a1);
 BOOL NNS_SndArcStrmSetupPlayer(void *heap);
 s32 NNS_SndArcStrmPrepare(s32 p0, s32 p1, s32 p2);
 void NNS_SndArcStrmStartPrepared(u8 **p);
-s32 NNS_SndArcStrmStart(s32 p0);
+s32 NNS_SndArcStrmStart(s32 p0, s32 p1, s32 p2);
 void NNS_SndArcStrmStop(void **p, s32 a);
 void NNS_SndArcStrmSetChannelVolume(void **p, s32 a, s32 i);
 void NNS_SndStrmHandleInit(u8 *p0);

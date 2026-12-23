@@ -496,8 +496,8 @@ struct UnkObj_0200780c {
     u16 mask;
 };
 
-#define REG_DISPCNT (*(vu32 *)0x04000000)
-#define REG_DB_DISPCNT (*(vu32 *)0x04001000)
+#define REG_DISPCNT (*(vu32 *)DSREG(0x04000000))
+#define REG_DB_DISPCNT (*(vu32 *)DSREG(0x04001000))
 static inline u32 GetPlane(vu32 *r) { return (*r & 0x1f00) >> 8; }
 static inline void SetPlane(vu32 *r, u32 v) { *r = (*r & ~0x1f00) | (v << 8); }
 

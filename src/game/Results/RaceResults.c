@@ -235,7 +235,7 @@ void RaceResults_RemoveInactiveWinPlayers(RaceResults *p) {
 void ResultEntry_SetName(u8 *p0, u8 *p1) {
     if (*(u16 *)p1 != 0) {
         s32 t0 = (s32)Text_NarrowUtf16((const u16 *)p1);
-        s32 t1 = ((s32 (*)())strlen)();
+        s32 t1 = ((s32 (*)())strlen)(t0);
         s32 v2 = t1;
         if (t1 > 0xa) {
             v2 = 0xa;
@@ -391,7 +391,7 @@ void ResultList_RankByPoints(UnkStruct_0201fbb8 *p) {
 
 #pragma thumb on
 
-void RaceResults_ctor(UnkStruct_0201fc08_RaceResults_ctor *p) {
+s32 RaceResults_ctor(UnkStruct_0201fc08_RaceResults_ctor *p) {
     UnkSlot_0201f754 *s;
     UnkGroup_0201fc08 *g;
     UnkEntry_0201fc08 *e;
@@ -437,6 +437,7 @@ void RaceResults_ctor(UnkStruct_0201fc08_RaceResults_ctor *p) {
     p->f34c = 0;
     p->f34d = 0;
     p->f34e = 0;
+    return (s32)p;
 }
 
 #pragma thumb reset

@@ -43,9 +43,9 @@ extern "C" {
 
 void ApplyCurrentAnimResult_(UnkStruct_020c1e20 *o);
 void NNS_G2dInitCellAnimation(u8 *p0, s32 p1, s32 p2);
-void NNS_G2dSetCellAnimationSequence(s32 p0);
-void NNS_G2dTickCellAnimation(s32 p0);
-void NNS_G2dSetCellAnimationCurrentFrame(s32 p0);
+void NNS_G2dSetCellAnimationSequence(s32 p0, s32 p1);
+void NNS_G2dTickCellAnimation(s32 p0, s32 p1);
+void NNS_G2dSetCellAnimationCurrentFrame(s32 p0, s32 p1);
 void NNS_G2dRestartCellAnimation(u8 *p0);
 void NNS_G2dSetCellAnimationSpeed(u8 *p0, s32 p1);
 

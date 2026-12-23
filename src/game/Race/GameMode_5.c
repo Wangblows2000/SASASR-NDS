@@ -45,7 +45,7 @@ void MissionCollectMode_OnTimeOut(u8 *p0) {
     STAudio_Play((const char *)0xc1489c3f, 0, 0);
 }
 
-void MissionAvoidMode_ctor(u8 *p0) {
+s32 MissionAvoidMode_ctor(u8 *p0) {
     *(u32 *)p0 = (u32)MissionMode_vtable;
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)((u8 *)p0 + 0x208) = 0;
@@ -54,6 +54,7 @@ void MissionAvoidMode_ctor(u8 *p0) {
     *(u8 *)((u8 *)p0 + 0x211) = 0;
     *(u8 *)((u8 *)p0 + 0x212) = 0;
     *(u32 *)p0 = (u32)MissionAvoidMode_vtable;
+    return (s32)p0;
 }
 
 void MissionAvoidMode_Init(MissionAvoidMode *p) {

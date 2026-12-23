@@ -41,7 +41,7 @@ extern "C" {
 
 extern Statics_020ebd7c sAngleConstants_AudioHash;
 
-void Audio_HashString(void);
+s32 Audio_HashString(const char *name);
 
 #ifdef __cplusplus
 }

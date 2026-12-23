@@ -7,7 +7,6 @@
 
 typedef struct Entity Entity;
 typedef struct Hash_020363ac Hash_020363ac;
-typedef struct Tab_020363ac Tab_020363ac;
 typedef struct TriggerLocator TriggerLocator;
 
 typedef enum TriggerEffect {
@@ -31,20 +30,27 @@ struct TriggerLocator {
 
 struct Hash_020363ac { u32 v; };
 
-struct Tab_020363ac {
-    Hash_020363ac h[12];
-};
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 extern u8 data_021077f0[];
 extern u8 sTriggerLocatorTypeHashGuard[];
-extern Tab_020363ac kTriggerHashP4Start;
+extern Hash_020363ac kTriggerHashP4Start;
+extern Hash_020363ac kTriggerHashP3Start;
+extern Hash_020363ac kTriggerHashP2Start;
+extern Hash_020363ac kTriggerHashP1Start;
+extern Hash_020363ac kTriggerHashNoZone;
+extern Hash_020363ac kTriggerHashRandomZone;
+extern Hash_020363ac kTriggerHashOrderedZone;
+extern Hash_020363ac kTriggerHashRedZone;
+extern Hash_020363ac kTriggerHashYellowZone;
+extern Hash_020363ac kTriggerHashGreenZone;
+extern Hash_020363ac kTriggerHashStickyTrack;
+extern Hash_020363ac kTriggerHashEffect;
 extern u32 sTriggerLocatorTypeHash;
 
-s32 TriggerLocator_Init(void);
+s32 TriggerLocator_Init(u8 *p0);
 void TriggerLocator_SetEnumProperty(TriggerLocator *p, Hash_020363ac a, Hash_020363ac b);
 int TriggerLocator_PostInit(TriggerLocator *o);
 void TriggerLocator_Update(void);

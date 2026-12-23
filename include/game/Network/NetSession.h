@@ -30,7 +30,7 @@ typedef struct UnkStruct_netgrp UnkStruct_netgrp;
 #define NET_PLAYER_COUNT      4
 #define NET_PLAYER_DATA_SIZE  0x40
 #define NET_NAME_LENGTH       12          /* u16, with the ending 0 */
-#define BOOT_TYPE             (*(vu16 *)0x02fffc40)   /* 2 = started by DS Download Play */
+#define BOOT_TYPE             (*(vu16 *)DSSHARED(0x02fffc40))   /* 2 = started by DS Download Play */
 
 typedef enum DWCErrorType {
     DWC_ETYPE_NO_ERROR = 0,

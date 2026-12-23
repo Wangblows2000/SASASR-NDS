@@ -11,7 +11,7 @@ struct UnkStruct_021149f8_LoadingScreen_ThreadMain { u32 f0; u32 f4; u32 f8; };
 void LoadingScreen_ThreadMain(void) {
     u32 v;
     for (;;) {
-        v = *(vu32 *)0x02fffc3c;
+        v = *(vu32 *)DSSHARED(0x02fffc3c);
         if (v != (*(UnkStruct_021149f8_LoadingScreen_ThreadMain *)&sLoadingScreen).f8) {
             NNS_SndMain();
             (*(UnkStruct_021149f8_LoadingScreen_ThreadMain *)&sLoadingScreen).f8 = v;

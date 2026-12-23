@@ -372,19 +372,19 @@ struct UnkObj_0205e1b8 {
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
     virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
     virtual void v18();
-    virtual void v19(u32 a, UnkVal_0205e1b8 b);
+    virtual void v19(u32 a, const UnkVal_0205e1b8 &b);
 };
 
 extern "C" {
 
-s32 STAudio_SetParameter(u32 id, u32 a, UnkVal_0205e1b8 b) {
+s32 STAudio_SetParameter(u32 id, u32 a, const UnkVal_0205e1b8 *b) {
     UnkObj_0205e1b8 *o;
     if ((*(UnkStruct_02118b74_STAudio_SetParameter *)&sOwnsSramMemory).f4 == NULL) {
         return 1;
     }
     o = (UnkObj_0205e1b8 *)STAudio_FindSounder(id);
     if (o != NULL) {
-        o->v19(a, b);
+        o->v19(a, *b);
     }
     return 1;
 }
@@ -412,19 +412,19 @@ struct UnkVal_0205e214 {
 struct UnkObj_0205e214 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6();
-    virtual void v7(UnkVal_0205e214 a);
+    virtual void v7(const UnkVal_0205e214 &a);
 };
 
 extern "C" {
 
-s32 STAudio_SetFreqOffset(u32 id, UnkVal_0205e214 a) {
+s32 STAudio_SetFreqOffset(u32 id, const UnkVal_0205e214 *a) {
     UnkObj_0205e214 *o;
     if ((*(UnkStruct_02118b74_STAudio_SetFreqOffset *)&sOwnsSramMemory).f4 == NULL) {
         return 1;
     }
     o = (UnkObj_0205e214 *)STAudio_FindSounder(id);
     if (o != NULL) {
-        o->v7(a);
+        o->v7(*a);
     }
     return 1;
 }
@@ -517,8 +517,8 @@ s32 STAudio_SetMasterAttenuation(void *a) {
     void *p = (*(UnkStruct_02118b74_STAudio_SetMasterAttenuation *)&sOwnsSramMemory).f4;
     if (p) {
         iSAL1_AudioManager_SetMasterAttenuation((s32)p, (s32)a);
-        return 0;
     }
+    return 0;
 }
 
 s32 STAudio_GetSceneItems(void) {

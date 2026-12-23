@@ -39,12 +39,12 @@ static inline void Init2(void *sv, s32 i) { HudBoostLines *s = (HudBoostLines *)
 #pragma thumb on
 HudBoostLines *HudBoostLines_ctor(HudBoostLines *s, s32 a1) {
     s32 i;
-    u32 v;
+    NameHash v;
     s32 t;
     s->vtable = HudBoostLines_vtable;
     for (i = 0; i < 4; i++) {
-        v = NameHash_FromString(&v, (const s8 *)a1);
-        s->lines[i] = ((Sprite * (*)(s32, u32, s32))Sprite_Load)(a1, v, 1);
+        v.hash = NameHash_FromString(&v, (const s8 *)a1);
+        s->lines[i] = ((Sprite * (*)(s32, NameHash, s32))Sprite_Load)(a1, v, 1);
         Sprite_SetCell((u8 *)s->lines[i], 0);
         Init2(s, i);
     }
@@ -60,7 +60,7 @@ HudBoostLines *HudBoostLines_ctor(HudBoostLines *s, s32 a1) {
 }
 #pragma thumb reset
 
-#define REG_BLDCNT (*(vu16 *)0x04000050)
+#define REG_BLDCNT (*(vu16 *)DSREG(0x04000050))
 
 #pragma thumb on
 HudBoostLines *HudBoostLines_dtor(HudBoostLines *s) {
@@ -289,7 +289,7 @@ void HudBoostLines_Randomize(HudBoostLines *o)
 
 void HudBoostLines_ApplyBlend(u8 *p0) {
     if (*(u8 *)((u8 *)p0 + 0x7) != 0) {
-        G2x_SetBlendAlpha_((u32 *)0x4000050, 0, 0xf, ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc), (0x10 - ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc)));
+        G2x_SetBlendAlpha_((u32 *)DSREG(0x4000050), 0, 0xf, ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc), (0x10 - ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc)));
     }
 }
 

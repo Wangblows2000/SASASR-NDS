@@ -38,6 +38,9 @@
 #include "libs/NitroSDK/gx/gx_vramcnt.h"
 #include "libs/NitroSDK/mi/mi_memory.h"
 #include "libs/NitroSDK/os/os_reset.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct Ent94_020316f4 Ent94_020316f4;
 typedef struct F50_020316f4 F50_020316f4;
@@ -194,6 +197,9 @@ extern "C" {
 void Race_Shutdown(UnkStruct_02030cd8_Race_Shutdown *o)
 {
     void *p;
+#ifdef PLATFORM_DC
+    LocalSplit_Shutdown();
+#endif
     if ((*(UnkObj_02030cd8 * *)&sWeatherParticles) != NULL) {
         (*(UnkObj_02030cd8 * *)&sWeatherParticles)->v1();
     }
@@ -333,7 +339,7 @@ struct Self_02030ee4_Race_UpdatePause {
 
 static inline BOOL IsMode2_02030ee4(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 static inline BOOL CheckDone_02030ee4(void)
@@ -376,7 +382,7 @@ void Race_UpdatePause(Self_02030ee4_Race_UpdatePause *self)
             }
             self->f78c = self->f50->isOpen;
             if (self->f50->isClosing || !self->f50->isOpen) {
-                if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c))) {
+                if (NetManager_GetRemoteLinkType((u8 *)(*(void * *)data_027e018c))) {
                     self->f78c = 1;
                     if (!self->f50->isClosing) {
                         if (((s32 (*)(void *))NetSession_GetState)((void *)NetManager_GetSession((u8 *)(*(void * *)data_027e018c))) == 0xce) {
@@ -390,16 +396,16 @@ void Race_UpdatePause(Self_02030ee4_Race_UpdatePause *self)
                                 }
                                 buf[0] = 6;
                                 buf[1] = ((u8 (*)(void *))NetSession_GetLocalPlayer)((void *)NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
-                                self->f798 = n + 0xb4 + *(u32 *)0x02fffc3c;
+                                self->f798 = n + 0xb4 + *(u32 *)DSSHARED(0x02fffc3c);
                                 MI_CpuCopy8(&self->f798, &buf[2], 4);
                                 NetManager_SendData((UnkStruct_020431e4_NetManager_SendData *)(*(void * *)data_027e018c), (s32)buf, 6, -1);
                                 NetSession_ChangeState(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)), 0xcb);
                             }
                         } else if (((s32 (*)(void *))NetSession_GetState)((void *)NetManager_GetSession((u8 *)(*(void * *)data_027e018c))) == 0xcb) {
                             t = self->f798;
-                            if (t != 0 && *(u32 *)0x02fffc3c >= t) {
+                            if (t != 0 && *(u32 *)DSSHARED(0x02fffc3c) >= t) {
                                 self->f78c = 0;
-                            } else if (t == *(u32 *)0x02fffc3c + 0xb4) {
+                            } else if (t == *(u32 *)DSSHARED(0x02fffc3c) + 0xb4) {
                                 Hud_StartCountdown((Hud *)self->f4c);
                             }
                         } else {
@@ -444,7 +450,7 @@ void Race_UpdatePause(Self_02030ee4_Race_UpdatePause *self)
                 Hud_SetCountdownVisible((s32)self->f4c, 0);
             }
             Hud_SetUiVisible(self->f4c, 0);
-            if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c))) {
+            if (NetManager_GetRemoteLinkType((u8 *)(*(void * *)data_027e018c))) {
                 ((void (*)(void *, s32))NetSession_SetState)((void *)NetManager_GetSession((u8 *)(*(void * *)data_027e018c)), 0xcd);
             }
             ((void (*)(PauseMenu *, s32, s32))PauseMenu_Open)(self->f50, 0, 0);
@@ -525,7 +531,7 @@ extern "C" void Race_UpdateTimer(UnkStruct_020312bc_Race_UpdateTimer *p)
     s32 i;
     BOOL fire;
     s32 vol;
-    if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c))) {
+    if (NetManager_GetRemoteLinkType((u8 *)(*(void * *)data_027e018c))) {
         Race_UpdateNetTimer((UnkStruct_02031398 *)p);
         return;
     }
@@ -584,7 +590,7 @@ void Race_UpdateNetTimer(UnkStruct_02031398 *o)
     if (n == 0 || o->f7c4 == 0) {
         return;
     }
-    now = *(vu32 *)0x02fffc3c;
+    now = *(vu32 *)DSSHARED(0x02fffc3c);
     if (o->f7cc == 0) {
         o->f7cc = now + o->f7c4;
         sLastTimerBeep = 1000;
@@ -627,14 +633,14 @@ static inline BOOL Try_020314a8(Race *o, s32 lvl, u32 a, u32 b) {
     if (o->netWarning < lvl && Hud_ShowStatusMessage(o->hud, a, b)) {
         Hud_NotifyMessage(o->hud, 1);
         o->netWarning = lvl;
-        o->netWarningFrame = *(vu32 *)0x02fffc3c;
+        o->netWarningFrame = *(vu32 *)DSSHARED(0x02fffc3c);
         return TRUE;
     }
     return FALSE;
 }
 
 static inline BOOL IsMode2_020314a8(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void Race_UpdateNetErrors(Race *o) {
@@ -763,7 +769,7 @@ struct Obj_020316f4_Race_Update {
 #pragma opt_propagation off
 
 static inline BOOL IsMode2_020316f4(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline u32 Rand_020316f4_(Random *c, u32 max) {
@@ -806,7 +812,7 @@ static inline Racer *Find_020316f4(void) {
 static inline void TimerStart_020316f4(TrackNameMapEntry *t, u32 dur, u8 flag) {
     t->nameHash = dur;
     (*(u8 *)&t->theme) = flag;
-    t->difficulty = dur + *(vu32 *)0x02fffc3c;
+    t->difficulty = dur + *(vu32 *)DSSHARED(0x02fffc3c);
 }
 
 /* Mode is fixed to 1 here; the test for 3 survives because opt_propagation is off. */
@@ -843,6 +849,9 @@ void Race_Update(Obj_020316f4_Race_Update *o)
             }
         }
         CameraManager_Update((UnkStruct_0200ffa4_CameraManager_Update *)o->f48);
+#ifdef PLATFORM_DC
+        LocalSplit_UpdateCamera();
+#endif
         switch (o->f77c) {
         case 0:
             if (((s32 (*)(void *))NetSession_GetState)(((void * (*)(void *))NetManager_GetSession)((*(void * *)data_027e018c))) == 0xc9) {
@@ -865,9 +874,9 @@ void Race_Update(Obj_020316f4_Race_Update *o)
                         if (!IsMode2_020316f4() && (*(void * *)data_027e018c) != 0 && ((BOOL (*)(void *))NetManager_GetWfsShare)((*(void * *)data_027e018c))) {
                             ((void (*)(void *, s32))WirelessHostLink_RequestSetMpFrequency)(((void * (*)(void *))NetManager_GetHostLink)((*(void * *)data_027e018c)), 1);
                         }
-                        o->f7a0 = *(vu32 *)0x02fffc3c;
+                        o->f7a0 = *(vu32 *)DSSHARED(0x02fffc3c);
                     }
-                    if (((s32 (*)(void *))NetSession_GetAverageRoundTrip)(((void * (*)(void *))NetManager_GetSession)((*(void * *)data_027e018c))) < 0x10 || *(vu32 *)0x02fffc3c > o->f7a0 + 0xb4) {
+                    if (((s32 (*)(void *))NetSession_GetAverageRoundTrip)(((void * (*)(void *))NetManager_GetSession)((*(void * *)data_027e018c))) < 0x10 || *(vu32 *)DSSHARED(0x02fffc3c) > o->f7a0 + 0xb4) {
                         ((void (*)(void *, s32))NetSession_SetState)(((void * (*)(void *))NetManager_GetSession)((*(void * *)data_027e018c)), 0xca);
                         if (IsMode2_020316f4() || ((BOOL (*)(void *))NetManager_GetWfsShare)((*(void * *)data_027e018c))) {
                             LoadingScreen_Stop();
@@ -882,7 +891,7 @@ void Race_Update(Obj_020316f4_Race_Update *o)
                             ((Snd_020316f4 * (*)(void))STAudio_GetManager)()->Fade(0x46);
                         }
                     }
-                } else if (!IsMode2_020316f4() && !((BOOL (*)(void *))NetManager_GetWfsShare)((*(void * *)data_027e018c)) && *(vu32 *)0x02fffc3c > o->f79c + 0x168 && o->f7b0 < 1 && Hud_ShowStatusMessage(o->f4c, 0x1959c577, 0x61fc249e)) {
+                } else if (!IsMode2_020316f4() && !((BOOL (*)(void *))NetManager_GetWfsShare)((*(void * *)data_027e018c)) && *(vu32 *)DSSHARED(0x02fffc3c) > o->f79c + 0x168 && o->f7b0 < 1 && Hud_ShowStatusMessage(o->f4c, 0x1959c577, 0x61fc249e)) {
                     o->f7b0 = 1;
                 }
             } else if (((s32 (*)(void *))NetSession_GetState)(((void * (*)(void *))NetManager_GetSession)((*(void * *)data_027e018c))) == 0xca) {
@@ -898,9 +907,9 @@ void Race_Update(Obj_020316f4_Race_Update *o)
                     ((void (*)(Obj_020316f4_Race_Update *, s32))Race_ScheduleNetStart)(o, n + 0xb4);
                 }
             } else if (((s32 (*)(void *))NetSession_GetState)(((void * (*)(void *))NetManager_GetSession)((*(void * *)data_027e018c))) == 0xcb) {
-                u32 now = *(vu32 *)0x02fffc3c;
+                u32 now = *(vu32 *)DSSHARED(0x02fffc3c);
                 if (o->f798 <= now + 0xb4) {
-                    u32 t = *(vu32 *)0x02fffc3c;
+                    u32 t = *(vu32 *)DSSHARED(0x02fffc3c);
                     o->f780 = 0xb4;
                     o->f798 = 0;
                     o->b784 = 0;
@@ -1041,7 +1050,13 @@ BOOL Race_BeginSkydomeDraw(void)
     (*(UnkStruct_027e011c_02031d88 *)&data_027e011c).f30 = y >> 3;
     (*(UnkStruct_027e011c_02031d88 *)&data_027e011c).f34 = z >> 3;
     idx = (u16)(((s64)gDisplay->fovy * 0x28be60db9391ULL + 0x80000000000ULL) >> 44);
+#ifdef PLATFORM_DC
+    s32 sine = FX_SinCosTable_[(idx >> 4) * 2], cosine = FX_SinCosTable_[(idx >> 4) * 2 + 1], aspect = 0x1555;
+    LocalSplit_Projection(&sine, &cosine, &aspect);
+    MTX_PerspectiveW(sine, cosine, aspect, 1, 0x1964000, 0x800, (Mtx44_020cd588 *)((u8 *)&data_027e00a4));
+#else
     MTX_PerspectiveW(FX_SinCosTable_[(idx >> 4) * 2], FX_SinCosTable_[(idx >> 4) * 2 + 1], 0x1555, 1, 0x1964000, 0x800, (Mtx44_020cd588 *)((u8 *)&data_027e00a4));
+#endif
     (*(UnkStruct_027e011c_02031d88 *)&data_027e011c).f68 |= 1;
     return TRUE;
 }
@@ -1089,7 +1104,7 @@ void Race_ScheduleNetStart(Race *o, s32 t)
     }
     buf[0] = 5;
     buf[1] = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
-    o->netStartFrame = t + *(s32 *)0x02fffc3c;
+    o->netStartFrame = t + *(s32 *)DSSHARED(0x02fffc3c);
     NetSession_SetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)), o->netStartFrame);
     MI_CpuCopy8(&o->netStartFrame, &buf[2], 4);
     NetManager_SendData((UnkStruct_020431e4_NetManager_SendData *)(*(void * *)data_027e018c), (s32)buf, 6, -1);
@@ -1114,7 +1129,7 @@ s32 Race_CountStillRacing(Race *o)
 void Race_SetTimer(s32 p0, s32 p1, s32 p2) {
     *(u32 *)((u8 *)p0 + 0x7c4) = p1;
     *(u8 *)((u8 *)p0 + 0x7c8) = p2;
-    *(u32 *)((u8 *)p0 + 0x7cc) = ((s32)p1 + *(u32 *)0x2fffc3c);
+    *(u32 *)((u8 *)p0 + 0x7cc) = ((s32)p1 + *(u32 *)DSSHARED(0x2fffc3c));
 }
 
 s32 Race_GetTimer(s32 p0) {
@@ -1138,8 +1153,8 @@ void Race_SendRacerResult(Race *o, Racer *r)
 }
 
 s32 Race_HasAllRacerResults(s32 p0) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)(...))NetSession_GetPlayerMask)();
+    s32 t1 = NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
+    s32 t0 = ((s32 (*)(s32))NetSession_GetPlayerMask)(t1);
     if ((t0 & ~*(u32 *)((u8 *)p0 + 0x7ac)) == 0) {
         return 1;
     }
@@ -1173,7 +1188,7 @@ void Race_OnNetMessage(void *unused, FriendKeyMessage *m)
         u8 id = m->sender;
         MI_CpuCopy8(((u8 *)&m->destinationMask), &t5, 4);
         t5 = NetSession_ToLocalTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)), t5, id);
-        if (t5 < *(vu32 *)0x02fffc3c)
+        if (t5 < *(vu32 *)DSSHARED(0x02fffc3c))
             break;
         if (g->netStartFrame == 0 || t5 < g->netStartFrame) {
             g->netStartFrame = t5;
@@ -1187,7 +1202,7 @@ void Race_OnNetMessage(void *unused, FriendKeyMessage *m)
         u8 id = m->sender;
         MI_CpuCopy8(((u8 *)&m->destinationMask), &t6, 4);
         t6 = NetSession_ToLocalTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)), t6, id);
-        if (t6 < *(vu32 *)0x02fffc3c)
+        if (t6 < *(vu32 *)DSSHARED(0x02fffc3c))
             break;
         if (g->netStartFrame == 0 || t6 < g->netStartFrame)
             g->netStartFrame = t6;

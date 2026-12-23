@@ -135,7 +135,7 @@ s32 MissionTutorialMode_ctor(u8 *p0);
 s32 MissionTutorialMode_dtor(u8 *p0);
 s32 TutorialHud_deletingDtor(u8 *p0);
 s32 MissionTutorialMode_deletingDtor(u8 *p0);
-void MissionTutorialMode_Init(void);
+void MissionTutorialMode_Init(s32 p0);
 void MissionTutorialMode_Start(UnkStruct_02036788 *o);
 s32 TutorialStep_AlwaysDone(void);
 s32 TutorialStep_NeverDone(void);

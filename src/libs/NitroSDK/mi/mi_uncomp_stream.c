@@ -22,267 +22,156 @@ void MI_InitUncompContextLZ(u8 *p0, s32 p1, u8 *p2) {
 
 #pragma thumb reset
 
-// asm: SDK streaming LZ77 uncompress (8-bit): swpb byte stores, hand-scheduled register state machine
+/* what MI_InitUncompContextLZ fills in */
+typedef struct UncompContextLZ {
+    /* 00 */ u8 *dst;
+    /* 04 */ s32 remain;
+    /* 08 */ u32 length;   /* bytes of the reference read so far */
+    /* 0c */ u16 pending;  /* 16-bit version: halfword being put together */
+    /* 0e */ u8 shift;
+    /* 0f */ u8 flags;
+    /* 10 */ u8 flagBits;
+    /* 11 */ u8 lengthStep; /* 3: at the start of a reference, 0: length is complete */
+    /* 12 */ u8 ext;
+} UncompContextLZ;
 
-asm s32 MI_ReadUncompLZ8(void *ctx, const u8 *src, u32 len) {
-    stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11}
-    ldr r3, [r0]
-    ldr r4, [r0, #4]
-    ldrb r5, [r0, #0xf]
-    ldrb r6, [r0, #0x10]
-    ldr r7, [r0, #8]
-    ldrb r8, [r0, #0x11]
-    ldrb r11, [r0, #0x12]
-@L20d5c10:
-    cmp r4, #0
-    ble @L20d5d4c
-    cmp r6, #0
-    beq @L20d5d34
-@L20d5c20:
-    cmp r2, #0
-    beq @L20d5d4c
-    tst r5, #0x80
-    bne @L20d5c48
-    ldrb r9, [r1], #1
-    sub r4, r4, #1
-    sub r2, r2, #1
-    swpb r9, r9, [r3]
-    add r3, r3, #1
-    b @L20d5d20
-@L20d5c48:
-    cmp r8, #0
-    beq @L20d5ce4
-    cmp r11, #1
-    bne @L20d5cd0
-    subs r8, r8, #1
-    beq @L20d5cb8
-    cmp r8, #1
-    beq @L20d5cac
-    ldrb r7, [r1], #1
-    tst r7, #0xe0
-    beq @L20d5c80
-    add r7, r7, #0x10
-    mov r8, #0
-    b @L20d5cdc
-@L20d5c80:
-    mov r10, #0x110
-    tst r7, #0x10
-    beq @L20d5c9c
-    and r7, r7, #0xf
-    add r10, r10, #0x1000
-    add r7, r10, r7, lsl #16
-    b @L20d5cc4
-@L20d5c9c:
-    and r7, r7, #0xf
-    add r7, r10, r7, lsl #8
-    mov r8, #1
-    b @L20d5cc4
-@L20d5cac:
-    ldrb r10, [r1], #1
-    add r7, r7, r10, lsl #8
-    b @L20d5cc4
-@L20d5cb8:
-    ldrb r10, [r1], #1
-    add r7, r7, r10
-    b @L20d5cdc
-@L20d5cc4:
-    subs r2, r2, #1
-    beq @L20d5d4c
-    b @L20d5c48
-@L20d5cd0:
-    ldrb r7, [r1], #1
-    add r7, r7, #0x30
-    mov r8, #0
-@L20d5cdc:
-    subs r2, r2, #1
-    beq @L20d5d4c
-@L20d5ce4:
-    and r9, r7, #0xf
-    mov r10, r9, lsl #8
-    ldrb r9, [r1], #1
-    mov r8, #3
-    sub r2, r2, #1
-    orr r9, r9, r10
-    add r9, r9, #1
-    movs r7, r7, asr #4
-    beq @L20d5d20
-@L20d5d08:
-    ldrb r10, [r3, -r9]
-    sub r4, r4, #1
-    swpb r10, r10, [r3]
-    add r3, r3, #1
-    subs r7, r7, #1
-    bgt @L20d5d08
-@L20d5d20:
-    cmp r4, #0
-    beq @L20d5d4c
-    mov r5, r5, lsl #1
-    subs r6, r6, #1
-    bne @L20d5c20
-@L20d5d34:
-    cmp r2, #0
-    beq @L20d5d4c
-    ldrb r5, [r1], #1
-    mov r6, #8
-    sub r2, r2, #1
-    b @L20d5c10
-@L20d5d4c:
-    str r3, [r0]
-    str r4, [r0, #4]
-    strb r5, [r0, #0xf]
-    strb r6, [r0, #0x10]
-    str r7, [r0, #8]
-    strb r8, [r0, #0x11]
-    strb r11, [r0, #0x12]
-    mov r0, r4
-    ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11}
-    bx lr
+/* Read the length part of a reference. FALSE: the source ended. */
+static inline BOOL ReadLength(UncompContextLZ *c, const u8 **src, u32 *len)
+{
+    while (c->lengthStep != 0) {
+        u32 b = *(*src)++;
+        if (!c->ext) {
+            c->length = b + 0x30;
+            c->lengthStep = 0;
+        } else if (c->lengthStep == 3) {
+            if (b & 0xe0) {
+                c->length = b + 0x10;
+                c->lengthStep = 0;
+            } else if (b & 0x10) {
+                c->length = 0x1110 + ((b & 0xf) << 16);
+                c->lengthStep = 2;
+            } else {
+                c->length = 0x110 + ((b & 0xf) << 8);
+                c->lengthStep = 1;
+            }
+        } else if (c->lengthStep == 2) {
+            c->length += b << 8;
+            c->lengthStep = 1;
+        } else {
+            c->length += b;
+            c->lengthStep = 0;
+        }
+        if (--*len == 0) {
+            return FALSE;
+        }
+    }
+    return TRUE;
 }
 
-// asm: SDK streaming LZ77 uncompress (16-bit): conditional halfword stores, hand-scheduled register state machine
+s32 MI_ReadUncompLZ8(void *ctx, const u8 *src, u32 len) {
+    UncompContextLZ *c = ctx;
+    if (c->remain <= 0) {
+        return c->remain;
+    }
+    for (;;) {
+        if (c->flagBits == 0) {
+            if (c->remain <= 0 || len == 0) {
+                break;
+            }
+            c->flags = *src++;
+            c->flagBits = 8;
+            len--;
+            continue;
+        }
+        if (len == 0) {
+            break;
+        }
+        if (!(c->flags & 0x80)) {
+            *c->dst++ = *src++;
+            c->remain--;
+            len--;
+        } else {
+            u32 offset;
+            if (!ReadLength(c, &src, &len)) {
+                break;
+            }
+            offset = (((c->length & 0xf) << 8) | *src++) + 1;
+            len--;
+            c->lengthStep = 3;
+            for (c->length >>= 4; c->length != 0; c->length--) {
+                *c->dst = c->dst[-(s32)offset];
+                c->dst++;
+                c->remain--;
+            }
+        }
+        if (c->remain == 0) {
+            break;
+        }
+        c->flags <<= 1;
+        c->flagBits--;
+    }
+    return c->remain;
+}
 
-asm s32 MI_ReadUncompLZ16(void *ctx, const u8 *src, u32 len) {
-    stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
-    ldr r3, [r0]
-    ldr r4, [r0, #4]
-    ldrb r5, [r0, #0xf]
-    ldrb r6, [r0, #0x10]
-    ldr r7, [r0, #8]
-    ldrb r8, [r0, #0x11]
-    ldrh r9, [r0, #0xc]
-    ldrb r10, [r0, #0xe]
-    ldrb lr, [r0, #0x12]
-    stmdb sp!, {r0}
-@L20d5da0:
-    cmp r4, #0
-    ble @L20d5f30
-    cmp r6, #0
-    beq @L20d5f18
-@L20d5db0:
-    cmp r2, #0
-    beq @L20d5f30
-    tst r5, #0x80
-    bne @L20d5dec
-    ldrb r11, [r1], #1
-    sub r2, r2, #1
-    orr r9, r9, r11, lsl r10
-    add r10, r10, #8
-    cmp r10, #0x10
-    bne @L20d5f04
-    strh r9, [r3], #2
-    sub r4, r4, #2
-    mov r9, #0
-    mov r10, #0
-    b @L20d5f04
-@L20d5dec:
-    cmp r8, #0
-    beq @L20d5e88
-    cmp lr, #1
-    bne @L20d5e74
-    subs r8, r8, #1
-    beq @L20d5e5c
-    cmp r8, #1
-    beq @L20d5e50
-    ldrb r7, [r1], #1
-    tst r7, #0xe0
-    beq @L20d5e24
-    add r7, r7, #0x10
-    mov r8, #0
-    b @L20d5e80
-@L20d5e24:
-    mov r11, #0x110
-    tst r7, #0x10
-    beq @L20d5e40
-    and r7, r7, #0xf
-    add r11, r11, #0x1000
-    add r7, r11, r7, lsl #16
-    b @L20d5e68
-@L20d5e40:
-    and r7, r7, #0xf
-    add r7, r11, r7, lsl #8
-    mov r8, #1
-    b @L20d5e68
-@L20d5e50:
-    ldrb r11, [r1], #1
-    add r7, r7, r11, lsl #8
-    b @L20d5e68
-@L20d5e5c:
-    ldrb r11, [r1], #1
-    add r7, r7, r11
-    b @L20d5e80
-@L20d5e68:
-    subs r2, r2, #1
-    beq @L20d5f30
-    b @L20d5dec
-@L20d5e74:
-    ldrb r7, [r1], #1
-    add r7, r7, #0x30
-    mov r8, #0
-@L20d5e80:
-    subs r2, r2, #1
-    beq @L20d5f30
-@L20d5e88:
-    and r11, r7, #0xf
-    mov r12, r11, lsl #8
-    ldrb r11, [r1], #1
-    mov r8, #3
-    sub r2, r2, #1
-    orr r11, r11, r12
-    add r11, r11, #1
-    movs r7, r7, asr #4
-    beq @L20d5f04
-@L20d5eac:
-    subs r12, r11, r10, lsr #3
-    bne @L20d5ec0
-    and r0, r9, #0xf
-    orr r9, r9, r0, lsl #8
-    b @L20d5ee0
-@L20d5ec0:
-    add r0, r12, #1
-    mov r0, r0, lsr #1
-    sub r0, r3, r0, lsl #1
-    ldrh r0, [r0]
-    tst r12, #1
-    movne r0, r0, lsr #8
-    andeq r0, r0, #0xff
-    orr r9, r9, r0, lsl r10
-@L20d5ee0:
-    add r10, r10, #8
-    cmp r10, #0x10
-    bne @L20d5efc
-    strh r9, [r3], #2
-    sub r4, r4, #2
-    mov r9, #0
-    mov r10, #0
-@L20d5efc:
-    subs r7, r7, #1
-    bgt @L20d5eac
-@L20d5f04:
-    cmp r4, #0
-    beq @L20d5f30
-    mov r5, r5, lsl #1
-    subs r6, r6, #1
-    bne @L20d5db0
-@L20d5f18:
-    cmp r2, #0
-    beq @L20d5f30
-    ldrb r5, [r1], #1
-    mov r6, #8
-    sub r2, r2, #1
-    b @L20d5da0
-@L20d5f30:
-    ldmia sp!, {r0}
-    str r3, [r0]
-    str r4, [r0, #4]
-    strb r5, [r0, #0xf]
-    strb r6, [r0, #0x10]
-    str r7, [r0, #8]
-    strb r8, [r0, #0x11]
-    strh r9, [r0, #0xc]
-    strb r10, [r0, #0xe]
-    strb lr, [r0, #0x12]
-    mov r0, r4
-    ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
-    bx lr
+static inline void PutByte16(UncompContextLZ *c, u32 b)
+{
+    c->pending |= b << c->shift;
+    c->shift += 8;
+    if (c->shift == 16) {
+        *(u16 *)c->dst = c->pending;
+        c->dst += 2;
+        c->remain -= 2;
+        c->pending = 0;
+        c->shift = 0;
+    }
+}
+
+s32 MI_ReadUncompLZ16(void *ctx, const u8 *src, u32 len) {
+    UncompContextLZ *c = ctx;
+    if (c->remain <= 0) {
+        return c->remain;
+    }
+    for (;;) {
+        if (c->flagBits == 0) {
+            if (c->remain <= 0 || len == 0) {
+                break;
+            }
+            c->flags = *src++;
+            c->flagBits = 8;
+            len--;
+            continue;
+        }
+        if (len == 0) {
+            break;
+        }
+        if (!(c->flags & 0x80)) {
+            PutByte16(c, *src++);
+            len--;
+        } else {
+            u32 offset;
+            if (!ReadLength(c, &src, &len)) {
+                break;
+            }
+            offset = (((c->length & 0xf) << 8) | *src++) + 1;
+            len--;
+            c->lengthStep = 3;
+            for (c->length >>= 4; c->length != 0; c->length--) {
+                u32 back = offset - (c->shift >> 3);
+                if (back == 0) {
+                    /* the original masks with 0xf, not 0xff */
+                    PutByte16(c, c->pending & 0xf);
+                } else {
+                    u32 h = *(u16 *)(c->dst - ((back + 1) >> 1) * 2);
+                    PutByte16(c, (back & 1) ? h >> 8 : h & 0xff);
+                }
+            }
+        }
+        if (c->remain == 0) {
+            break;
+        }
+        c->flags <<= 1;
+        c->flagBits--;
+    }
+    return c->remain;
 }
 

@@ -13,6 +13,6 @@ Statics_020ec0d0 sAngleConstants_STAudioDS = {
     FX_INT(360),
     FX_INT(2),
     FxFromFloat(3.14159265f),
-    FX_Div(FX_Mul(sAngleConstants_STAudioDS.pi, sAngleConstants_STAudioDS.two), sAngleConstants_STAudioDS.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
 };
 }

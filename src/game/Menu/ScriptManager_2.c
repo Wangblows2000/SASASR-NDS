@@ -40,7 +40,7 @@ ScriptSlot *ScriptSlot_ctor(ScriptSlot *o) {
 }
 
 s32 ScriptThread_dtor(s32 p0) {
-    ((s32 (*)())ScriptVm_dtorBase)();
+    ScriptVm_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 

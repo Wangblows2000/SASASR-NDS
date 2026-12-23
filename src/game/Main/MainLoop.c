@@ -31,7 +31,7 @@ struct UnkStruct_02114994_MainLoop_Run {
 };
 
 static inline BOOL IsMode2(void) {
-    return (*(vu16 *)0x02fffc40 == 2) ? TRUE : FALSE;
+    return (*(vu16 *)DSSHARED(0x02fffc40) == 2) ? TRUE : FALSE;
 }
 
 #pragma thumb on
@@ -66,7 +66,7 @@ void MainLoop_Run(void) {
             (*(UnkStruct_02114994_MainLoop_Run *)&gMainLoop).b2 = 0;
             MainLoop_LeaveState((*(UnkStruct_02114994_MainLoop_Run *)&gMainLoop).fc);
             (*(UnkStruct_02114994_MainLoop_Run *)&gMainLoop).fc = (*(UnkStruct_02114994_MainLoop_Run *)&gMainLoop).f10;
-            ((void (*)(void))MainLoop_EnterState)();
+            MainLoop_EnterState((*(UnkStruct_02114994_MainLoop_Run *)&gMainLoop).fc);
         }
         MainLoop_RunFrame();
     }

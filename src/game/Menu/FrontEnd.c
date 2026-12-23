@@ -139,7 +139,7 @@ FrontEnd *FrontEnd_ctor(FrontEnd *o) {
         ScriptVariant_Assign(((u8 *)&o->events[j].value), ((u8 *)&kScriptNil));
     }
     NetSession_SetMessageCallback(NetManager_GetSession((*(void * *)data_027e018c)), 0, (s32)((void (*)(void))FrontEnd_OnNetMessage));
-    o->serverRefreshFrame = *(u32 *)0x02fffc3c;
+    o->serverRefreshFrame = *(u32 *)DSSHARED(0x02fffc3c);
     o->clearEvents = 1;
     return o;
 }
@@ -203,9 +203,9 @@ void FrontEnd_UpdateNetGames(FrontEnd *o) {
     } else if (NetManager_GetLinkType((*(void * *)data_027e018c)) == 2) {
         FrontEnd_UpdateHostList(o);
     } else if (NetManager_GetLinkType((*(void * *)data_027e018c)) == 3) {
-        if (*(u32 *)0x02fffc3c > o->serverRefreshFrame + 0x708) {
+        if (*(u32 *)DSSHARED(0x02fffc3c) > o->serverRefreshFrame + 0x708) {
             WfcLink_RequestUpdateServers((UnkThr_02043aec *)NetManager_GetWfcLink((*(void * *)data_027e018c)));
-            o->serverRefreshFrame = *(u32 *)0x02fffc3c;
+            o->serverRefreshFrame = *(u32 *)DSSHARED(0x02fffc3c);
         }
         WfcLink_UpdateOwnStatus((WfcLink *)NetManager_GetWfcLink((*(void * *)data_027e018c)));
     }
@@ -249,16 +249,14 @@ void FrontEnd_ConnectToHost(UnkStruct_0204a4f4 *o, s32 x) {
 s32 FrontEnd_IsLocalPlayerJoined(void) {
     s32 t0 = NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
     if (t0 != 0) {
-        NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-        s32 t1 = ((s32 (*)())NetSession_IsJoined)();
+        s32 t1 = NetSession_IsJoined(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
         return t1;
     }
     return 0;
 }
 
 void FrontEnd_SetSyncState(s32 p0, s32 p1) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)())NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 v1;
     if ((u32)t0 < (u32)4) {
         v1 = *(u32 *)((u8 *)((s32)p0 + (t0 * 0xc)) + 0x928);
@@ -272,8 +270,7 @@ void FrontEnd_SetSyncState(s32 p0, s32 p1) {
 }
 
 s32 FrontEnd_GetSyncState(s32 p0) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)())NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 v1;
     if ((u32)t0 < (u32)4) {
         v1 = *(u32 *)((u8 *)((s32)p0 + (t0 * 0xc)) + 0x928);

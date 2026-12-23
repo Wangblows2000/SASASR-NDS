@@ -18,7 +18,7 @@ extern "C" void _ZdlPv(void *p);
 #pragma thumb on
 
 s32 iSAL1_XmlReader_ctor(u8 *p0, s32 p1) {
-    ((s32 (*)(...))AudioXmlParser_ctor)();
+    ((s32 (*)(...))AudioXmlParser_ctor)(p0);
     *(u32 *)p0 = (u32)iSAL1_XmlReader_vtable;
     *(u32 *)((u8 *)p0 + 0x73c) = p1;
     *(u8 *)((u8 *)p0 + 0x740) = 0;
@@ -121,8 +121,8 @@ s32 iSAL1_XmlReader_unk_020591c8(void) {
     return v1;
 }
 
-s32 iSAL1_XmlReader_OnAttributeName(void) {
-    s32 t0 = ((s32 (*)(...))AudioXmlParser_OnAttributeName)();
+s32 iSAL1_XmlReader_OnAttributeName(s32 p0, s32 p1) {
+    s32 t0 = AudioXmlParser_OnAttributeName(p0, p1);
     s32 v1 = t0;
     if (t0 == 0) {
         v1 = 0;

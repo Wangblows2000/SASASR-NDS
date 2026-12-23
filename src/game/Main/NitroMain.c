@@ -20,7 +20,7 @@
 
 static inline BOOL IsMode2(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 static inline void RandInit(Random *c, u64 seed)
@@ -37,21 +37,21 @@ void NitroMain(void)
     u32 seed;
 
     FX_Init();
-    *(vu16 *)0x04000304 = (u16)((*(vu16 *)0x04000304 & 0xfffffdf1) | 0x20e);
+    *(vu16 *)DSREG(0x04000304) = (u16)((*(vu16 *)DSREG(0x04000304) & 0xfffffdf1) | 0x20e);
     GX_Init();
     OS_InitTick();
     OS_InitAlarm();
     OS_InitThread();
     GX_DispOff();
-    *(vu32 *)0x04001000 &= 0xfffeffff;
+    *(vu32 *)DSREG(0x04001000) &= 0xfffeffff;
     if (!IsMode2()) {
         VIB_Init();
     }
     GX_VBlankIntr(1);
     func_0203b080();
     {
-        u16 old = *(vu16 *)0x04000208;
-        *(vu16 *)0x04000208 = 1;
+        u16 old = *(vu16 *)DSREG(0x04000208);
+        *(vu16 *)DSREG(0x04000208) = 1;
         (void)old;
     }
     RTC_Init();

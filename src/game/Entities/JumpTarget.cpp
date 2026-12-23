@@ -35,12 +35,12 @@ void JumpTarget_GetTypeHash(NameHash *out) {
 }
 
 s32 JumpTarget_dtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 JumpTarget_deletingDtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

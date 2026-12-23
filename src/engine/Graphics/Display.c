@@ -38,9 +38,10 @@ s32 Display_FreeTexVram(void) {
     return 0;
 }
 
-void Display_ctor(u8 *p0) {
+u8 *Display_ctor(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x2c) = 0;
     *(u32 *)((u8 *)p0 + 0x30) = 0;
+    return p0;
 }
 
 void Display_OnVBlank(void) {
@@ -51,7 +52,7 @@ void Display_OnVBlank(void) {
     MinimapBackground_VBlank();
     LoadingScreen_Draw();
     SpriteRenderer_ApplyOam();
-    while ((s32)*(vu16 *)0x04000006 <= 0xc1) {
+    while ((s32)*(vu16 *)DSREG(0x04000006) <= 0xc1) {
         OS_SpinWaitSysCycles(0x188);
     }
     UiVramQueue_Upload();

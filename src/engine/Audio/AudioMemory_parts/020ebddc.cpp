@@ -10,9 +10,9 @@ struct Statics_020ebddc {
 extern "C" {
 extern Statics_020ebddc sAngleConstants_AudioMemory;
 Statics_020ebddc sAngleConstants_AudioMemory = {
-    FX_Div(FX_Mul(sAngleConstants_AudioMemory.pi = FxFromFloat(3.14159265f), sAngleConstants_AudioMemory.two), sAngleConstants_AudioMemory.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

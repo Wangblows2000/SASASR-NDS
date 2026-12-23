@@ -57,7 +57,7 @@ static inline u8 *Load1_0203ec04(void *res, NameHash k, s32 a)
     if (o == NULL) {
         o = (u8 *)_Znwm(0x6c);
         if (o != NULL) {
-            o = ((u8 * (*)(void *, void *, s32, s32, NameHash))PaletteInfo_ctor)(o, res, a, 1, k);
+            o = (u8 *)PaletteInfo_ctor((UnkStruct_0203fa28 *)o, res, a, 1, k);
         }
         PaletteInfoCache_Add(o);
     }
@@ -171,7 +171,7 @@ static inline u8 *Load1_0203ed9c(void *res, NameHash k, s32 a)
     if (o == NULL) {
         o = (u8 *)_Znwm(0x6c);
         if (o != NULL) {
-            o = ((u8 * (*)(void *, void *, s32, s32, NameHash))PaletteInfo_ctor)(o, res, a, 1, k);
+            o = (u8 *)PaletteInfo_ctor((UnkStruct_0203fa28 *)o, res, a, 1, k);
         }
         PaletteInfoCache_Add(o);
     }
@@ -320,7 +320,7 @@ static inline u8 *Load1_0203ef94(void *res, NameHash k, s32 a)
     if (o == NULL) {
         o = (u8 *)_Znwm(0x6c);
         if (o != NULL) {
-            o = ((u8 * (*)(void *, void *, s32, s32, NameHash))PaletteInfo_ctor)(o, res, a, 2, k);
+            o = (u8 *)PaletteInfo_ctor((UnkStruct_0203fa28 *)o, res, a, 2, k);
         }
         PaletteInfoCache_Add(o);
     }
@@ -394,8 +394,8 @@ struct UnkObj_0203f118 {
     virtual void v3();
     u8 pad4[0x30];
     NameHash f34;
-    u32 f38;
-    u32 f3c;
+    NameHash f38;
+    NameHash f3c;
 };
 
 extern "C" {
@@ -414,15 +414,15 @@ void Sprite_Unload(UnkObj_0203f118 *o) {
         o->v3();
         id = o->f34.hash;
         if (!Has(id, data_0210800c)) {
-            ((void (*)(u32))PaletteInfoCache_Delete)(o->f38);
+            PaletteInfoCache_Delete(o->f38);
         }
         if (!Has(id, data_02108014)) {
-            ((void (*)(u32))CharInfoCache_Delete)(o->f3c);
+            CharInfoCache_Delete(o->f3c);
         }
         if (!Has(id, data_02108020)) {
-            ((void (*)(u32))CellInfoCache_Delete)(id);
+            CellInfoCache_Delete(o->f34);
         }
-        ((void (*)(void *, u32))ResourceManager_UnloadPackage)(gResourceManager, id);
+        ResourceManager_UnloadPackage(gResourceManager, o->f34);
         if (o != NULL) {
             o->v1();
         }
@@ -438,8 +438,8 @@ struct UnkObj_0203f1b8 {
     virtual void v3();
     u8 pad4[0x30];
     NameHash f34;
-    u32 f38;
-    u32 f3c;
+    NameHash f38;
+    NameHash f3c;
 };
 
 extern "C" {
@@ -450,15 +450,15 @@ void AnimatedSprite_Unload(UnkObj_0203f1b8 *o) {
         o->v3();
         id = o->f34.hash;
         if (!Has(id, data_0210800c)) {
-            ((void (*)(u32))PaletteInfoCache_Delete)(o->f38);
+            PaletteInfoCache_Delete(o->f38);
         }
         if (!Has(id, data_02108014)) {
-            ((void (*)(u32))CharInfoCache_Delete)(o->f3c);
+            CharInfoCache_Delete(o->f3c);
         }
         if (!Has(id, data_02108020)) {
-            ((void (*)(u32))CellInfoCache_Delete)(id);
+            CellInfoCache_Delete(o->f34);
         }
-        ((void (*)(void *, u32))ResourceManager_UnloadPackage)(gResourceManager, id);
+        ResourceManager_UnloadPackage(gResourceManager, o->f34);
         if (o != NULL) {
             o->v1();
         }
@@ -474,13 +474,13 @@ void BgScreen_Unload(BgScreen *o) {
         u32 id = o->package.hash;
         BgScreen_UnloadVram(o);
         if (!Has(id, data_0210800c)) {
-            ((void (*)(u32))PaletteInfoCache_Delete)(o->paletteKey.hash);
+            PaletteInfoCache_Delete(o->paletteKey);
         }
         if (!Has(id, data_02108014)) {
-            ((void (*)(u32))CharInfoCache_Delete)(o->charKey.hash);
+            CharInfoCache_Delete(o->charKey);
         }
         Has(id, data_02108038);
-        ((void (*)(void *, u32))ResourceManager_UnloadPackage)(gResourceManager, id);
+        ResourceManager_UnloadPackage(gResourceManager, o->package);
         if (o != NULL) {
             BgScreen_dtor((u8 *)o);
             _ZdlPv(o);

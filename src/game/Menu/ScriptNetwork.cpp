@@ -311,9 +311,9 @@ static inline void InitElem(UnkStruct_0204dd98_e *e) {
     e->f34 = 0;
     e->f38 = 0;
     e->f3c = 0;
-    __builtin__clear(e->a, sizeof(e->a));
-    __builtin__clear(e->b, sizeof(e->b));
-    __builtin__clear(e->c, sizeof(e->c));
+    MI_CpuFill8(e->a, 0, sizeof(e->a));
+    MI_CpuFill8(e->b, 0, sizeof(e->b));
+    MI_CpuFill8(e->c, 0, sizeof(e->c));
 }
 
 UnkStruct_0204dd98 *Leaderboards_ctor(UnkStruct_0204dd98 *o) {
@@ -342,7 +342,7 @@ UnkStruct_0204dd98 *Leaderboards_ctor(UnkStruct_0204dd98 *o) {
     o->f1338 = 2;
     o->f133c = 3;
     o->f1340 = 1;
-    __builtin__clear(o->f1334, sizeof(o->f1334));
+    MI_CpuFill8(o->f1334, 0, sizeof(o->f1334));
     o->f1348 = Hash_Lookup2((const u8 *)data_02108484, strlen(data_02108484), 0x04c11db7);
     return o;
 }
@@ -1339,9 +1339,9 @@ s8 Text_ToPrintableChar(u32 c, BOOL flag)
     return 0x3f;
 }
 
-s8 *Text_ToPrintableAscii(const u16 *s)
+s8 *Text_ToPrintableAscii(const u16 *s, u32 fontKey)
 {
-    BOOL flag = ((BOOL (*)(void *))UiFontList_FindFont)(gUiFonts);
+    BOOL flag = ((BOOL (*)(void *, u32))UiFontList_FindFont)(gUiFonts, fontKey);
     s8 *p = sPrintableText;
     MIi_CpuClearFast(0, p, 0x20);
     do {
@@ -1392,8 +1392,7 @@ u32 Text_ExpandUtf8(const u8 *src, u16 *dst, u32 n)
 void ScriptNet_StartWirelessGuest(s32 p0, s32 p1) {
     s32 t0 = NetManager_GetLinkType((u8 *)(*(u32 *)data_027e018c));
     if (t0 == 0) {
-        NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-        ((s32 (*)(...))NetSession_Reset)();
+        NetSession_Reset((u8 *)NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
         s32 t1 = NetManager_StartClientLink((UnkMgr_w11 *)(*(u32 *)data_027e018c));
         if (t1 != 0) {
             ScriptVariant_SetInt(((u8 *)p1 + 0x14), 1);
@@ -1444,11 +1443,11 @@ void ScriptNet_StartWfc(void *unused, u8 *o)
 void ScriptNet_RunWfcUtility(void) {
     u32 t0 = *(u32 *)((u8 *)&gPad);
     Pad_DisableTouch((u8 *)t0);
-    u16 t1 = *(volatile u16 *)0x4000304;
+    u16 t1 = *(volatile u16 *)DSREG(0x4000304);
     u32 t2 = *(u32 *)data_027e018c;
     NetManager_RunWfcUtility((void **)t2);
-    u16 t3 = *(volatile u16 *)0x4000208;
-    *(volatile u16 *)0x4000208 = 1;
+    u16 t3 = *(volatile u16 *)DSREG(0x4000208);
+    *(volatile u16 *)DSREG(0x4000208) = 1;
     ((s32 (*)(...))OS_EnableInterrupts)(1);
     u32 t4 = *(u32 *)((u8 *)&gPad);
     Pad_EnableTouch((Pad *)t4);
@@ -1462,16 +1461,14 @@ void ScriptNet_Stop(void) {
 }
 
 void ScriptNet_ResetSession(void) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    ((s32 (*)(...))NetSession_Reset)();
+    NetSession_Reset((u8 *)NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     NetManager_ClearEvents((UnkStruct_02043124 *)(*(u32 *)data_027e018c));
 }
 
 void ScriptNet_LeaveHost(void) {
     s32 t0 = NetManager_GetLinkType((u8 *)(*(u32 *)data_027e018c));
     if (t0 == 2) {
-        NetManager_GetClientLink((u8 *)(*(u32 *)data_027e018c));
-        ((s32 (*)(...))WirelessClientLink_RequestDisconnect)();
+        WirelessClientLink_RequestDisconnect(NetManager_GetClientLink((u8 *)(*(u32 *)data_027e018c)));
     }
 }
 
@@ -1590,8 +1587,7 @@ void ScriptNet_GetErrorTextKey(s32 p0, s32 p1) {
 void ScriptNet_LeaveMatch(void) {
     s32 t0 = NetManager_GetLinkType((u8 *)(*(u32 *)data_027e018c));
     if (t0 == 3) {
-        NetManager_GetWfcLink((u8 *)(*(u32 *)data_027e018c));
-        ((s32 (*)(...))WfcLink_RequestLeaveMatch)();
+        WfcLink_RequestLeaveMatch(NetManager_GetWfcLink((u8 *)(*(u32 *)data_027e018c)));
     }
 }
 
@@ -1999,8 +1995,7 @@ void ScriptNet_IsPlayerActive(s32 p0, u8 *p1) {
 void ScriptNet_GetLocalPlayer(s32 p0, s32 p1) {
     s32 t0 = NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
     if (t0 != 0) {
-        NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-        s32 t1 = ((s32 (*)(...))NetSession_GetLocalPlayer)();
+        s32 t1 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
         ScriptVariant_SetUlong(((u8 *)p1 + 0x14), t1);
         return;
     }
@@ -2049,8 +2044,7 @@ void ScriptNet_ResetPlayers(void) {
 }
 
 void ScriptNet_unk_020502d0(void) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)(...))NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 t1 = FrontEnd_GetPlayerData((FrontEnd *)*(u32 *)((u8 *)&gFrontEnd), t0, 1);
     if (t1 != 0) {
         s32 t2 = ((s32 (*)(...))SaveData_GetOwnedTrackBits)((*(u32 *)((u8 *)&gGameData) + 0x174), *(u32 *)((u8 *)&gGameData));
@@ -2061,8 +2055,7 @@ void ScriptNet_unk_020502d0(void) {
 }
 
 void ScriptNet_SetOwnedTracks(void) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)(...))NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 t1 = FrontEnd_GetPlayerData((FrontEnd *)*(u32 *)((u8 *)&gFrontEnd), t0, 1);
     if (t1 != 0) {
         s32 t2 = ((s32 (*)(...))SaveData_GetOwnedTrackBits)((*(u32 *)((u8 *)&gGameData) + 0x174), *(u32 *)((u8 *)&gGameData));
@@ -2215,8 +2208,7 @@ void ScriptNet_GetMode(void *unused, UnkReq_w14 *o)
 }
 
 void ScriptNet_SetCharacter(s32 p0, u8 *p1) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)(...))NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 t1 = FrontEnd_GetPlayerData((FrontEnd *)*(u32 *)((u8 *)&gFrontEnd), t0, 1);
     if (t1 != 0) {
         *(u8 *)((u8 *)t1 + 0x6) = *(u32 *)*(u32 *)((u8 *)p1 + 0xc);
@@ -2244,8 +2236,7 @@ void ScriptNet_GetCharacter(void *unused, UnkReq_w14 *o)
 }
 
 void ScriptNet_SetTrackVote(s32 p0, u8 *p1) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)(...))NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 t1 = FrontEnd_GetPlayerData((FrontEnd *)*(u32 *)((u8 *)&gFrontEnd), t0, 1);
     if (t1 != 0) {
         *(u8 *)((u8 *)t1 + 0x7) = *(u32 *)*(u32 *)((u8 *)p1 + 0xc);
@@ -2273,8 +2264,7 @@ void ScriptNet_GetTrackVote(void *unused, UnkReq_w14 *o)
 }
 
 void ScriptNet_SetVoted(s32 p0, u8 *p1) {
-    NetManager_GetSession((u8 *)(*(u32 *)data_027e018c));
-    s32 t0 = ((s32 (*)(...))NetSession_GetLocalPlayer)();
+    s32 t0 = NetSession_GetLocalPlayer(NetManager_GetSession((u8 *)(*(u32 *)data_027e018c)));
     s32 t1 = FrontEnd_GetPlayerData((FrontEnd *)*(u32 *)((u8 *)&gFrontEnd), t0, 1);
     if (t1 != 0) {
         s32 t2 = *(u8 *)((u8 *)t1 + 0xa);

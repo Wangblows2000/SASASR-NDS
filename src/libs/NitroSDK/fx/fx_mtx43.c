@@ -4,37 +4,27 @@
 #include "libs/NitroSDK/fx/fx_cp.h"
 #include "libs/NitroSDK/fx/fx_vec.h"
 
-// asm: MTX-style identity: stmia block stores C never emits
-
-asm void MTX_Identity43_(void *m) {
-    mov r2, #0x1000
-    mov r3, #0
-    stmia r0!, {r2, r3}
-    mov r1, #0
-    stmia r0!, {r1, r3}
-    stmia r0!, {r2, r3}
-    stmia r0!, {r1, r3}
-    stmia r0!, {r2, r3}
-    stmia r0!, {r1, r3}
-    bx lr
+void MTX_Identity43_(void *m) {
+    fx32 *p = m;
+    s32 i;
+    for (i = 0; i < 12; i++) {
+        p[i] = i < 9 && (i & 3) == 0 ? 0x1000 : 0;
+    }
 }
 
-// asm: MTX-style 43->44 copy: ldmia/stmia register lists C never emits
-
-asm void MTX_Copy43To44_(const void *src, void *dst) {
-    stmfd sp!, {r4}
-    mov ip, #0
-    ldmia r0!, {r2, r3, r4}
-    stmia r1!, {r2, r3, r4, ip}
-    ldmia r0!, {r2, r3, r4}
-    stmia r1!, {r2, r3, r4, ip}
-    ldmia r0!, {r2, r3, r4}
-    stmia r1!, {r2, r3, r4, ip}
-    mov ip, #0x1000
-    ldmia r0!, {r2, r3, r4}
-    stmia r1!, {r2, r3, r4, ip}
-    ldmfd sp!, {r4}
-    bx lr
+void MTX_Copy43To44_(const void *src, void *dst) {
+    const fx32 *s = src;
+    fx32 *d = dst;
+    s32 i;
+    for (i = 0; i < 4; i++) {
+        fx32 x = s[0], y = s[1], z = s[2];
+        d[0] = x;
+        d[1] = y;
+        d[2] = z;
+        d[3] = i == 3 ? 0x1000 : 0;
+        s += 3;
+        d += 4;
+    }
 }
 
 void MTX_Concat43(const Mtx43 *a, const Mtx43 *b, Mtx43 *ab) {

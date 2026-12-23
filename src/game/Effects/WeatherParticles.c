@@ -229,19 +229,19 @@ void WeatherParticles_Draw(Obj_0203bb9c *o, s32 dt)
     NNS_G3dGeFlushBuffer();
     if (o->b1d8) {
         size = 0x10;
-        *(vu32 *)0x040004a8 = (o->f20->texAddr >> 3) | 0x58900000;
+        DSGE(0x040004a8, (o->f20->texAddr >> 3) | 0x58900000);
     } else {
         size = 0x20;
-        *(vu32 *)0x040004a8 = (o->f20->texAddr >> 3) | 0x59200000;
+        DSGE(0x040004a8, (o->f20->texAddr >> 3) | 0x59200000);
     }
-    *(vu32 *)0x040004ac = o->f20->plttAddr >> 4;
-    *(vu32 *)0x040004c0 = 0xffff;
-    *(vu32 *)0x040004c4 = 0;
+    DSGE(0x040004ac, o->f20->plttAddr >> 4);
+    DSGE(0x040004c0, 0xffff);
+    DSGE(0x040004c4, 0);
     {
         G98_0203bb9c *g = (G98_0203bb9c *)gDisplay;
         u32 c = g->f4 + 1;
         g->f4 = c;
-        *(vu32 *)0x040004a4 = 0x1f80c0 | ((c % 63) << 24);
+        DSGE(0x040004a4, 0x1f80c0 | ((c % 63) << 24));
     }
     f = kWeatherParticleParams.height;
     ax = FxMul_0203bb9c(ux, f);
@@ -267,7 +267,7 @@ void WeatherParticles_Draw(Obj_0203bb9c *o, s32 dt)
         d.y = 0;
     }
     cols = kConfettiColours;
-    *(vu32 *)0x04000500 = 1;
+    DSGE(0x04000500, 1);
     uvS = (u32)(u16)(fx16)(size << 4);
     PackDiff_0203bb9c(&diff0, bx, by, bz);
     uvT = uvS << 16;
@@ -298,24 +298,24 @@ void WeatherParticles_Draw(Obj_0203bb9c *o, s32 dt)
         }
         off = 0;
         if (o->b1d8) {
-            *(vu32 *)0x04000480 = cols.c[i & 7];
+            DSGE(0x04000480, cols.c[i & 7]);
             off = o->a1b4[i & 7];
         }
-        *(vu32 *)0x04000488 = 0;
+        DSGE(0x04000488, 0);
         {
             fx16 z = off + o->p[i].z;
             fx16 x = off + o->p[i].x;
-            *(vu32 *)0x0400048c = (u32)(u16)x | ((u32)(u16)o->p[i].y << 16);
-            *(vu32 *)0x0400048c = (u32)(u16)z;
+            DSGE(0x0400048c, (u32)(u16)x | ((u32)(u16)o->p[i].y << 16));
+            DSGE(0x0400048c, (u32)(u16)z);
         }
-        *(vu32 *)0x04000488 = uvS;
-        *(vu32 *)0x040004a0 = diff0;
-        *(vu32 *)0x04000488 = uvST;
-        *(vu32 *)0x040004a0 = diff1;
-        *(vu32 *)0x04000488 = uvT;
-        *(vu32 *)0x040004a0 = diff2;
+        DSGE(0x04000488, uvS);
+        DSGE(0x040004a0, diff0);
+        DSGE(0x04000488, uvST);
+        DSGE(0x040004a0, diff1);
+        DSGE(0x04000488, uvT);
+        DSGE(0x040004a0, diff2);
     }
-    *(vu32 *)0x04000504 = 0;
+    DSGE(0x04000504, 0);
     o->f1d4 = 0;
 }
 

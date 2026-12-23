@@ -17,18 +17,18 @@ struct UnkStruct_0210a3b4 {
 
 extern "C" {
 /*
- * All statics of the original file share one .bss base register, so they are defined here.
- * CodeWarrior sorts them by size; the definition order below gives the original addresses.
+ * The rest of the original file reaches all of these through sOwnsSramMemory, so they must stay
+ * together: gen_data.py lays them out.
  */
-UnkStruct_02118b74_STAudio_FindSounder sOwnsSramMemory;
-u32 sSramMemory;
-u32 sSramMemorySize;
-u32 sDataMemory;
-u32 sDataMemorySize;
-iSAL1_Item *sLastSounder;   /* last object returned */
-void *sSoundManager;              /* manager */
-u8 sSounderCacheDtorNode[0xc];            /* destructor list node of sSounderCache */
-SounderCache sSounderCache;
+extern UnkStruct_02118b74_STAudio_FindSounder sOwnsSramMemory;
+extern u32 sSramMemory;
+extern u32 sSramMemorySize;
+extern u32 sDataMemory;
+extern u32 sDataMemorySize;
+extern iSAL1_Item *sLastSounder;   /* last object returned */
+extern void *sSoundManager;        /* manager */
+extern u8 sSounderCacheDtorNode[0xc];     /* destructor list node of sSounderCache */
+extern SounderCache sSounderCache;
 
 }
 

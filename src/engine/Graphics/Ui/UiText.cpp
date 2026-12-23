@@ -203,12 +203,12 @@ extern "C" void UiText_ReplaceFont(UnkObj_02066374 *o, u32 key, u32 nkey) {
 #pragma thumb on
 
 s32 UiText_dtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     return (s32)p0;
 }
 
 s32 UiText_deletingDtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
@@ -345,7 +345,7 @@ s32 UiText_SetString(s32 p0, s32 p1) {
 
 s32 UiText_SetStringFromPackage(s32 p0, s32 p1, s32 p2) {
     s32 t0 = *(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x120) + 0x18);
-    s32 t1 = ((s32 (*)(...))UiStringTable_FindString)(((u8 *)p2 + 0x2a4));
+    s32 t1 = ((s32 (*)(...))UiStringTable_FindString)(((u8 *)p2 + 0x2a4), p1);
     *(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x120) + 0x18) = t1;
     s32 t2 = *(u32 *)((u8 *)p0 + 0x120);
     if (*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x120) + 0x18) == 0) {
@@ -370,7 +370,7 @@ struct UnkObj_02066600_UiText_GetLineWidth {
     UiTextDef *f120;
 };
 #pragma thumb on
-extern "C" void UiText_GetLineWidth(UnkObj_02066600_UiText_GetLineWidth *o) {
+extern "C" u32 UiText_GetLineWidth(UnkObj_02066600_UiText_GetLineWidth *o) {
     char buf[0x400];
     char *p;
     if (o->f11c != 0) {
@@ -380,7 +380,7 @@ extern "C" void UiText_GetLineWidth(UnkObj_02066600_UiText_GetLineWidth *o) {
     } else {
         Text_Utf8ToUtf16(sMeasureText, (const s8 *)o->f120->text);
     }
-    UiFontList_GetLineWidth(gUiFonts, o->f120->font, sMeasureText);
+    return UiFontList_GetLineWidth(gUiFonts, o->f120->font, sMeasureText);
 }
 #pragma thumb reset
 

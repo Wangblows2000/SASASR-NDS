@@ -64,7 +64,8 @@ struct W121Item {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual W121Key GetKey();
+    virtual void GetTypeHash();
+    W121Key GetKey() { W121Key r; ((void (*)(W121Key *, void *))(*(void ***)this)[4])(&r, this); return r; }
     VecFx32 f4;
     W121Mtx f10;
     u8 pad34[0xd8 - 0x34];

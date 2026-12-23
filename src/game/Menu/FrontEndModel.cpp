@@ -215,7 +215,7 @@ void FrontEndModel_Unload(UnkStruct_0204966c_FrontEndModel_Unload *o)
     if (o->fc4 != 0) {
         NNS_G3dResDefaultRelease(o->fc4);
         o->fc4 = 0;
-        ((void (*)(void *, NameHash, s32))ResourceManager_ReleaseResource)(gResourceManager, o->fb8, o->fc8);
+        ((void (*)(void *, NameHash, NameHash))ResourceManager_ReleaseResource)(gResourceManager, o->fb8, *(NameHash *)&o->fc8);
         o->fc8 = -1;
     }
     o->f9c = -1;

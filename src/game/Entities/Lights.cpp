@@ -9,7 +9,6 @@
 
 typedef struct UnkStruct_02017dcc_a UnkStruct_02017dcc_a;
 typedef struct UnkStruct_02017dcc_b UnkStruct_02017dcc_b;
-typedef struct UnkTab_02104480 UnkTab_02104480;
 
 struct UnkStruct_02017dcc_a { u8 pad0[0x10]; };
 
@@ -18,14 +17,12 @@ struct UnkStruct_02017dcc_b {
     u8 f18[0x28];
 };
 
-struct UnkTab_02104480 { u32 f0; u32 f4; };
-
 extern "C" void _ZdlPv(void *p);
 
 #pragma thumb on
 
 s32 PointLight_Init(u8 *p0) {
-    ((s32 (*)(...))Entity_Init)();
+    Entity_Init((Entity *)p0);
     *(u16 *)((u8 *)p0 + 0x50) = 0x7c1f;
     *(u32 *)((u8 *)p0 + 0x54) = 0x64000;
     *(u32 *)((u8 *)p0 + 0x58) = 0xc8000;
@@ -33,16 +30,16 @@ s32 PointLight_Init(u8 *p0) {
 }
 
 void PointLight_SetFixedProperty(PointLight *p, UnkHash h, u32 v) {
-    if (h.v == ((UnkHash *)&kLightPropAmbientColour)[3].v) {
+    if (h.v == (u32)kLightPropInnerRadius) {
         p->innerRadius = v;
-    } else if (h.v == ((UnkHash *)&kLightPropAmbientColour)[2].v) {
+    } else if (h.v == (u32)kLightPropOuterRadius) {
         p->outerRadius = v;
     }
 }
 
 void PointLight_SetColourProperty(PointLight *o, UnkHash_02017d5c h, u16 v)
 {
-    if (h.v == (*(UnkTab_02104480 *)&kLightPropAmbientColour).f4) {
+    if (h.v == (u32)kLightPropLightColour) {
         o->colour = v;
     }
 }
@@ -52,7 +49,7 @@ s32 PointLight_PostInit(void) {
 }
 
 s32 DirectionalLight_Init(s32 p0) {
-    ((s32 (*)(...))Entity_Init)();
+    Entity_Init((Entity *)p0);
     *(u16 *)((u8 *)p0 + 0x50) = 0x7c1f;
     *(u16 *)((u8 *)p0 + 0x52) = 0x3def;
     return 1;
@@ -62,9 +59,9 @@ void DirectionalLight_Draw(void) {
 }
 
 void DirectionalLight_SetColourProperty(DirectionalLight *p, UnkHash h, u16 v) {
-    if (h.v == ((UnkHash *)&kLightPropAmbientColour)[1].v) {
+    if (h.v == (u32)kLightPropLightColour) {
         p->colour = v;
-    } else if (h.v == ((UnkHash *)&kLightPropAmbientColour)[0].v) {
+    } else if (h.v == (u32)kLightPropAmbientColour) {
         p->ambient = v;
     }
 }
@@ -112,23 +109,23 @@ s32 PointLight_GetTypeHash(u8 *p0, s32 p1) {
 }
 
 s32 PointLight_dtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 PointLight_deletingDtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
 s32 DirectionalLight_dtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 DirectionalLight_deletingDtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

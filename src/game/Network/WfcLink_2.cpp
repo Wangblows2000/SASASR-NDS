@@ -65,9 +65,9 @@ struct UnkStruct_02117838 {
 
 #pragma thumb on
 
-s32 WfcLink_OnAnybodyMatchConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
+void WfcLink_OnAnybodyMatchConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
 {
-    return ((s32 (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleAnybodyMatchConnected)((*(UnkG_02044a20 *)&sWfcLinkState).f4, a, b, c, d, e, f);
+    ((void (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleAnybodyMatchConnected)((*(UnkG_02044a20 *)&sWfcLinkState).f4, a, b, c, d, e, f);
 }
 
 s32 WfcLink_EvaluateAnybodyMatch(const char *s)
@@ -104,14 +104,14 @@ void WfcLink_StartHosting(WfcLink *o, u8 *p)
     }
 }
 
-s32 WfcLink_OnHostConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
+void WfcLink_OnHostConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
 {
-    return ((s32 (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleHostConnected)((*(UnkG_02044b04 *)&sWfcLinkState).f4, a, b, c, d, e, f);
+    ((void (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleHostConnected)((*(UnkG_02044b04 *)&sWfcLinkState).f4, a, b, c, d, e, f);
 }
 
-s32 WfcLink_OnJoinConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
+void WfcLink_OnJoinConnected(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
 {
-    return ((s32 (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleJoinConnected)((*(UnkG_02044b30 *)&sWfcLinkState).f4, a, b, c, d, e, f);
+    ((void (*)(void *, u32, u32, u32, u32, u32, u32))WfcLink_HandleJoinConnected)((*(UnkG_02044b30 *)&sWfcLinkState).f4, a, b, c, d, e, f);
 }
 
 void WfcLink_OnServersUpdated(s32 p0, s32 p1) {

@@ -22,8 +22,8 @@ struct UnkObj_020598a0 {
 
 extern "C" {
 
-UnkObj_020598a0 *iSAL1_Streamer_ctor(UnkObj_020598a0 *o) {
-    ((void (*)(UnkObj_020598a0 *))iSAL1_PlaybackItem_ctorName)(o);
+UnkObj_020598a0 *iSAL1_Streamer_ctor(UnkObj_020598a0 *o, s32 name, s32 manager) {
+    iSAL1_PlaybackItem_ctorName((u8 *)o, name, manager);
     *(void **)o = iSAL1_Streamer_vtable;
     o->v16();
     o->f28 = ((s32 (*)(void *))Audio_HashString)(data_02109934);
@@ -32,18 +32,18 @@ UnkObj_020598a0 *iSAL1_Streamer_ctor(UnkObj_020598a0 *o) {
 }
 
 s32 iSAL1_Streamer_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL1_Streamer_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
 s32 iSAL1_Streamer_dtorBase(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     return (s32)p0;
 }
 
@@ -131,8 +131,8 @@ s32 iSAL1_Streamer_Resume(void) {
     return 0;
 }
 
-s32 iSAL1_Streamer_Update(void) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_Update)();
+s32 iSAL1_Streamer_Update(s32 p0, s32 dt) {
+    iSAL1_PlaybackItem_Update(p0, dt);
     return 0;
 }
 

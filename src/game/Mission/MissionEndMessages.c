@@ -29,8 +29,9 @@ struct UnkObj_0200c7a4 {
 
 #pragma thumb on
 
-void MissionEndMessages_ctor(u8 *p0) {
+s32 MissionEndMessages_ctor(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x4) = 0xf0;
+    return (s32)p0;
 }
 
 void MissionEndMessages_dtor(void) {

@@ -91,21 +91,21 @@ BOOL ASFXProp_Init(Obj_0203b414 *o, const ASFXPropParams *d)
             o->f54[i] = ModelAnim_Load(o->f50, h2, none, 1);
         }
     }
-    if (o->f5c == NULL) {
+    if (o->f54[2] == NULL) {
         NameHash h;
         h.hash = NameHash_FromString(&h, (const s8 *)data_02107e4c);
         if (ResourceManager_HasResource((ResourceManager *)(*(void * *)&gResourceManager), o->f50, h)) {
             NameHash h2;
             NameHash none = NoneH();
             h2.hash = NameHash_FromString(&h2, (const s8 *)data_02107e4c);
-            o->f5c = ModelAnim_Load(o->f50, h2, none, 1);
+            o->f54[2] = ModelAnim_Load(o->f50, h2, none, 1);
         }
     }
     Model_CreateAnimPlayer((u8 *)o->f40);
-    if (o->f5c != NULL) {
-        AnimPlayer_SetDefault((AnimPlayer *)o->f40->f10, (u32)o->f5c, 0x1000, 0);
-    } else if (o->f58 != NULL) {
-        AnimPlayer_SetDefault((AnimPlayer *)o->f40->f10, (u32)o->f58, 0x1000, 0);
+    if (o->f54[2] != NULL) {
+        AnimPlayer_SetDefault((AnimPlayer *)o->f40->f10, (u32)o->f54[2], 0x1000, 0);
+    } else if (o->f54[1] != NULL) {
+        AnimPlayer_SetDefault((AnimPlayer *)o->f40->f10, (u32)o->f54[1], 0x1000, 0);
     } else {
         AnimPlayer_SetDefault((AnimPlayer *)o->f40->f10, (u32)o->f54[0], 0x1000, 0);
     }
@@ -223,16 +223,14 @@ void ASFXProp_Update(UnkStruct_0203b6e8 *p) {
 }
 
 void ASFXProp_SetVisible(u8 *p0, s32 p1) {
-    s32 v0;
     if ((s32)p1 != 0) {
         s32 t1 = *(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x40) + 0x10);
         *(u32 *)((u8 *)t1 + 0x14) = 0;
         *(u32 *)((u8 *)t1 + 0x4) = 0;
         s32 t2 = *(u32 *)((u8 *)p0 + 0x40);
         *(u32 *)((u8 *)t2 + 0x78) = 0;
-        v0 = t2;
     }
-    ((s32 (*)(...))Entity_SetVisible)(p0, p1, v0);
+    Entity_SetVisible((UnkStruct_0200ef70 *)p0, p1);
 }
 
 struct UnkStruct_0203b75c {

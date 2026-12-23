@@ -116,7 +116,7 @@ void ShellSort(char *base, u32 n, u32 size, s32 (*cmp)(const void *, const void 
     }
 }
 
-void LapTimesPanel_ctor(UnkStruct_0200d418 *p) {
+s32 LapTimesPanel_ctor(UnkStruct_0200d418 *p) {
     s32 i;
     s32 j;
     p->f28 = 0;
@@ -131,6 +131,7 @@ void LapTimesPanel_ctor(UnkStruct_0200d418 *p) {
         p->f54[j] = 0;
     }
     p->f0 = 0;
+    return (s32)p;
 }
 
 #pragma thumb reset
@@ -418,7 +419,7 @@ extern "C" {
 
 static inline BOOL IsMode2_0200d8b8(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 #pragma thumb on
@@ -525,7 +526,7 @@ static inline void SetPos_0200da38(AnimatedSprite *e, fx32 x, fx32 y)
 
 static inline BOOL IsDL_0200da38(void)
 {
-    return *(u16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void ResultsPanel_Open(ResultsPanel *self, u32 mode)
@@ -543,7 +544,7 @@ void ResultsPanel_Open(ResultsPanel *self, u32 mode)
     self->unk_a8 = 1;
     self->unk_ac = 0;
     NetStatus_SetIgnoreDisconnects(1);
-    if (*(u16 *)0x02fffc40 != 2) {
+    if (*(u16 *)DSSHARED(0x02fffc40) != 2) {
         dl = FALSE;
     }
     if (dl) {
@@ -723,7 +724,7 @@ static inline void SetPos(Fade_0200dcf4 *f, s32 x, s32 y) {
 }
 
 static inline BOOL IsMode2(void) {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 static inline BOOL CheckDone(void) {
@@ -747,7 +748,7 @@ void ResultsPanel_Update(UnkStruct_0200dcf4_ResultsPanel_Update *o, s32 flag) {
         if (((s32 (*)(void *, u32))UiSceneManager_IsAnimFinished)(((u8 *)&gUiSceneManager), 0x91081d04)) {
             ((void (*)(UnkStruct_0200dcf4_ResultsPanel_Update *, s32))ResultsPanel_SortRacers)(o, *(s32 *)((*(u8 * *)&gRace) + 0x774));
             o->f92 = 1;
-            ((void (*)(void *))Hud_HideScreen)(*(void **)((*(u8 * *)&gRace) + 0x4c));
+            ((void (*)(void *, s32))Hud_HideScreen)(*(void **)((*(u8 * *)&gRace) + 0x4c), 1);
             o->f9c = 2;
             o->fa0 = 0;
         }

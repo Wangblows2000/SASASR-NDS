@@ -13,6 +13,6 @@ Statics_020ebd30 sAngleConstants_ScriptAudio = {
     FX_INT(360),
     FX_INT(2),
     FxFromFloat(3.14159265f),
-    FX_Div(FX_Mul(sAngleConstants_ScriptAudio.pi, sAngleConstants_ScriptAudio.two), sAngleConstants_ScriptAudio.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
 };
 }

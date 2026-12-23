@@ -17,6 +17,11 @@
 #include "libs/NitroSDK/os/os_thread.h"
 #include "libs/NitroSDK/spi/pm.h"
 #include "libs/NitroSystem/snd/main.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#else
+#define DC_VRAM_RANGE(addr, size) ((void *)(addr))
+#endif
 
 #pragma thumb on
 
@@ -25,13 +30,13 @@ void NetErrorScreen_VBlankIntr(void) {
 }
 
 static inline u16 EnableIrq_0204104c(void) {
-    u16 prev = *(vu16 *)0x04000208;
-    *(vu16 *)0x04000208 = 1;
+    u16 prev = *(vu16 *)DSREG(0x04000208);
+    *(vu16 *)DSREG(0x04000208) = 1;
     return prev;
 }
 
 static inline u16 PadRead_0204104c(void) {
-    u16 v = (u16)(((*(vu16 *)0x04000130 | *(vu16 *)0x02ffffa8) ^ 0x2fff) & 0x2fff);
+    u16 v = (u16)(((*(vu16 *)DSREG(0x04000130) | *(vu16 *)DSSHARED(0x02ffffa8)) ^ 0x2fff) & 0x2fff);
     return (u16)(v & ~((v & 0x40) << 1) & ~((v & 0x20) >> 1));
 }
 
@@ -53,7 +58,7 @@ void NetErrorScreen_ThreadMain(UnkStruct_0204104c *arg) {
     OS_EnableIrqMask(1);
     EnableIrq_0204104c();
     GX_DispOff();
-    *(vu32 *)0x04001000 &= ~0x10000;
+    *(vu32 *)DSREG(0x04001000) &= ~0x10000;
     GX_ResetBankForTex();
     GX_ResetBankForTexPltt();
     GX_ResetBankForOBJ();
@@ -61,22 +66,22 @@ void NetErrorScreen_ThreadMain(UnkStruct_0204104c *arg) {
     GX_ResetBankForSubBG();
     GX_ResetBankForSubOBJ();
     GX_SetBankForSubBG(0x80);
-    *(vu16 *)0x04000304 &= ~0x8000;
+    *(vu16 *)DSREG(0x04000304) &= ~0x8000;
     GX_SetGraphicsMode(1, 0, 1);
-    *(vu16 *)0x04000050 = 0;
-    *(vu32 *)0x04000000 &= ~0x1f00;
+    *(vu16 *)DSREG(0x04000050) = 0;
+    *(vu32 *)DSREG(0x04000000) &= ~0x1f00;
     GXS_SetGraphicsMode(0);
-    *(vu16 *)0x04001008 &= ~3;
-    *(vu16 *)0x04001008 &= 0xffbf;
-    *(vu16 *)0x04001050 = 0;
-    *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & ~0x1f00) | 0x100;
-    GXx_SetMasterBrightness_((vu16 *)0x0400106c, 0);
-    *(vu16 *)0x04001008 = (u16)((*(vu16 *)0x04001008 & 0x43) | 4);
-    MI_UncompressLZ16(arg->f0, (void *)0x05000400);
+    *(vu16 *)DSREG(0x04001008) &= ~3;
+    *(vu16 *)DSREG(0x04001008) &= 0xffbf;
+    *(vu16 *)DSREG(0x04001050) = 0;
+    *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & ~0x1f00) | 0x100;
+    GXx_SetMasterBrightness_((vu16 *)DSREG(0x0400106c), 0);
+    *(vu16 *)DSREG(0x04001008) = (u16)((*(vu16 *)DSREG(0x04001008) & 0x43) | 4);
+    MI_UncompressLZ16(arg->f0, DC_VRAM_RANGE(0x05000400, 0x200));
     MI_UncompressLZ16(arg->f4, (void *)G2S_GetBG0CharPtr());
     MI_UncompressLZ16(arg->f8, (void *)G2S_GetBG0ScrPtr());
     GX_DispOn();
-    *(vu32 *)0x04001000 |= 0x10000;
+    *(vu32 *)DSREG(0x04001000) |= 0x10000;
     slept = FALSE;
     prev = PadRead_0204104c();
     do {
@@ -97,7 +102,7 @@ void NetErrorScreen_ThreadMain(UnkStruct_0204104c *arg) {
         if ((*(void * *)&gAudioManager) != NULL) {
             ((void (*)(void *))NNS_SndMain)((*(void * *)&gAudioManager));
         }
-        if ((*(vu16 *)0x02ffffa8 & 0x8000) >> 15) {
+        if ((*(vu16 *)DSSHARED(0x02ffffa8) & 0x8000) >> 15) {
             ((void (*)(s32, s32, s32))PM_GoSleepMode)(4, 0, 0);
             slept = TRUE;
         }

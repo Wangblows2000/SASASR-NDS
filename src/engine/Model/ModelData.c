@@ -29,11 +29,11 @@ struct Mtx33_020387c0 {
 
 #pragma thumb on
 
-void ModelData_Load(NameHash a, u32 b, u32 c, NameHash d, u8 e, u8 f) {
+ModelData *ModelData_Load(NameHash a, u32 b, u32 c, NameHash d, u8 e, u8 f) {
     if (c != 0) {
-        ((void (*)(NameHash, u32, u32 *, BOOL, NameHash, u8, u8))ModelData_LoadEx)(a, b, &c, TRUE, d, e, f);
+        return ((ModelData *(*)(NameHash, u32, u32 *, BOOL, NameHash, u8, u8))ModelData_LoadEx)(a, b, &c, TRUE, d, e, f);
     } else {
-        ((void (*)(NameHash, u32, u32 *, BOOL, NameHash, u8, u8))ModelData_LoadEx)(a, b, 0, FALSE, d, e, f);
+        return ((ModelData *(*)(NameHash, u32, u32 *, BOOL, NameHash, u8, u8))ModelData_LoadEx)(a, b, 0, FALSE, d, e, f);
     }
 }
 

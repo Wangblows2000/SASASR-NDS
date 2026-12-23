@@ -10,8 +10,8 @@ extern "C" {
 #endif
 
 s32 MI_CpuCompare(const void *a, const void *b, u32 size);
-void MI_CpuCopy(void);
-void MI_CpuMove(void);
+void MI_CpuCopy(const void *src, void *dst, u32 size);
+void MI_CpuMove(const void *src, void *dst, u32 size);
 
 #ifdef __cplusplus
 }

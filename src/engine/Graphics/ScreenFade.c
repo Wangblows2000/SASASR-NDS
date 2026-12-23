@@ -80,9 +80,9 @@ void ScreenFade_Draw(ScreenFade *p, int n) {
 
 #pragma thumb reset
 
-#define REG_MASTER_BRIGHT ((vu16 *)0x0400006c)
-#define REG_BLDCNT        ((vu16 *)0x04000050)
-#define REG_DB_BLDCNT     ((vu16 *)0x04001050)
+#define REG_MASTER_BRIGHT ((vu16 *)DSREG(0x0400006c))
+#define REG_BLDCNT        ((vu16 *)DSREG(0x04000050))
+#define REG_DB_BLDCNT     ((vu16 *)DSREG(0x04001050))
 
 #pragma thumb on
 

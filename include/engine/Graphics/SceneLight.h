@@ -24,7 +24,7 @@ struct UnkStruct_027e009c_SceneLight_Apply {
 extern "C" {
 #endif
 
-void SceneLight_ctor(u8 *p0);
+u8 *SceneLight_ctor(u8 *p0);
 void SceneLight_dtor(void);
 void SceneLight_Apply(SceneLight *p);
 void SceneLight_Set(SceneLight *self, const VecFx32 *dir, u16 color);

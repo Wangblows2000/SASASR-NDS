@@ -44,7 +44,7 @@ void Heap_Init(void)
 {
     (*(UnkStruct_02114f5c_02037f88 *)&gHeapState).f4 = 0;
     (*(UnkStruct_02114f5c_02037f88 *)&gHeapState).f1c = 0;
-    (*(UnkStruct_02114f5c_02037f88 *)&gHeapState).fc = ((void * (*)(u32))Heap_AllocFromOs)(0x2b2c00);
+    (*(UnkStruct_02114f5c_02037f88 *)&gHeapState).fc = Heap_AllocFromOs(0x2b2c00);
     while ((*(UnkStruct_02114f5c_02037f88 *)&gHeapState).fc == NULL) {
     }
     (*(UnkStruct_02114f5c_02037f88 *)&gHeapState).f0 = 0;
@@ -313,24 +313,24 @@ void Heap_ResetTemp(void)
 }
 #pragma opt_propagation reset
 
-void _Znwm(s32 p0) {
-    Heap_Alloc(1, p0);
+void *_Znwm(u32 p0) {
+    return Heap_Alloc(1, p0);
 }
 
 s32 _ZnwmPv(s32 p0, s32 p1) {
     return (s32)p1;
 }
 
-void _Znam(s32 p0) {
-    Heap_Alloc(2, p0);
+void *_Znam(u32 p0) {
+    return Heap_Alloc(2, p0);
 }
 
-void _ZdlPv(s32 p0) {
-    Heap_Free((void *)1, (void *)p0);
+void _ZdlPv(void *p0) {
+    Heap_Free((void *)1, p0);
 }
 
-void _ZdaPv(s32 p0) {
-    Heap_Free((void *)2, (void *)p0);
+void _ZdaPv(void *p0) {
+    Heap_Free((void *)2, p0);
 }
 
 void NitroStartUp(void) {
@@ -351,8 +351,8 @@ void NitroStartUp(void) {
     Heap_Init();
 }
 
-void Heap_AllocFromOs(s32 p0) {
-    OS_AllocFromHeap(0, *(u32 *)((u8 *)&sOsHeap), p0);
+void *Heap_AllocFromOs(s32 p0) {
+    return (void *)OS_AllocFromHeap(0, *(u32 *)((u8 *)&sOsHeap), p0);
 }
 
 #pragma thumb reset

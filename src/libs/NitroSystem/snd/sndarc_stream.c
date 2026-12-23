@@ -185,8 +185,8 @@ void NNS_SndArcStrmStartPrepared(u8 **p) {
     }
 }
 
-s32 NNS_SndArcStrmStart(s32 p0) {
-    s32 t0 = ((s32 (*)())NNS_SndArcStrmPrepare)();
+s32 NNS_SndArcStrmStart(s32 p0, s32 p1, s32 p2) {
+    s32 t0 = NNS_SndArcStrmPrepare(p0, p1, p2);
     if (t0 == 0) {
         return 0;
     }
@@ -224,7 +224,7 @@ u32 NNS_SndArcStrmGetCurrentPlayingPos(u8 **p) {
         return 0;
     }
     o = *p;
-    return _ll_udiv((u64)*(u32 *)(o + 0x168) * 1000ULL, *(u16 *)(o + 0xcc));
+    return (u64)*(u32 *)(o + 0x168) * 1000ULL / *(u16 *)(o + 0xcc);
 }
 
 u32 NNS_SndArcStrmGetTimeLength(u8 **p) {
@@ -233,7 +233,7 @@ u32 NNS_SndArcStrmGetTimeLength(u8 **p) {
         return 0;
     }
     o = *p;
-    return _ll_udiv((u64)*(u32 *)(o + 0xd4) * 1000ULL, *(u16 *)(o + 0xcc));
+    return (u64)*(u32 *)(o + 0xd4) * 1000ULL / *(u16 *)(o + 0xcc);
 }
 
 void NNSi_SndArcStrmMain(void)
@@ -392,14 +392,14 @@ BOOL ArcStrm_Prepare(void *handle, NNSSndArcStrmInfo *info, int idx, s32 prio, u
 void ArcStrm_Stop(s32 p0, s32 p1) {
     s32 t0 = ((s32)(*(u32 *)((u8 *)p0 + 0x118) << 0x1e) >> 0x1f);
     if (t0 == 0) {
-        ((s32 (*)())ForceStopStrm_sndarc_stream)(p0, t0, p1);
+        ForceStopStrm_sndarc_stream((UnkStrm_02127200 *)p0);
         return;
     }
     if ((s32)p1 == 0) {
-        ((s32 (*)())ForceStopStrm_sndarc_stream)();
+        ForceStopStrm_sndarc_stream((UnkStrm_02127200 *)p0);
         return;
     }
-    ((s32 (*)())NNSi_SndFaderSet)(((u8 *)p0 + 0xf0), 0);
+    NNSi_SndFaderSet(((u8 *)p0 + 0xf0), 0, p1);
     *(u32 *)((u8 *)p0 + 0x118) = (8 | *(u32 *)((u8 *)p0 + 0x118));
     *(u32 *)((u8 *)p0 + 0x158) = 0;
 }
@@ -933,7 +933,7 @@ void ArcStrm_CloseMemory(void) {
 }
 
 s32 ArcStrm_ReadMemory(s32 p0, s32 p1, s32 p2, s32 p3) {
-    ((s32 (*)())MI_CpuCopy8)((*(u32 *)((u8 *)p0 + 0xac) + (s32)p3));
+    MI_CpuCopy8((const void *)(*(u32 *)((u8 *)p0 + 0xac) + (s32)p3), (void *)p1, p2);
     return (s32)p2;
 }
 

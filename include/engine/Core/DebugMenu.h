@@ -14,7 +14,7 @@ struct DebugMenu {
 extern "C" {
 #endif
 
-void DebugMenu_ctor(void);
+void *DebugMenu_ctor(void *self);
 s32 DebugMenu_IsOpen(void);
 s32 DebugMenu_IsPadEnabled(void);
 void DebugMenu_unk_0203c900(void);

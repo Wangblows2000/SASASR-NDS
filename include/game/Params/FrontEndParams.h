@@ -59,7 +59,7 @@ extern char data_021083cc[];
 
 void FrontEndParams_Load(UnkRef_0204ad64 *o);
 void FrontEndParams_Unload(void);
-void FrontEndParams_GetFile(void);
+s32 FrontEndParams_GetFile(s32 p0);
 s32 FrontEndParams_GetMissionFile(s32 p0);
 
 #ifdef __cplusplus

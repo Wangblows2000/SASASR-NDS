@@ -96,8 +96,8 @@ ScriptEntry *ScriptLibrary_Find(ScriptLibrary *t, u32 k);
 BOOL ScriptLibrary_Insert(ScriptLibrary *t, ScriptEntry *nn);
 BOOL ScriptLibrary_Remove(W10AvlTree *t, W10AvlNode *n);
 void ScriptLibrary_Rebalance(ScriptLibrary *t, W10AvlNode *n);
-void ScriptLibrary_RotateLeftRight(ScriptLibrary *t, W10AvlNode **pp);
-void ScriptLibrary_RotateRightLeft(ScriptLibrary *t, W10AvlNode **pp);
+W10AvlNode *ScriptLibrary_RotateLeftRight(ScriptLibrary *t, W10AvlNode **pp);
+W10AvlNode *ScriptLibrary_RotateRightLeft(ScriptLibrary *t, W10AvlNode **pp);
 
 #ifdef __cplusplus
 }

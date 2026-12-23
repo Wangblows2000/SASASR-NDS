@@ -118,7 +118,7 @@ extern "C" void _ZdlPv(void *p);
 #pragma thumb on
 
 s32 Track_ctor(u8 *p0) {
-    ((s32 (*)(...))Entity_ctor)();
+    Entity_ctor((Entity *)p0);
     *(u32 *)p0 = (u32)Track_vtable;
     *(u32 *)((u8 *)p0 + 0x160) = 0;
     *(u32 *)((u8 *)p0 + 0x164) = 0x10;
@@ -292,8 +292,8 @@ struct Self_02032468_Track_Init {
     Mdl_02032468 *f194;
     Vec_02032468 f198[6];
     Vec_02032468 f1e0[6];
-    u8 f228[2];
-    u8 pad22a[6];
+    u8 f228[6];
+    u8 pad22e[2];
     Bounds_02032468 *f230;
     void *f234;
     void *f238;
@@ -860,13 +860,13 @@ static inline void Add_02033668(s32 *out, const VecFx32 *a, const VecFx32 *b)
 
 static inline void Color_02033668(u32 c)
 {
-    *(vu32 *)0x04000480 = c;
+    DSGE(0x04000480, c);
 }
 
 static inline void Vtx_02033668(s16 x, s16 y, s16 z)
 {
-    *(vu32 *)0x0400048c = (u32)(u16)x | ((u32)(u16)y << 16);
-    *(vu32 *)0x0400048c = (u32)(u16)z;
+    DSGE(0x0400048c, (u32)(u16)x | ((u32)(u16)y << 16));
+    DSGE(0x0400048c, (u32)(u16)z);
 }
 
 #pragma thumb on
@@ -904,9 +904,9 @@ void Track_Draw(Obj_02033668 *o)
     SetTrans_02033668(&gVecZero);
     G3dState_Flush();
     NNS_G3dGeFlushBuffer();
-    *(vu32 *)0x040004a4 = 0x011f00c0;
-    *(vu32 *)0x040004a8 = 0x900000;
-    *(vu32 *)0x040004c4 = 0;
+    DSGE(0x040004a4, 0x011f00c0);
+    DSGE(0x040004a8, 0x900000);
+    DSGE(0x040004c4, 0);
     cx = FX_Mul32x64c(gRenderList->view.eye.x - o->f230->x, *(s64 *)o->f244) >> 12;
     cz = FX_Mul32x64c(gRenderList->view.eye.z - o->f230->z, *(s64 *)o->f24c) >> 12;
     x0 = cx - 4;
@@ -937,7 +937,7 @@ void Track_Draw(Obj_02033668 *o)
     if (z1 >= 48) {
         z1 = 47;
     }
-    *(vu32 *)0x04000500 = 0;
+    DSGE(0x04000500, 0);
     for (; z0 <= z1; z0++) {
         for (x = x0; x <= x1; x++) {
             List_02033668 *list;
@@ -981,7 +981,7 @@ void Track_Draw(Obj_02033668 *o)
             }
         }
     }
-    *(vu32 *)0x04000504 = 0;
+    DSGE(0x04000504, 0);
 }
 
 #pragma thumb reset

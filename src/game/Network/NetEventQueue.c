@@ -9,9 +9,10 @@ void NetEventQueue_SetHeap(u8 *p0, s32 p1) {
     *(u32 *)((u8 *)p0 + 0x8) = p1;
 }
 
-void NetEventQueue_New(u8 *p0, s32 p1, s32 p2) {
+s32 NetEventQueue_New(u8 *p0, s32 p1, s32 p2) {
     s32 t0 = NetHeap_Alloc((u8 *)*(u32 *)((u8 *)p0 + 0x8), (s32)((u8 *)p2 + 0xc), ((u32)((s32)p1 << 0x10) >> 0x10));
     *(u32 *)((u8 *)t0 + 0x8) = p1;
+    return t0;
 }
 
 void NetEventQueue_PushSimple(u8 *p0, s32 p1) {
@@ -57,9 +58,9 @@ void NetEventQueue_Push(u8 *p0, u8 *p1) {
 }
 
 s32 NetEventQueue_Peek(u8 *p0) {
-    OS_DisableInterrupts();
+    s32 enabled = OS_DisableInterrupts();
     s32 t0 = *(u32 *)p0;
-    ((s32 (*)())OS_RestoreInterrupts)();
+    OS_RestoreInterrupts(enabled);
     return t0;
 }
 

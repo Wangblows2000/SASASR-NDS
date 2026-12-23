@@ -124,7 +124,7 @@ void Race_dtor(void) {
 }
 
 s32 Race_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
@@ -135,8 +135,8 @@ static inline void Reg_0202fdf4(const char *s, void (*fn)(void), BOOL flag) {
 }
 
 void Race_RegisterEntityTypes(void) {
-    Reg_0202fdf4(data_02106c70, Track_Create, FALSE);
-    Reg_0202fdf4(data_02106c78, Racer_Create, FALSE);
+    Reg_0202fdf4(data_02106c70, ((void (*)(void))Track_Create), FALSE);
+    Reg_0202fdf4(data_02106c78, ((void (*)(void))Racer_Create), FALSE);
     Reg_0202fdf4(data_02106c68, ((void (*)(void))Prop_Create), FALSE);
     Reg_0202fdf4(data_02106cb4, ((void (*)(void))Projectile_Create), FALSE);
     Reg_0202fdf4(data_02106c80, ((void (*)(void))Pickup_Create), FALSE);
@@ -157,24 +157,26 @@ void Race_RegisterEntityTypes(void) {
     Reg_0202fdf4(data_02106c9c, ((void (*)(void))ASFXProp_Create), FALSE);
 }
 
-void Track_Create(void) {
+s32 Track_Create(void) {
     s32 t0 = (s32)_Znwm(0x2724);
     if (t0 != 0) {
-        ((s32 (*)(...))Track_ctor)();
+        t0 = ((s32 (*)(s32))Track_ctor)(t0);
     }
+    return t0;
 }
 
-void Racer_Create(void) {
+s32 Racer_Create(void) {
     s32 t0 = (s32)_Znwm(0xc74);
     if (t0 != 0) {
-        ((s32 (*)(...))Racer_ctor)();
+        t0 = ((s32 (*)(s32))Racer_ctor)(t0);
     }
+    return t0;
 }
 
 s32 Prop_Create(void) {
     s32 t0 = (s32)_Znwm(0x6c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Prop_vtable;
         *(u32 *)((u8 *)t0 + 0x50) = -1;
         *(u32 *)((u8 *)t0 + 0x64) = 0;
@@ -186,7 +188,7 @@ s32 Prop_Create(void) {
 s32 Projectile_Create(void) {
     s32 t0 = (s32)_Znwm(0xe0);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Projectile_vtable;
         *(u32 *)((u8 *)t0 + 0x5c) = 0;
         *(u32 *)((u8 *)t0 + 0x60) = 0x1000;
@@ -200,7 +202,7 @@ s32 Projectile_Create(void) {
 s32 Pickup_Create(void) {
     s32 t0 = (s32)_Znwm(0x8c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Pickup_vtable;
     }
     return t0;
@@ -209,7 +211,7 @@ s32 Pickup_Create(void) {
 s32 BoostPad_Create(void) {
     s32 t0 = (s32)_Znwm(0x5c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)BoostPad_vtable;
     }
     return t0;
@@ -218,7 +220,7 @@ s32 BoostPad_Create(void) {
 s32 ReplayCamera_Create(void) {
     s32 t0 = (s32)_Znwm(0x54);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)ReplayCamera_vtable;
     }
     return t0;
@@ -227,7 +229,7 @@ s32 ReplayCamera_Create(void) {
 s32 PointLight_Create(void) {
     s32 t0 = (s32)_Znwm(0x5c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)PointLight_vtable;
     }
     return t0;
@@ -236,7 +238,7 @@ s32 PointLight_Create(void) {
 s32 DirectionalLight_Create(void) {
     s32 t0 = (s32)_Znwm(0x54);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)DirectionalLight_vtable;
     }
     return t0;
@@ -245,7 +247,7 @@ s32 DirectionalLight_Create(void) {
 s32 Debris_Create(void) {
     s32 t0 = (s32)_Znwm(0x14c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Debris_vtable;
         *(u32 *)((u8 *)t0 + 0x6c) = 0;
         *(u32 *)((u8 *)t0 + 0x70) = 0;
@@ -258,7 +260,7 @@ s32 Debris_Create(void) {
 s32 LevelProperties_Create(void) {
     s32 t0 = (s32)_Znwm(0x60);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)LevelProperties_vtable;
     }
     return t0;
@@ -267,7 +269,7 @@ s32 LevelProperties_Create(void) {
 s32 TriggerLocator_Create(void) {
     s32 t0 = (s32)_Znwm(0x54);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)TriggerLocator_vtable;
     }
     return t0;
@@ -276,7 +278,7 @@ s32 TriggerLocator_Create(void) {
 s32 Gate_Create(void) {
     s32 t0 = (s32)_Znwm(0x68);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Gate_vtable;
     }
     return t0;
@@ -285,7 +287,7 @@ s32 Gate_Create(void) {
 s32 Trap_Create(void) {
     s32 t0 = (s32)_Znwm(0x158);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Trap_vtable;
         *(u32 *)((u8 *)t0 + 0x6c) = 0;
         *(u32 *)((u8 *)t0 + 0x70) = 0;
@@ -298,7 +300,7 @@ s32 Trap_Create(void) {
 s32 JumpLauncher_Create(void) {
     s32 t0 = (s32)_Znwm(0x84);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)JumpLauncher_vtable;
         *(u32 *)((u8 *)t0 + 0x50) = -1;
     }
@@ -308,7 +310,7 @@ s32 JumpLauncher_Create(void) {
 s32 JumpTarget_Create(void) {
     s32 t0 = (s32)_Znwm(0x50);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)JumpTarget_vtable;
     }
     return t0;
@@ -317,7 +319,7 @@ s32 JumpTarget_Create(void) {
 s32 Collectible_Create(void) {
     s32 t0 = (s32)_Znwm(0x70);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Collectible_vtable;
     }
     return t0;
@@ -326,7 +328,7 @@ s32 Collectible_Create(void) {
 s32 MissionEndMarker_Create(void) {
     s32 t0 = (s32)_Znwm(0x84);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)MissionEndMarker_vtable;
         MinimapItem_ctor((u8 *)(t0 + 0x50));
     }
@@ -336,7 +338,7 @@ s32 MissionEndMarker_Create(void) {
 s32 Firework_Create(void) {
     s32 t0 = (s32)_Znwm(0x6c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)Firework_vtable;
     }
     return t0;
@@ -345,7 +347,7 @@ s32 Firework_Create(void) {
 s32 ASFXProp_Create(void) {
     s32 t0 = (s32)_Znwm(0x9c);
     if (t0 != 0) {
-        ((s32 (*)(...))Entity_ctor)();
+        Entity_ctor((Entity *)t0);
         *(u32 *)t0 = (u32)ASFXProp_vtable;
         *(u32 *)((u8 *)t0 + 0x50) = -1;
         *(u32 *)(t0 + 0x8c) = 0;

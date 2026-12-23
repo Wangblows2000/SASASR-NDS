@@ -78,7 +78,7 @@ s32 UiText_GetLayer(s32 p0);
 s32 UiText_GetSize(void);
 s32 UiText_SetString(s32 p0, s32 p1);
 s32 UiText_SetStringFromPackage(s32 p0, s32 p1, s32 p2);
-void UiText_GetLineWidth(UnkObj_02066600_UiText_GetLineWidth *o);
+u32 UiText_GetLineWidth(UnkObj_02066600_UiText_GetLineWidth *o);
 void UiText_GetBounds(UnkObj_02066654 *o, UnkOut_02066654 *out);
 s32 FX_Mul_UiText(s32 a, s32 b);
 s32 UiText_GetDef(s32 p0);

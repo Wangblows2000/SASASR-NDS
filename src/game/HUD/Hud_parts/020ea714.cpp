@@ -12,7 +12,7 @@ extern Statics_020ea714 sAngleConstants_Hud;
 Statics_020ea714 sAngleConstants_Hud = {
     FxFromFloat(3.14159265f),
     FX_INT(360),
-    FX_Div(FX_Mul(sAngleConstants_Hud.pi, sAngleConstants_Hud.two), sAngleConstants_Hud.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(2),
 };
 }

@@ -529,8 +529,8 @@ void GameData_SetLicenseDataDirty(u8 *p0);
 void GameData_SetWfcDataDirty(s32 p0);
 s32 GameData_IsLicenseSavePending(s32 p0);
 s32 GameData_IsWfcDataDirty(s32 p0);
-void GameData_ClearLicenseSavePending(s32 p0);
-void GameData_ClearWfcDataDirty(s32 p0);
+s32 GameData_ClearLicenseSavePending(s32 p0);
+s32 GameData_ClearWfcDataDirty(s32 p0);
 void GameData_ResetLicenseData(GameData *o);
 void GameData_ResetRaceSetup(UnkStruct_02015f1c *p);
 void GameData_UnlockEverything(GameData *p);
@@ -551,7 +551,7 @@ void FriendRosterAdapter_MergeFriend(FriendRosterAdapter *p, u32 a, u32 b);
 s32 FriendRosterAdapter_GetFriendData(u8 *p0, s32 p1);
 s64 FriendRosterAdapter_GetFriendKey(UnkObj_02016684 *o);
 s32 FriendRosterAdapter_GetUserData(u8 *p0);
-s32 FriendRosterAdapter_AddFriend(u8 *p0);
+s32 FriendRosterAdapter_AddFriend(u8 *p0, s32 p1, s32 p2, s32 p3);
 s32 FriendRosterAdapter_deletingDtor(s32 p0);
 
 #ifdef __cplusplus

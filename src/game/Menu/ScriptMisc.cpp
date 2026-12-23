@@ -41,7 +41,7 @@ void Script_GetRandom(s32 p0, UnkStruct_w15arg *p1) {
 }
 
 void Script_GetVBlankCount(s32 p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_SetUlong)(((u8 *)p1 + 0x14), *(u32 *)0x2fffc3c, *(u32 *)0x2fffc3c);
+    ((s32 (*)(...))ScriptVariant_SetUlong)(((u8 *)p1 + 0x14), *(u32 *)DSSHARED(0x2fffc3c), *(u32 *)DSSHARED(0x2fffc3c));
 }
 
 struct UnkObj_020538f4 {
@@ -74,9 +74,9 @@ void Script_PlaceAfterText(s32 p0, UnkStruct_w15arg *p1) {
     float f;
     s32 i;
     if (x != 0) {
-        f = 0.5f + ((float (*)(u32))_ffltu)(x << 12);
+        f = 0.5f + (float)(x << 12);
     } else {
-        f = ((float (*)(u32))_ffltu)(x << 12) - 0.5f;
+        f = (float)(x << 12) - 0.5f;
     }
     i = ((s32 (*)(s32, s32))FX_Div)((s32)f, 1 << 20);
     n2->x = base + (i + ((s32 (*)(s32, s32))FX_Div)(1 << 13, 1 << 20));
@@ -121,16 +121,16 @@ void Script_PlaceBeforeText(s32 p0, UnkStruct_w15arg *p1) {
     float f;
     s32 i;
     if (x != 0) {
-        f = 0.5f + ((float (*)(u32))_ffltu)(x << 12);
+        f = 0.5f + (float)(x << 12);
     } else {
-        f = ((float (*)(u32))_ffltu)(x << 12) - 0.5f;
+        f = (float)(x << 12) - 0.5f;
     }
     i = ((s32 (*)(s32, s32))FX_Div)((s32)f, 1 << 20);
     i = i + ((s32 (*)(s32, s32))FX_Div)((u32)(1 << 20) >> 4, 1 << 20);
     if (y != 0) {
-        f = 0.5f + ((float (*)(u32))_ffltu)(y << 12);
+        f = 0.5f + (float)(y << 12);
     } else {
-        f = ((float (*)(u32))_ffltu)(y << 12) - 0.5f;
+        f = (float)(y << 12) - 0.5f;
     }
     n2->x = base - i - ((s32 (*)(s32, s32))FX_Div)((s32)f, 1 << 20);
     o2->v23();

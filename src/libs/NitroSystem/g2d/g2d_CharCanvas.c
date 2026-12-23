@@ -588,7 +588,8 @@ void NNS_G2dCharCanvasInitForOBJ1D(void *dst, u32 p1, s32 w, s32 h, u32 p4) {
     ent = &objs_g2d_CharCanvas[sh][sw * 2];
     s.shape = ent[0];
     s.size = ent[1];
-    ((void (*)(void *, u32, s32, s32, u32, void *, UnkShape_020c50e4))InitCharCanvas)(dst, p1, w, h, p4, kVTableOBJ1D_g2d_CharCanvas, s);
+    s.pad = 0;
+    InitCharCanvas(dst, p1, w, h, p4, (s32)kVTableOBJ1D_g2d_CharCanvas, *(s32 *)&s);
 }
 
 void NNS_G2dMapScrToCharText(u16 *scr, s32 w, s32 h, s32 x, s32 y, s32 scrW, u32 chr, u32 pal) {

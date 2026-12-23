@@ -213,7 +213,7 @@ extern u8 sFileSystem[];
 
 void FileSystem_Init(void);
 BOOL FileSystem_Exists(const char *path);
-void FileReader_ctor(u8 *p0);
+void *FileReader_ctor(u8 *p0);
 UnkStruct_02005334 *FileReader_dtor(UnkStruct_02005334 *self);
 BOOL FileReader_Open(Obj_02005374 *o, SpeechQueueEntry *path);
 s32 FileReader_Read(UnkStruct_02005468 *self, void *dst, s32 len);

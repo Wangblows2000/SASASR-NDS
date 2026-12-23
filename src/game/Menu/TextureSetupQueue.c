@@ -29,10 +29,10 @@ void TextureSetupQueue_Update(UnkStruct_0204a04c *o) {
         h = o->a.data[0];
         e = o->b.data[0];
         if (h == e->fc4) {
-            r = ((void * (*)(void *, void *, void *))ResourceManager_GetResource)(gResourceManager, e->fb8, e->fa4);
+            r = ResourceManager_GetResource(gResourceManager, *(NameHash *)&e->fb8, *(NameHash *)&e->fa4);
             h = (void *)NNS_G3dGetTex(h);
             NNS_G3dBindMdlSet((UnkMdlSet_020c5e68 *)NNS_G3dGetMdlSet(r), h);
-            ((void (*)(void *, void *, void *))ResourceManager_ReleaseResource)(gResourceManager, e->fb8, e->fa4);
+            ResourceManager_ReleaseResource(gResourceManager, *(NameHash *)&e->fb8, *(NameHash *)&e->fa4);
             e->fbc--;
         }
         o->b.n--;

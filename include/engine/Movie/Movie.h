@@ -38,8 +38,8 @@ extern ScreenFade *gScreenFade;
 extern Movie sMovie;
 extern u8 sMovieAlarm[];
 
-void Movie_Alloc(s32 p0);
-void Movie_Free(s32 p0);
+void *Movie_Alloc(u32 p0);
+void Movie_Free(void *p0);
 void Movie_PlayIntro(void);
 void Movie_Play(void *arg, u8 mode);
 void Movie_RunPlayback(const char *path);

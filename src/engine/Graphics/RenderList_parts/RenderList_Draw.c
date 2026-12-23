@@ -1,6 +1,12 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
 #include "base.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#define STEPS(e, n) LocalSplit_StepsFor(e, n)   /* two views: animate once per frame */
+#else
+#define STEPS(e, n) (n)
+#endif
 
 typedef struct D11c_01fff010 D11c_01fff010;
 typedef struct Display Display;
@@ -301,7 +307,11 @@ void RenderList_Draw(Scene_01fff010_RenderList_Draw *self, s32 n)
     MTX_Copy43To44_(&data_027e00f0, &view44);
     MTX_Concat44(&view44, &data_027e00a4, &clip);
     Frustum_FromClipMatrix(self->planes, &clip, 1);
+#ifdef PLATFORM_DC
+    for (layer = gLocalFirstLayer; layer <= gLocalLastLayer; layer++) {
+#else
     for (layer = 0; layer < 4; layer++) {
+#endif
         if (self->enabled[layer]) {
             count = self->counts[layer];
             if (count != 0 && kLayerBeginFuncs[layer] != NULL) {
@@ -311,12 +321,12 @@ void RenderList_Draw(Scene_01fff010_RenderList_Draw *self, s32 n)
                 e = self->items[layer][i];
                 if (e->f4 && (e->f8 < 0 || self->groups[e->f8])) {
                     if (!e->GetBounds(&pos, &radius, &range)) {
-                        e->Draw(n, 0);
+                        e->Draw(STEPS(e, n), 0);
                         if (e->fe == 2) {
                             SceneLight_Apply(gSceneLight);
                         }
                     } else if (Visible_01fff010(self->planes, &pos, radius, range, &depth)) {
-                        e->Draw(n, depth);
+                        e->Draw(STEPS(e, n), depth);
                         if (e->fe == 2) {
                             SceneLight_Apply(gSceneLight);
                         }

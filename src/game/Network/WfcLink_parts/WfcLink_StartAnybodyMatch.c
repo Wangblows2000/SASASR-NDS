@@ -20,7 +20,7 @@ WfcLinkStatics sWfcLinkState = {0};
 void WfcLink_StartAnybodyMatch(WfcLink *p, u8 *arg) {
     p->matchMode = 0;
     DWC_AddMatchKeyString(0, &data_021081e4, (*(UnkStruct_0210817c *)&sWfcMatchKeyStrings).f4);
-    sWfcLinkState.intKey = *(vu32 *)0x02fffc3c;
+    sWfcLinkState.intKey = *(vu32 *)DSSHARED(0x02fffc3c);
     DWC_AddMatchKeyInt(0, &data_021081ec, (u32)&sWfcLinkState.intKey);
     DWC_AddMatchKeyInt(0, &data_021081c4, (u32)&sWfcLinkState);
     DWC_AddMatchKeyString(0, &data_021081d0, (*(UnkStruct_0210817c *)&sWfcMatchKeyStrings).f0);

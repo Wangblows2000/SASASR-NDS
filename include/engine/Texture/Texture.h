@@ -52,7 +52,7 @@ extern char data_02107c20[];
 extern char data_02107c28[];
 extern char data_02107c34[];
 
-void Texture_Load(NameHash a, u32 b, u32 c, u32 d, u32 e);
+UnkStruct_0203a4f8 *Texture_Load(NameHash a, u32 b, u32 c, u32 d, u32 e);
 UnkStruct_0203a4f8 *Texture_LoadEx(NameHash hash, const char *name, s32 a2, s32 a3, s32 a4, u8 a5, NameHash key);
 Texture *Texture_dtor(Texture *self);
 Texture *Texture_deletingDtor(Texture *self);

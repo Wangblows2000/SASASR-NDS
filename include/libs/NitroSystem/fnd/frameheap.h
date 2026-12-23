@@ -18,7 +18,7 @@ typedef struct W42HeapHead_InitFrameHeap W42HeapHead_InitFrameHeap;
 typedef struct W42Link W42Link;
 typedef struct W42List W42List;
 
-#define FRAME_COUNTER         (*(vu32 *)0x02fffc3c)   /* vblank count, all times below use it */
+#define FRAME_COUNTER         (*(vu32 *)DSSHARED(0x02fffc3c))   /* vblank count, all times below use it */
 
 struct NNSiFndFrmHeapHead {
     /* 000 */ void *headAllocator;  /* next address from the start */
@@ -89,7 +89,7 @@ void *AllocFromTail_frameheap(UnkFrm_020c07fc *f, u32 size, s32 align);
 void FreeHead(UnkStruct_020c0838 *heap);
 void FreeTail(UnkStruct_020c0848 *heap);
 void *NNS_FndCreateFrmHeapEx(void *start, u32 size, u16 opt);
-void NNS_FndDestroyFrmHeap(void);
+void NNS_FndDestroyFrmHeap(s32 p0);
 void *NNS_FndAllocFromFrmHeapEx(void *heap, u32 size, s32 align);
 void NNS_FndFreeToFrmHeap(s32 p0, s32 p1);
 

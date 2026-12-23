@@ -78,7 +78,7 @@ struct UnkClass_02022850 : VCls {
 extern "C" u8 *gRace;
 extern "C" void Race_CountStillRacing(void *);
 extern "C" void MissionMode_UpdateStars(void *, s32);
-extern "C" void GateList_Update(void *);
+extern "C" void GateList_Update(void *, void *);
 extern "C" void MissionMode_StoreResult(void *);
 extern "C" void Race_SetState(void *, s32);
 extern "C" void Hud_HideOverlays(void *);
@@ -92,7 +92,7 @@ extern "C" void MissionAvoidMode_Update(UnkClass_02022850 *p) {
     Race_CountStillRacing(gRace);
     MissionMode_UpdateStars(p, 0);
     if (p->f8[0xacc] == 0) {
-        GateList_Update(p->fc);
+        GateList_Update(p->fc, p->f8);
     }
     if (p->f8[0xacc] != 0) {
         p->v7c();

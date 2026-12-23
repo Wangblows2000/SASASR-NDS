@@ -48,7 +48,7 @@ s32 iSAL1_PlaybackItem_Play(u8 *p0);
 s32 iSAL1_PlaybackItem_Stop(void);
 s32 iSAL1_PlaybackItem_Pause(void);
 s32 iSAL1_PlaybackItem_Resume(void);
-s32 iSAL1_PlaybackItem_Update(s32 p0);
+s32 iSAL1_PlaybackItem_Update(s32 p0, s32 dt);
 s32 iSAL1_PlaybackItem_UpdateFromGroups(UnkObj_0205971c *o);
 s32 iSAL1_PlaybackItem_Serialise(iSAL1_Item *o, void **out, s32 *size);
 s32 iSAL1_PlaybackItem_unk_0205989c(void);

@@ -37,7 +37,7 @@ struct MissionResult {
 extern "C" {
 #endif
 
-void MissionResult_ctor(u8 *p0);
+s32 MissionResult_ctor(u8 *p0);
 void MissionResult_SetMissionId(u8 *p0, s32 p1);
 void MissionResult_SetCharacter(u8 *p0, s32 p1);
 void MissionResult_SetDistance(u8 *p0, s32 p1);

@@ -18,11 +18,12 @@ void *Model_Create(void *res, ...)
     return p;
 }
 
-void Model_CreateWithLods(s32 p0, s32 p1) {
+void *Model_CreateWithLods(s32 p0, s32 p1) {
     s32 t0 = (s32)_Znwm(0x88);
     if (t0 != 0) {
-        Model_ctor((UnkStruct_020394b4 *)t0, (ModelData **)p0, p1);
+        t0 = (s32)Model_ctor((UnkStruct_020394b4 *)t0, (ModelData **)p0, p1);
     }
+    return (void *)t0;
 }
 
 extern "C" {

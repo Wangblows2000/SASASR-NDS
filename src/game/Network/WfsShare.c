@@ -57,12 +57,12 @@ s32 WfsShare_ctor(u8 *p0, s32 p1) {
     return (s32)p0;
 }
 
-void WfsShare_GetCurrentBitmap(void) {
-    WFS_GetCurrentBitmap();
+s32 WfsShare_GetCurrentBitmap(void) {
+    return WFS_GetCurrentBitmap();
 }
 
-void WfsShare_GetBusyBitmap(void) {
-    WFS_GetBusyBitmap();
+s32 WfsShare_GetBusyBitmap(void) {
+    return WFS_GetBusyBitmap();
 }
 
 s32 WfsShare_HasReceivedPacket(void) {
@@ -139,8 +139,7 @@ void WfsShare_Update(WfsShare *p)
             }
         }
         if (p->isParent != 0 && p->isLinkReady != 0) {
-            NetManager_GetHostLink((*(void * *)data_027e018c));
-            ((void (*)(void))WirelessHostLink_RequestStartParent)();
+            WirelessHostLink_RequestStartParent(NetManager_GetHostLink((*(void * *)data_027e018c)));
             p->packetSize = 0x100;
             WFS_InitParent(5, ((void (*)(u32))WfsShare_StateCallback), ((void * (*)(u32, u32, u32))WfsShare_Allocate), (u32)p, 0x100, 0, 1);
             WFS_EnableSync(0);

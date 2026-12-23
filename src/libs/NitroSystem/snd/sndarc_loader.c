@@ -147,7 +147,7 @@ void *NNSi_SndArcLoadFile(u32 idx, void (*cb)(void *, u32, u32, u32), u32 arg0, 
 }
 
 s32 LoadSeq(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)())NNS_SndArcGetFileAddress)();
+    s32 t0 = NNS_SndArcGetFileAddress(p0);
     s32 v1 = t0;
     if (t0 == 0) {
         s32 v2;
@@ -169,7 +169,7 @@ s32 LoadSeq(s32 p0, s32 p1, s32 p2) {
 }
 
 s32 LoadBank(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)())NNS_SndArcGetFileAddress)();
+    s32 t0 = NNS_SndArcGetFileAddress(p0);
     s32 v1 = t0;
     if (t0 == 0) {
         s32 v2;
@@ -191,7 +191,7 @@ s32 LoadBank(s32 p0, s32 p1, s32 p2) {
 }
 
 s32 LoadWaveArc(s32 p0, s32 p1, s32 p2) {
-    s32 t0 = ((s32 (*)())NNS_SndArcGetFileAddress)();
+    s32 t0 = NNS_SndArcGetFileAddress(p0);
     s32 v1 = t0;
     if (t0 == 0) {
         s32 v2;

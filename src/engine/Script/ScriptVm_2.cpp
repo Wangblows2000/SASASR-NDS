@@ -38,12 +38,12 @@ extern "C" u32 ScriptVm_PopUint(ScriptVm *vm) {
     case 4:
         return vm->values[i];
     case 5: {
-        s32 n = ((s32 (*)(u32))atoi)(vm->values[i]);
+        s32 n = ((s32 (*)(const char *))atoi)((const char *)vm->values[i]);
         VMRefString_Release((u8 *)(vm->values[vm->top] - 2));
         return n;
     }
     case 6:
-        return ((s32 (*)(u32))atoi)(vm->values[i]);
+        return ((s32 (*)(const char *))atoi)((const char *)vm->values[i]);
     case 7:
         return 0;
     default: {
@@ -89,7 +89,7 @@ extern "C" void ScriptVm_PopString(UnkVal_02069f08 *out, ScriptVm *vm) {
         buf[0] = 0;
         break;
     case 1:
-        ((void (*)(char *, u32))ScriptVm_FormatFloat)(buf, vm->values[i]);
+        ScriptVm_FormatFloat(buf, *(float *)&vm->values[i]);
         break;
     case 2:
         ScriptVm_FormatInt((s32)buf, vm->values[i]);
@@ -133,7 +133,7 @@ extern "C" void ScriptVm_PopString(UnkVal_02069f08 *out, ScriptVm *vm) {
         break;
     }
     }
-    p = ((u32 (*)(const char *))VMRefString_Create)(buf) + 2;
+    p = VMRefString_Create((s32)buf) + 2;
     out->h.v = p;
     out->type = 5;
     ((void (*)(UnkHandle_02069f08, u32))ScriptValue_AddRef)(out->h, 5);
@@ -143,24 +143,24 @@ void ScriptVm_PopVariant(u8 *p0, u8 *p1) {
     *(u16 *)((u8 *)p1 + 0x16) = (*(u16 *)((u8 *)p1 + 0x16) - 0x1);
     *(u32 *)p0 = 0;
     *(u32 *)((u8 *)p0 + 0x4) = 0;
-    ((s32 (*)(...))ScriptVariant_SetValue)(p0, (*(u32 *)((u8 *)p1 + 0xc) + (*(u16 *)((u8 *)p1 + 0x16) << 2)), *(u8 *)((u8 *)*(u32 *)((u8 *)p1 + 0x10) + *(u16 *)((u8 *)p1 + 0x16)), *(u16 *)((u8 *)p1 + 0x16));
-    ((s32 (*)(...))ScriptValue_Release)(*(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + (*(u16 *)((u8 *)p1 + 0x16) << 2)), *(u8 *)((u8 *)*(u32 *)((u8 *)p1 + 0x10) + *(u16 *)((u8 *)p1 + 0x16)), *(u16 *)((u8 *)p1 + 0x16));
+    ScriptVariant_SetValue(p0, (u8 *)(*(u32 *)((u8 *)p1 + 0xc) + (*(u16 *)((u8 *)p1 + 0x16) << 2)), *(u8 *)((u8 *)*(u32 *)((u8 *)p1 + 0x10) + *(u16 *)((u8 *)p1 + 0x16)));
+    ScriptValue_Release(*(UnkVal_func_0206c21c *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + (*(u16 *)((u8 *)p1 + 0x16) << 2)), *(u8 *)((u8 *)*(u32 *)((u8 *)p1 + 0x10) + *(u16 *)((u8 *)p1 + 0x16)));
 }
 
-void ScriptVm_PopFloatThunk(void) {
-    ((s32 (*)(...))ScriptVm_PopFloat)();
+float ScriptVm_PopFloatThunk(ScriptVm *vm) {
+    return ScriptVm_PopFloat(vm);
 }
 
-void ScriptVm_PopIntThunk(void) {
-    ((s32 (*)(...))ScriptVm_PopInt)();
+s32 ScriptVm_PopIntThunk(ScriptVm *vm) {
+    return ScriptVm_PopInt(vm);
 }
 
-void ScriptVm_PopBoolThunk(void) {
-    ((s32 (*)(...))ScriptVm_PopBool)();
+BOOL ScriptVm_PopBoolThunk(ScriptVm *vm) {
+    return ScriptVm_PopBool((UnkVm_0206b4d4 *)vm);
 }
 
-void ScriptVm_PopUintThunk(void) {
-    ((s32 (*)(...))ScriptVm_PopUint)();
+u32 ScriptVm_PopUintThunk(ScriptVm *vm) {
+    return ScriptVm_PopUint(vm);
 }
 
 #pragma thumb reset
@@ -212,39 +212,39 @@ extern "C" s32 ScriptVariant_ToInt(const UnkVar_w15 *v) {
     }
 }
 
-void ScriptOp_PopInt(void) {
-    ScriptVm_PopIntThunk();
+s32 ScriptOp_PopInt(void *vm) {
+    return ScriptVm_PopIntThunk((ScriptVm *)vm);
 }
 
-void ScriptOp_PopFloat(void) {
-    ScriptVm_PopFloatThunk();
+float ScriptOp_PopFloat(void *vm) {
+    return ScriptVm_PopFloatThunk((ScriptVm *)vm);
 }
 
-void ScriptOp_PopUint(void) {
-    ScriptVm_PopUintThunk();
+u32 ScriptOp_PopUint(void *vm) {
+    return ScriptVm_PopUintThunk((ScriptVm *)vm);
 }
 
-void ScriptOp_PopString(void) {
-    ((s32 (*)(...))ScriptVm_PopString)();
+void ScriptOp_PopString(ScriptVariant *out, void *vm) {
+    ScriptVm_PopString((UnkVal_02069f08 *)out, (ScriptVm *)vm);
 }
 
-void ScriptOp_PopBool(void) {
-    ScriptVm_PopBoolThunk();
+BOOL ScriptOp_PopBool(void *vm) {
+    return ScriptVm_PopBoolThunk((ScriptVm *)vm);
 }
 
-void ScriptVm_Alloc(s32 p0, s32 p1, s32 p2) {
-    ((s32 (*)(...))ScriptHeap_Alloc)(p1, p2, p2);
+s32 ScriptVm_Alloc(s32 p0, s32 p1, s32 p2) {
+    return ScriptHeap_Alloc(p1);
 }
 
 void ScriptVm_Free(s32 p0, s32 p1) {
-    ((s32 (*)(...))ScriptHeap_Free)(p1, p1);
+    ScriptHeap_Free(p1);
 }
 
 void ScriptOp_Nop(void) {
 }
 
 void ScriptOp_Not(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopBool)();
+    s32 t0 = ScriptOp_PopBool((void *)p0);
     s32 v1 = 1;
     if (t0 != 0) {
         v1 = 0;
@@ -260,7 +260,7 @@ void ScriptOp_Not(s32 p0) {
 #pragma thumb on
 void ScriptOp_ToString(void *vm) {
     ScriptVariant t;
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&t, vm);
+    ScriptOp_PopString(&t, vm);
     ScriptVm_PushVariant((UnkVm_0206c5a0 *)vm, &t);
     ScriptVariant_dtor((s32)&t);
 }
@@ -273,15 +273,15 @@ void ScriptOp_ToString(void *vm) {
 void ScriptOp_ToHash(void *vm) {
     ScriptVariant t;
     const char *s;
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&t, vm);
+    ScriptOp_PopString(&t, vm);
     s = (const char *)t.value;
     ScriptVm_PushUint((u8 *)vm, Hash_Lookup2((const u8 *)s, strlen(s), 0x04c11db7));
     ScriptVariant_dtor((s32)&t);
 }
 
 void ScriptOp_LessIntUint(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopUint)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    s32 t0 = ScriptOp_PopUint((void *)p0);
+    s32 t1 = ScriptOp_PopInt((void *)p0);
     s32 v2 = t1;
     if (t1 < 0) {
         v2 = 0;
@@ -294,8 +294,8 @@ void ScriptOp_LessIntUint(s32 p0) {
 }
 
 void ScriptOp_LessUintInt(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopInt)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopUint)(p0);
+    s32 t0 = ScriptOp_PopInt((void *)p0);
+    s32 t1 = ScriptOp_PopUint((void *)p0);
     s32 v2 = t0;
     if (t0 < 0) {
         v2 = 0;
@@ -308,8 +308,8 @@ void ScriptOp_LessUintInt(s32 p0) {
 }
 
 void ScriptOp_LessEqualIntUint(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopUint)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    s32 t0 = ScriptOp_PopUint((void *)p0);
+    s32 t1 = ScriptOp_PopInt((void *)p0);
     s32 v2 = t1;
     if (t1 < 0) {
         v2 = 0;
@@ -322,8 +322,8 @@ void ScriptOp_LessEqualIntUint(s32 p0) {
 }
 
 void ScriptOp_LessEqualUintInt(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopInt)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopUint)(p0);
+    s32 t0 = ScriptOp_PopInt((void *)p0);
+    s32 t1 = ScriptOp_PopUint((void *)p0);
     s32 v2 = t0;
     if (t0 < 0) {
         v2 = 0;
@@ -336,8 +336,8 @@ void ScriptOp_LessEqualUintInt(s32 p0) {
 }
 
 void ScriptOp_GreaterIntUint(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopUint)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    s32 t0 = ScriptOp_PopUint((void *)p0);
+    s32 t1 = ScriptOp_PopInt((void *)p0);
     s32 v2 = t1;
     if (t1 < 0) {
         v2 = 0;
@@ -350,8 +350,8 @@ void ScriptOp_GreaterIntUint(s32 p0) {
 }
 
 void ScriptOp_GreaterUintInt(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopInt)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopUint)(p0);
+    s32 t0 = ScriptOp_PopInt((void *)p0);
+    s32 t1 = ScriptOp_PopUint((void *)p0);
     s32 v2 = t0;
     if (t0 < 0) {
         v2 = 0;
@@ -364,8 +364,8 @@ void ScriptOp_GreaterUintInt(s32 p0) {
 }
 
 void ScriptOp_GreaterEqualIntUint(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopUint)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    s32 t0 = ScriptOp_PopUint((void *)p0);
+    s32 t1 = ScriptOp_PopInt((void *)p0);
     s32 v2 = t1;
     if (t1 < 0) {
         v2 = 0;
@@ -378,8 +378,8 @@ void ScriptOp_GreaterEqualIntUint(s32 p0) {
 }
 
 void ScriptOp_GreaterEqualUintInt(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptOp_PopInt)();
-    s32 t1 = ((s32 (*)(...))ScriptOp_PopUint)(p0);
+    s32 t0 = ScriptOp_PopInt((void *)p0);
+    s32 t1 = ScriptOp_PopUint((void *)p0);
     s32 v2 = t0;
     if (t0 < 0) {
         v2 = 0;
@@ -400,8 +400,8 @@ void ScriptOp_GreaterEqualUintInt(s32 p0) {
 void ScriptOp_EqualString(void *vm) {
     ScriptVariant a;
     ScriptVariant b;
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&a, vm);
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&b, vm);
+    ScriptOp_PopString(&a, vm);
+    ScriptOp_PopString(&b, vm);
     ScriptVm_PushInt((u8 *)vm, strcmp((const char *)b.value, (const char *)a.value) == 0);
     ScriptVariant_dtor((s32)&b);
     ScriptVariant_dtor((s32)&a);
@@ -415,22 +415,22 @@ void ScriptOp_EqualString(void *vm) {
 void ScriptOp_NotEqualString(void *vm) {
     ScriptVariant a;
     ScriptVariant b;
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&a, vm);
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&b, vm);
+    ScriptOp_PopString(&a, vm);
+    ScriptOp_PopString(&b, vm);
     ScriptVm_PushInt((u8 *)vm, strcmp((const char *)b.value, (const char *)a.value) != 0);
     ScriptVariant_dtor((s32)&b);
     ScriptVariant_dtor((s32)&a);
 }
 
 void ScriptOp_LogicalAnd(void *vm) {
-    BOOL a = ((BOOL (*)(void *))ScriptOp_PopInt)(vm);
-    BOOL b = ((BOOL (*)(void *))ScriptOp_PopInt)(vm);
+    BOOL a = ScriptOp_PopInt(vm);
+    BOOL b = ScriptOp_PopInt(vm);
     ScriptVm_PushInt((u8 *)vm, a && b);
 }
 
 void ScriptOp_LogicalOr(void *vm) {
-    BOOL a = ((BOOL (*)(void *))ScriptOp_PopInt)(vm);
-    BOOL b = ((BOOL (*)(void *))ScriptOp_PopInt)(vm);
+    BOOL a = ScriptOp_PopInt(vm);
+    BOOL b = ScriptOp_PopInt(vm);
     ScriptVm_PushInt((u8 *)vm, a || b);
 }
 #pragma thumb reset
@@ -445,8 +445,8 @@ void ScriptOp_ConcatNilString(void *vm) {
     ScriptVariant b;
     const char *sb;
     u32 lb, la;
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&a, vm);
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&b, vm);
+    ScriptOp_PopString(&a, vm);
+    ScriptOp_PopString(&b, vm);
     sb = (const char *)b.value;
     lb = strlen(sb);
     la = strlen((const char *)a.value);
@@ -468,8 +468,8 @@ void ScriptOp_ConcatString(void *vm) {
     ScriptVariant b;
     const char *sb;
     u32 lb, la;
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&a, vm);
-    ((void (*)(ScriptVariant *, void *))ScriptOp_PopString)(&b, vm);
+    ScriptOp_PopString(&a, vm);
+    ScriptOp_PopString(&b, vm);
     sb = (const char *)b.value;
     lb = strlen(sb);
     la = strlen((const char *)a.value);
@@ -481,20 +481,20 @@ void ScriptOp_ConcatString(void *vm) {
 }
 
 void ScriptOp_False(s32 p0) {
-    ((s32 (*)(...))ScriptOp_PopInt)();
-    ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    ScriptOp_PopInt((void *)p0);
+    ScriptOp_PopInt((void *)p0);
     ScriptVm_PushInt((u8 *)p0, 0);
 }
 
 void ScriptOp_True(s32 p0) {
-    ((s32 (*)(...))ScriptOp_PopInt)();
-    ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    ScriptOp_PopInt((void *)p0);
+    ScriptOp_PopInt((void *)p0);
     ScriptVm_PushInt((u8 *)p0, 1);
 }
 
 void ScriptOp_Nil(s32 p0) {
-    ((s32 (*)(...))ScriptOp_PopInt)();
-    ((s32 (*)(...))ScriptOp_PopInt)(p0);
+    ScriptOp_PopInt((void *)p0);
+    ScriptOp_PopInt((void *)p0);
     ScriptVm_PushVariant((UnkVm_0206c5a0 *)p0, (const ScriptVariant *)((u8 *)&kScriptNil));
 }
 
@@ -552,12 +552,12 @@ int ScriptVm_FormatFloat(char *buf, float x)
     return n;
 }
 
-void ScriptVm_FormatInt(s32 p0, s32 p1) {
-    OS_SPrintf((void *)p0, (const char *)data_0210bf04, p1);
+s32 ScriptVm_FormatInt(s32 p0, s32 p1) {
+    return OS_SPrintf((void *)p0, (const char *)data_0210bf04, p1);
 }
 
-void ScriptVm_FormatUint(s32 p0, s32 p1) {
-    OS_SPrintf((void *)p0, (const char *)data_0210bf08, p1);
+s32 ScriptVm_FormatUint(s32 p0, s32 p1) {
+    return OS_SPrintf((void *)p0, (const char *)data_0210bf08, p1);
 }
 
 #pragma thumb reset

@@ -27,7 +27,7 @@ extern "C" void _ZdlPv(void *p);
 #pragma thumb on
 
 s32 JumpLauncher_Init(u8 *p0) {
-    ((s32 (*)(...))Entity_Init)();
+    Entity_Init((Entity *)p0);
     *(u32 *)((u8 *)p0 + 0x50) = -1;
     *(u32 *)((u8 *)p0 + 0x54) = 0;
     return 1;
@@ -248,12 +248,12 @@ void JumpLauncher_GetTypeHash(NameHash *out) {
 }
 
 s32 JumpLauncher_dtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 JumpLauncher_deletingDtor(s32 p0) {
-    ((s32 (*)(...))Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

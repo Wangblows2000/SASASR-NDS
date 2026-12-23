@@ -150,7 +150,7 @@ s32 *v = p1->val; UiSceneManager_SetAnimProgress(((u8 *)&gUiSceneManager), ((A2_
 }
 
 void Script_SetAnimProgress(s32 p0, A_Script_SetAnimProgress *p1) {
-s32 *v = p1->val; UiSceneManager_SetAnimProgress(((u8 *)&gUiSceneManager), ((A2_Script_SetAnimProgress *)p1)->val[0], v[1], v[2], v[3]);
+s32 *v = p1->val; UiSceneManager_SetAnimProgress(((u8 *)&gUiSceneManager), ((A2_Script_SetAnimProgress *)p1)->val[0], v[1], v[2], *(float *)&v[3]);
 }
 
 void Script_ShowObject(s32 p0, u8 *p1) {
@@ -191,8 +191,7 @@ void Script_SetObjectAlpha(s32 p0, u8 *p1) {
     ((s32 (*)())UiSceneManager_SetAnimOverrides)(((u8 *)&gUiSceneManager), *(u32 *)*(u32 *)((u8 *)p1 + 0xc), 0xf0);
     s32 t0 = ((s32 (*)())UiSceneManager_EditTransform)(((u8 *)&gUiSceneManager), *(u32 *)*(u32 *)((u8 *)p1 + 0xc));
     if (t0 != 0) {
-        ((s32 (*)())_fmul)(0x437f0000, *(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4));
-        s32 t1 = ((s32 (*)())_ffixu)();
+        s32 t1 = (u32)(255.0f * *(float *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4));
         *(u8 *)((u8 *)t0 + 0xb) = t1;
     }
 }
@@ -225,11 +224,9 @@ void Script_SetObjectColour(void *unused, UnkArg_02055c9c *arg)
 void Script_SetObjectPosition(s32 p0, u8 *p1) {
     s32 t0 = ((s32 (*)())UiSceneManager_EditTransform)(((u8 *)&gUiSceneManager), *(u32 *)*(u32 *)((u8 *)p1 + 0xc));
     if (t0 != 0) {
-        ((s32 (*)())_fdiv)(*(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4), 0x44f00000);
-        s32 t1 = ((s32 (*)())_ffix)();
+        s32 t1 = (s32)(*(float *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4) / 1920.0f);
         *(u32 *)((u8 *)t0 + 0xc) = t1;
-        ((s32 (*)())_fdiv)(*(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x8), 0x44870000);
-        s32 t2 = ((s32 (*)())_ffix)();
+        s32 t2 = (s32)(*(float *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x8) / 1080.0f);
         *(u32 *)((u8 *)t0 + 0x10) = t2;
     }
 }
@@ -237,9 +234,9 @@ void Script_SetObjectPosition(s32 p0, u8 *p1) {
 void Script_SetObjectScale(s32 p0, u8 *p1) {
     s32 t0 = ((s32 (*)())UiSceneManager_EditTransform)(((u8 *)&gUiSceneManager), *(u32 *)*(u32 *)((u8 *)p1 + 0xc));
     if (t0 != 0) {
-        s32 t1 = ((s32 (*)())_ffix)(*(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4));
+        s32 t1 = (s32)*(float *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4);
         *(u32 *)((u8 *)t0 + 0x14) = t1;
-        s32 t2 = ((s32 (*)())_ffix)(*(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x8));
+        s32 t2 = (s32)*(float *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x8);
         *(u32 *)((u8 *)t0 + 0x18) = t2;
     }
 }
@@ -247,7 +244,7 @@ void Script_SetObjectScale(s32 p0, u8 *p1) {
 void Script_SetObjectRotation(s32 p0, u8 *p1) {
     s32 t0 = ((s32 (*)())UiSceneManager_EditTransform)(((u8 *)&gUiSceneManager), *(u32 *)*(u32 *)((u8 *)p1 + 0xc));
     if (t0 != 0) {
-        s32 t1 = ((s32 (*)())_ffix)(*(u32 *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4));
+        s32 t1 = (s32)*(float *)((u8 *)*(u32 *)((u8 *)p1 + 0xc) + 0x4);
         *(u32 *)((u8 *)t0 + 0x20) = t1;
     }
 }
@@ -335,7 +332,7 @@ void Script_IsPointInBounds(s32 p0, UnkStruct_w15arg *p1) {
 void Script_GetObjectText(s32 p0, u8 *p1) {
     s32 t0 = ((s32 (*)())UiSceneManager_GetText)(((u8 *)&gUiSceneManager), *(u32 *)*(u32 *)((u8 *)p1 + 0xc));
     if (t0 != 0) {
-        s32 t1 = ((s32 (*)())VMRefString_Create)();
+        s32 t1 = ((s32 (*)())VMRefString_Create)(t0);
         ScriptVariant_SetRefString(((u8 *)p1 + 0x14), t1);
     }
 }

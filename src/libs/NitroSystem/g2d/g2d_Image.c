@@ -66,10 +66,10 @@ void NNS_G2dLoadImage1DMapping(NNSG2dCharacterData *img, u32 addr, u32 type, NNS
     case 0:
         break;
     case 1:
-        *(vu32 *)0x04000000 = (*(vu32 *)0x04000000 & 0xffcfffef) | mode;
+        *(vu32 *)DSREG(0x04000000) = (*(vu32 *)DSREG(0x04000000) & 0xffcfffef) | mode;
         break;
     case 2:
-        *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & 0xffcfffef) | mode;
+        *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & 0xffcfffef) | mode;
         break;
     }
     DC_FlushRange(img->pRawData, img->szByte);
@@ -106,10 +106,10 @@ void NNS_G2dLoadImage2DMapping(NNSG2dCharacterData *img, u32 addr, u32 type, NNS
     case 0:
         break;
     case 1:
-        *(vu32 *)0x04000000 = (*(vu32 *)0x04000000 & 0xffcfffef) | mode;
+        *(vu32 *)DSREG(0x04000000) = (*(vu32 *)DSREG(0x04000000) & 0xffcfffef) | mode;
         break;
     case 2:
-        *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & 0xffcfffef) | mode;
+        *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & 0xffcfffef) | mode;
         break;
     }
     DC_FlushRange(img->pRawData, img->szByte);

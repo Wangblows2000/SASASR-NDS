@@ -50,8 +50,8 @@ void NNS_G3dGeBufferOP_N(u32 op, const u32 *params, u32 n) {
     } else {
         WaitDma2(st);
     }
-    *(vu32 *)0x04000400 = op;
-    MIi_CpuSend32(params, (volatile void *)0x04000400, n * 4);
+    *(vu32 *)DSREG(0x04000400) = op;
+    MIi_CpuSend32(params, (volatile void *)DSREG(0x04000400), n * 4);
 }
 
 #pragma thumb reset

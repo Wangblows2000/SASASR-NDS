@@ -121,4 +121,10 @@ BOOL DWCi_IsNodeListValid(void);
 }
 #endif
 
+#ifdef PLATFORM_DC
+/* No network on the Dreamcast, see dwc_account.h. */
+static inline s32 DcNoWfc_DWC_GetNumConnectionHost(void) { return 0; }
+#define DWC_GetNumConnectionHost DcNoWfc_DWC_GetNumConnectionHost
+#endif
+
 #endif /* LIBS_DWC_MAIN_DWC_MAIN_H */

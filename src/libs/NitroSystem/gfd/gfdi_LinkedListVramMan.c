@@ -89,8 +89,8 @@ s32 NNSi_GfdAddNewFreeBlock(u8 *p0, u8 *p1, s32 p2, s32 p3) {
     return 0;
 }
 
-void NNSi_GfdAllocLnkVram(s32 p0, s32 p1, s32 p2, s32 p3) {
-    NNSi_GfdAllocLnkVramAligned((W42VBlk **)p0, (W42VBlk **)p1, (u32 *)p2, p3, 0);
+BOOL NNSi_GfdAllocLnkVram(s32 p0, s32 p1, s32 p2, s32 p3) {
+    return NNSi_GfdAllocLnkVramAligned((W42VBlk **)p0, (W42VBlk **)p1, (u32 *)p2, p3, 0);
 }
 
 static inline W42VBlk *W69VBlk_Pop(W42VBlk **list) {

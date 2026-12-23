@@ -54,6 +54,15 @@
 #include "libs/NitroSDK/fx/fx_sincos.h"
 #include "libs/NitroSDK/fx/fx_vec.h"
 #include "libs/NitroSDK/os/os_cache.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#define IS_SECOND_PLAYER() (LocalPlayer_Current() == 1)
+/* Camera, fade and rumble below are those of this racer's player, whoever causes the hit. */
+#define PLAYER_SCOPE(racer) LocalPlayerScope playerScope(racer)
+#else
+#define PLAYER_SCOPE(racer) ((void)0)
+#define IS_SECOND_PLAYER() FALSE
+#endif
 
 typedef struct Blk_02029784 Blk_02029784;
 typedef struct Cam_0202887c Cam_0202887c;
@@ -647,6 +656,7 @@ extern "C" void Racer_OnRacerCollision(UnkRacer_02027f0c_Racer_OnRacerCollision 
             return;
         case 18:
             if (r->f97c == 0) {
+                PLAYER_SCOPE(r);
                 if ((*(UnkG6c_02027f0c_Racer_OnRacerCollision * *)&gRace)->f48->target == (Entity *)r) {
                     gScreenFade->enabled = 1;
                     ScreenFade_FadeTo((u8 *)gScreenFade, 0x7fff, 0x1f, 0x2000);
@@ -656,6 +666,7 @@ extern "C" void Racer_OnRacerCollision(UnkRacer_02027f0c_Racer_OnRacerCollision 
             }
             return;
         case 1: {
+            PLAYER_SCOPE(r);
             Hit_02027f0c(r);
             if (r->f930 == 0) {
                 if ((*(UnkG6c_02027f0c_Racer_OnRacerCollision * *)&gRace)->f77c == 2) {
@@ -701,6 +712,7 @@ extern "C" void Racer_OnRacerCollision(UnkRacer_02027f0c_Racer_OnRacerCollision 
                     Update_02027f0c(&(*(UnkG64_02027f0c * *)&gGameData)->sub);
                 }
             }
+            PLAYER_SCOPE(o);
             Hit_02027f0c(o);
             if (o->f930 == 0) {
                 if ((*(UnkG6c_02027f0c_Racer_OnRacerCollision * *)&gRace)->f77c == 2) {
@@ -771,6 +783,7 @@ static inline u32 Rand32_w13(Random *c, u32 max) {
 #pragma thumb on
 void Racer_JoltBody(Racer *self)
 {
+    PLAYER_SCOPE(self);
     BOOL a, b;
 
     if ((*(UnkStruct_02028528_obj **)((*(u8 * *)&gRace) + 0x48))->f24 == self)
@@ -868,6 +881,7 @@ static inline void SubEq_02028634(Vec_02028634 &a, const Vec_02028634 &b)
 #pragma thumb on
 void Racer_SpinOutFromNormal(UnkRacer_02028634_Racer_SpinOutFromNormal *p, const Vec_02028634 *n, const fx32 *pscale)
 {
+    PLAYER_SCOPE(p);
     fx32 d;
     fx32 scale;
     fx32 inv;
@@ -949,6 +963,7 @@ static inline fx32 FX_Mul_0202887c(fx32 a, fx32 b)
 
 void Racer_SpinOut(Racer *o, fx32 *p)
 {
+    PLAYER_SCOPE(o);
     VecFx32 v;
     fx32 s;
     BOOL f;
@@ -1002,6 +1017,7 @@ void Racer_FlipOut(UnkStruct_02028a4c *self)
 {
     VecFx32 v;
 
+    PLAYER_SCOPE(self);
     Racer_SetDriveState((Obj_02029364_Racer_SetDriveState *)self, 3);
     RacerCounters_Add((UnkStruct_02020900 *)self->f7b4, 4, 1);
     self->f85a = 0;
@@ -1076,7 +1092,7 @@ void Racer_StartJump(Racer *p, const VecFx32 *a, const VecFx32 *b)
 
 static inline BOOL IsBoot2_02028c50(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline s32 Abs_02028c50(s32 v)
@@ -1156,7 +1172,7 @@ void Debug_Printf(const char *fmt, ...)
 
 static inline BOOL IsTwl_02028d84(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline BOOL Near_02028d84(Race *g, Obj_02028d84 *o)
@@ -1229,7 +1245,7 @@ void Racer_PlayAttackVoice(Obj_02028d84 *o, Obj_02028d84 *other)
 
 static inline BOOL IsBoot2_02028f58(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline s32 Abs_02028f58(s32 v)
@@ -1285,7 +1301,7 @@ void Racer_PlayResultVoice(Racer *self, s32 a1)
 
 static inline BOOL IsTwo_02029038(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void Racer_PlayIntroVoice(Racer *p)
@@ -1484,6 +1500,7 @@ static inline void Scale_02029364(s32 *out, const Vec_02029364_Racer_SetDriveSta
 
 void Racer_SetDriveState(Obj_02029364_Racer_SetDriveState *o, s32 state)
 {
+    PLAYER_SCOPE(o);
     s32 cur = o->state;
 
     if (state == cur || (cur == 4 && state != 0))
@@ -1707,7 +1724,7 @@ void Racer_ResetPathNode(s32 p0) {
 
 s32 Racer_AddRaceTime(Racer *p, s32 a)
 {
-    if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c)) == 0) {
+    if (NetManager_GetRemoteLinkType((u8 *)(*(void * *)data_027e018c)) == 0) {
         p->raceTime += a;
     } else {
         p->netTimeOffset += a;
@@ -2062,7 +2079,7 @@ extern "C" void Racer_UpdatePickup(u8 *o)
         ((void (*)(u32, s32, s32))STAudio_Play)(0x60c4cf08, 0, 0);
         if (I32(o, 0x834) == 0) {
             skip = FALSE;
-            if (*(vu16 *)0x02fffc40 == 2)
+            if (*(vu16 *)DSSHARED(0x02fffc40) == 2)
                 skip = TRUE;
             if (!skip) {
                 Announce_0202999c(o);
@@ -2463,7 +2480,7 @@ void Racer_CompleteLap(Obj_0202ab14 *o)
         }
     }
     o->f898 = 0;
-    if (o->f834 == 0) {
+    if (o->f834 == 0 && !IS_SECOND_PLAYER()) {
         SetTime_0202ab14(&(*(G64_0202ab14 * *)&gGameData)->rec, o->fac0, o->fa98);
         (*(G64_0202ab14 * *)&gGameData)->rec.n = o->fac0 + 1;
         if ((*(G64_0202ab14 * *)&gGameData)->rec.lim == 0 || o->fac0 + 1 != (*(G64_0202ab14 * *)&gGameData)->rec.lim) {
@@ -2534,8 +2551,8 @@ void Racer_CompleteLap(Obj_0202ab14 *o)
         o->bc25 = 1;
     }
     o->trail[0].n = 0;
-    if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c))) {
-        o->fa9c = *(vu32 *)0x02fffc3c;
+    if (NetManager_GetRemoteLinkType((u8 *)(*(void * *)data_027e018c))) {
+        o->fa9c = *(vu32 *)DSSHARED(0x02fffc3c);
     }
     o->fa98 = 0;
     o->fab0 = 0;
@@ -2750,6 +2767,7 @@ struct G64_0202b428 {
 
 void Racer_FinishRace(Racer *obj, u8 a1, BOOL a2)
 {
+    PLAYER_SCOPE(obj);
     u32 n;
     u32 v;
     s32 i;
@@ -2771,7 +2789,7 @@ void Racer_FinishRace(Racer *obj, u8 a1, BOOL a2)
         v = obj->gridIndex + 1;
     } else if (n == obj->gridIndex) {
         v = 0;
-    } else if (obj->gridIndex > n) {
+    } else {
         v = obj->gridIndex;
     }
     ResultList_SetFinished((u8 *)RaceResults_GetCurrent((s32)gRaceResults), v, a1);
@@ -2879,7 +2897,11 @@ s32 Racer_IsCameraTarget(s32 p0) {
     if (*(u32 *)((u8 *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x48) + 0x24) == (s32)p0) {
         return 1;
     }
+#ifdef PLATFORM_DC
+    return LocalSplit_IsViewed((const void *)p0);
+#else
     return 0;
+#endif
 }
 
 void Racer_unk_0202b8a8(void) {
@@ -3482,7 +3504,7 @@ extern "C" void Racer_ApplyNetState(Racer *r, VecFx32 *a, VecFx32 *b, Mtx_0202c6
     s32 dx, dy, dz;
     s32 n;
 
-    (void)((*(vu16 *)0x04000130 | *(vu16 *)0x02ffffa8) ^ 0x2fff);
+    (void)((*(vu16 *)DSREG(0x04000130) | *(vu16 *)DSSHARED(0x02ffffa8)) ^ 0x2fff);
     dx = Abs_0202c660(a->x - r->base.pos.x);
     dy = Abs_0202c660(a->y - r->base.pos.y);
     dz = Abs_0202c660(a->z - r->base.pos.z);
@@ -3703,7 +3725,7 @@ void RacerController_SendState(Self_0202ca2c_RacerController_SendState *self)
     Sub_0202ca2c *sub;
 
     rec = (Rec_0202ca2c_RacerController_SendState *)NetSession_GetPlayerData(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)), self->kart->fba0);
-    now = *(u32 *)0x02fffc3c;
+    now = *(u32 *)DSSHARED(0x02fffc3c);
     rec->time = now - NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
     rec->pos = self->kart->pos;
     rec->vel = self->kart->fa60;
@@ -3848,6 +3870,7 @@ BOOL Racer_UpdateSoundSource(void *unused, UnkStruct_0202cf00 *s, Vec_0202cf00 *
         s->f0 -= 300;
         if (s->f0 <= 0) {
             s->f0 = 0;
+            tmp.x = 0; /* never set in the original */
             s->v.x = tmp.x;
             s->v.y = 0x7d0000;
             s->v.z = 0;
@@ -3955,6 +3978,7 @@ void Racer_UpdateOpponentSound(UnkObj_0202cfb0 *o) {
         }
     }
     Racer_UpdateSoundSource(o, (UnkStruct_0202cf00 *)o->f67c, (Vec_0202cf00 *)&o->r690);
+    r2[0] = 0; /* never set in the original */
     r2[1] = 0x7d0000;
     r2[2] = 0;
     CopyRes_0202cfb0(&o->r690, (UnkRes_0202cfb0 *)r2);
@@ -4527,7 +4551,7 @@ void Racer_AddTripleShotVictim(s32 p0, s32 p1, s32 p2) {
                     if (t0 != t1) {
                         if (t0 != (s32)p1) {
                             if (t1 != (s32)p1) {
-                                ((s32 (*)(...))SaveData_UnlockChallenge)((*(u32 *)((u8 *)&gGameData) + 0x174), 0x21, t0, ((s32)p2 << 3));
+                                SaveData_UnlockChallenge((SaveData *)(*(u32 *)((u8 *)&gGameData) + 0x174), 0x21);
                             }
                         }
                     }

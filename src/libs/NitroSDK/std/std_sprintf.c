@@ -67,7 +67,7 @@ void string_put_string(SBuf_w189 *b, const char *s, s32 n)
 }
 #pragma thumb reset
 
-#define ARG(ap, T) (*(T *)(((ap) += sizeof(T)) - sizeof(T)))
+#define ARG(ap, T) __builtin_va_arg(ap, T)
 
 enum {
     F_SPACE = 0x1,
@@ -84,7 +84,7 @@ enum {
 
 /* Bounded string formatter (vsnprintf-like); returns the untruncated length. */
 #pragma thumb on
-s32 STD_TVSNPrintf(char *dst, u32 len, const char *fmt, char *ap)
+s32 STD_TVSNPrintf(char *dst, u32 len, const char *fmt, __builtin_va_list ap)
 {
     char digits[24];
     FmtOut_w607 out;

@@ -157,7 +157,7 @@ static inline void setB(VecFx32 *v) {
 }
 
 static inline void PolyAttr(int light, int polyMode, int cullMode, int polygonID, int alpha, int misc) {
-    *(vu32 *)0x040004a4 = (u32)(light | (polyMode << 4) | (cullMode << 6) | misc | (polygonID << 24) | (alpha << 16));
+    DSGE(0x040004a4, (u32)(light | (polyMode << 4) | (cullMode << 6) | misc | (polygonID << 24) | (alpha << 16)));
 }
 
 void EntityShadow_Draw(EntityShadow *p) {
@@ -175,8 +175,8 @@ void EntityShadow_Draw(EntityShadow *p) {
         n = c->f4 + 1;
         c->f4 = n;
         PolyAttr(0, 0, 3, n % 63, id, 0x8000);
-        *(vu32 *)0x040004c4 = 0x8000;
-        *(vu32 *)0x040004c0 = 0x8000 | p->colour;
+        DSGE(0x040004c4, 0x8000);
+        DSGE(0x040004c0, 0x8000 | p->colour);
         MI_SendGXCommand((u32)(*(void * *)GXi_DmaId), (const void *)(*(UnkStruct_021151c8_0203c608 *)&sShadowResources).f8, (*(UnkStruct_021151c8_0203c608 *)&sShadowResources).f4);
     }
 }

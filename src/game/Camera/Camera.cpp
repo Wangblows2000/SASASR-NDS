@@ -327,8 +327,8 @@ s32 Fx_GetRaw_Camera(u8 *p0) {
     return *(u32 *)p0;
 }
 
-s32 Fx_MulAssignRaw_Camera(u8 *p0) {
-    s32 t0 = ((s32 (*)(...))FX_Mul)(*(u32 *)p0);
+s32 Fx_MulAssignRaw_Camera(u8 *p0, s32 p1) {
+    s32 t0 = FX_Mul(*(u32 *)p0, p1);
     *(u32 *)p0 = t0;
     return (s32)p0;
 }
@@ -486,8 +486,8 @@ void CameraManager_SetTarget(u8 *p0, s32 p1) {
     *(u32 *)((u8 *)p0 + 0x24) = p1;
 }
 
-void CameraManager_GetTrackSection(u8 *p0) {
-    ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)p0 + 0x1c) + 0x4))(*(u32 *)((u8 *)p0 + 0x1c), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)p0 + 0x1c) + 0x4));
+s32 CameraManager_GetTrackSection(u8 *p0) {
+    return ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)p0 + 0x1c) + 0x4))(*(u32 *)((u8 *)p0 + 0x1c), *(u32 *)((u8 *)*(u32 *)*(u32 *)((u8 *)p0 + 0x1c) + 0x4));
 }
 
 s32 Camera_GetTrackSection(void) {

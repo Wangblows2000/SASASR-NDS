@@ -2,20 +2,12 @@
 #include "libs/NitroSDK/fx/fx_mtx44.h"
 #include "libs/NitroSDK/fx/fx_cp.h"
 
-// asm: MTX-style identity: stmia block stores C never emits
-
-asm void MTX_Identity44_(void *m) {
-    mov r2, #0x1000
-    mov r3, #0
-    stmia r0!, {r2, r3}
-    mov r1, #0
-    stmia r0!, {r1, r3}
-    stmia r0!, {r1, r2, r3}
-    stmia r0!, {r1, r3}
-    stmia r0!, {r1, r2, r3}
-    stmia r0!, {r1, r3}
-    stmia r0!, {r1, r2}
-    bx lr
+void MTX_Identity44_(void *m) {
+    fx32 *p = m;
+    s32 i;
+    for (i = 0; i < 16; i++) {
+        p[i] = i % 5 == 0 ? 0x1000 : 0;
+    }
 }
 
 #define DOT4(c0, c1, c2, c3) \
@@ -89,8 +81,8 @@ void MTX_Concat44(const Mtx44 *a, const Mtx44 *b, Mtx44 *ab)
 
 static inline void DivStart_020cd588(fx32 numer, fx32 denom)
 {
-    *(u64 *)0x04000290 = (u64)numer << 32;
-    *(u64 *)0x04000298 = (u32)denom;
+    *(u64 *)DSREG(0x04000290) = (u64)numer << 32;
+    *(u64 *)DSREG(0x04000298) = (u32)denom;
 }
 
 void MTX_PerspectiveW(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, fx32 scaleW, Mtx44_020cd588 *mtx)
@@ -98,7 +90,7 @@ void MTX_PerspectiveW(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, f
     fx32 cot;
     s64 t;
 
-    cot = ((fx32 (*)(fx32, fx32))FX_Div)(fovyCos, fovySin);
+    cot = FX_Div(fovyCos, fovySin);
     DivStart_020cd588(0x1000, n - f);
     if (scaleW != 0x1000) {
         cot = cot * scaleW / 0x1000;
@@ -128,8 +120,8 @@ void MTX_PerspectiveW(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, f
 
 static inline void DivStart_020cd6d4(fx32 x)
 {
-    *(volatile u64 *)0x04000290 = (u64)0x1000 << 32;
-    *(volatile u64 *)0x04000298 = (u32)x;
+    *(volatile u64 *)DSREG(0x04000290) = (u64)0x1000 << 32;
+    *(volatile u64 *)DSREG(0x04000298) = (u32)x;
 }
 
 static inline fx32 Mul_020cd6d4(s64 a, fx32 b)

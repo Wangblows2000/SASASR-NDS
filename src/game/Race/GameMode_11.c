@@ -4,6 +4,9 @@
 #include "game/Race/Race.h"
 #include "game/Racer/Racer.h"
 #include "game/Results/ResultsPanel.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct UnkStruct_02030c44_Race_SetState UnkStruct_02030c44_Race_SetState;
 
@@ -50,14 +53,26 @@ void NetRaceMode_Update(UnkStruct_02023b90 *p) {
                 (*(u8 * *)&gRace)[0x785] = 1;
                 Race_SetTimer((s32)(*(u8 * *)&gRace), 0x708, 0);
             }
+#ifndef PLATFORM_DC
             if (e == p->f8) {
                 Race_SetState((UnkStruct_02030c44_Race_SetState *)(*(u8 * *)&gRace), 3);
                 ((void (*)(void *))Hud_HideOverlays)(*(void **)((*(u8 * *)&gRace) + 0x4c));
                 ResultsPanel_Open(*(void **)((*(u8 * *)&gRace) + 0x58), *(u32 *)(e + 0xb58));
                 Race_SendRacerResult((Race *)(*(u8 * *)&gRace), (Racer *)e);
             }
+#endif
         }
     }
+#ifdef PLATFORM_DC
+    /* The results open when both humans are done; the timer then ends the race of the others. */
+    if (p->f8[0xacc] != 0 && LocalSession_AreHumansFinished()) {
+        Race_SetState((UnkStruct_02030c44_Race_SetState *)(*(u8 * *)&gRace), 3);
+        Hud_HideOverlays();
+        ResultsPanel_Open(*(void **)((*(u8 * *)&gRace) + 0x58), *(u32 *)(p->f8 + 0xb58));
+        LocalMode_SendResults();
+        Race_SetTimer((s32)(*(u8 * *)&gRace), 1, 0);
+    }
+#endif
 }
 #pragma thumb reset
 

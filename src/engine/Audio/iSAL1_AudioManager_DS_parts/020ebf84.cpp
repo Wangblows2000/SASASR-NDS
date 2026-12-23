@@ -13,6 +13,6 @@ Statics_020ebf84 sAngleConstants_iSAL1_AudioManager_DS = {
     FX_INT(360),
     FxFromFloat(3.14159265f),
     FX_INT(2),
-    FX_Div(FX_Mul(sAngleConstants_iSAL1_AudioManager_DS.pi, sAngleConstants_iSAL1_AudioManager_DS.two), sAngleConstants_iSAL1_AudioManager_DS.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
 };
 }

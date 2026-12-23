@@ -105,15 +105,15 @@ UnkStruct_0205a5c0 *iSAL1_Streamer_DS_ctor(UnkStruct_0205a5c0 *p, u32 a, u32 b, 
 s32 iSAL1_Streamer_DS_dtor(s32 p0);
 s32 iSAL1_Streamer_DS_deletingDtor(s32 p0);
 void iSAL1_Streamer_DS_Reset(iSAL1_Streamer_DS *p);
-s32 iSAL1_Streamer_DS_Acquire(void);
-s32 iSAL1_Streamer_DS_Release(void);
+s32 iSAL1_Streamer_DS_Acquire(u8 *p0);
+s32 iSAL1_Streamer_DS_Release(u8 *p0);
 s32 iSAL1_Streamer_DS_Open(UnkStruct_0205a6a0 *p, UnkStruct_0205a6a0_sub *s);
 s32 iSAL1_Streamer_DS_Close(u8 *p0);
 s32 iSAL1_Streamer_DS_Play(u8 *p0);
 s32 iSAL1_Streamer_DS_Stop(u8 *p0);
 s32 iSAL1_Streamer_DS_Pause(iSAL1_Streamer_DS *p);
 s32 iSAL1_Streamer_DS_Resume(s32 p0);
-s32 iSAL1_Streamer_DS_Update(UnkStruct_0205a7f0 *p);
+s32 iSAL1_Streamer_DS_Update(UnkStruct_0205a7f0 *p, s32 dt);
 s32 iSAL1_Streamer_DS_ApplyVolume(u8 *p0);
 s32 iSAL1_Streamer_DS_ApplyFreq(UnkStruct_0205a8c0_iSAL1_Streamer_DS_ApplyFreq *p);
 s32 iSAL1_Streamer_DS_ApplyPosition(UnkStruct_0205a920_iSAL1_Streamer_DS_ApplyPosition *p);

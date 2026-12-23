@@ -589,6 +589,7 @@ struct Fx_02035a50 {
     s32 v;
     Fx_02035a50(s32 a) : v(a) {}
 };
+extern "C" Fx_02035a50 data_0210724c;
 static inline Fx_02035a50 operator-(const Fx_02035a50 &a) { return Fx_02035a50(-a.v); }
 static inline Fx_02035a50 operator-(const Fx_02035a50 &a, const Fx_02035a50 &b) { return Fx_02035a50(a.v - b.v); }
 static inline Fx_02035a50 &operator+=(Fx_02035a50 &a, const Fx_02035a50 &b) { a.v += b.v; return a; }
@@ -628,7 +629,6 @@ struct Obj_02035a50_Trap_UpdateEnemy {
     s32 f144;
 };
 
-typedef struct { u8 pad[0x20]; Fx_02035a50 f20; } K_02035a50_Trap_UpdateEnemy;
 
 #define ABSZ_(a, z) ((a) < (z) ? -(a) : (a))
 #define ABS_02035a50(a) ((a) < 0 ? -(a) : (a))
@@ -731,7 +731,7 @@ void Trap_UpdateEnemy(Obj_02035a50_Trap_UpdateEnemy *o)
         }
     } else if (o->f120 == 1) {
         o->f110 += o->f118;
-        if (ABSZ_(o->f114 - o->f110, (*(Fx_02035a50 *)data_021071ac)) <= ABSZ_(o->f118, (*(K_02035a50_Trap_UpdateEnemy *)&kTrapHashMonkeyBall).f20)) {
+        if (ABSZ_(o->f114 - o->f110, (*(Fx_02035a50 *)data_021071ac)) <= ABSZ_(o->f118, data_0210724c)) {
             o->f120 = 2;
             o->f110 = o->f114;
             AnimPlayer_Play((Obj_02004b18 *)o->f40->f10, o->f144, 0, 0x1000, 4, 0);
@@ -959,7 +959,8 @@ struct UnkHash_020362ec {
 
 struct UnkItem_020362ec {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual UnkHash_020362ec v4();
+    virtual void GetTypeHash();
+    UnkHash_020362ec v4() { UnkHash_020362ec r; ((void (*)(UnkHash_020362ec *, void *))(*(void ***)this)[4])(&r, this); return r; }
 };
 
 struct UnkArg_020362ec_Trap_OnProjectileHit {

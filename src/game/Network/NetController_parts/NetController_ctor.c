@@ -24,7 +24,7 @@ typedef struct {
     u8 pad4[0x40 - 4];
 } UnkHead_0201b280;
 
-inline void *operator new(unsigned long, void *p) { return p; }
+inline void *operator new(__SIZE_TYPE__, void *p) { return p; }
 
 struct UnkSub_0201b280 {
     UnkStruct_0201b280 *owner;

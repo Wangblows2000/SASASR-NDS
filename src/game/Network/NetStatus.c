@@ -44,7 +44,7 @@ void NetStatus_Reset(void) {
 
 s32 NetStatus_HasRecentDisconnect(s32 p0) {
     if ((7 & *(u32 *)((u8 *)((u8 *)&sNetStatus) + 0xc)) != 0) {
-        if ((u32)(*(u32 *)0x2fffc3c - *(u32 *)((u8 *)((u8 *)&sNetStatus) + 0x8)) < (u32)(s32)p0) {
+        if ((u32)(*(u32 *)DSSHARED(0x2fffc3c) - *(u32 *)((u8 *)((u8 *)&sNetStatus) + 0x8)) < (u32)(s32)p0) {
             return 1;
         }
     }
@@ -67,14 +67,13 @@ void NetStatus_OnEvent(void *unused, WfcConfig *m)
         u8 n = ((u8 *)&m->records)[0];
         RaceResults_RemoveWinPlayer(gRaceResults, n);
         if ((*(State_0203ff20 *)&sNetStatus).busy == 0) {
-            NetManager_GetSession((*(void * *)data_027e018c));
-            if (((s32 (*)(void))NetSession_GetRemotePlayerMask)() == 0) {
+            if (NetSession_GetRemotePlayerMask((u8 *)NetManager_GetSession((*(void * *)data_027e018c))) == 0) {
                 (*(State_0203ff20 *)&sNetStatus).state = 2;
-                (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)0x02fffc3c;
+                (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)DSSHARED(0x02fffc3c);
                 (*(State_0203ff20 *)&sNetStatus).flags |= 6;
             } else {
                 (*(State_0203ff20 *)&sNetStatus).state = 1;
-                (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)0x02fffc3c;
+                (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)DSSHARED(0x02fffc3c);
                 (*(State_0203ff20 *)&sNetStatus).flags |= 2;
             }
             (*(State_0203ff20 *)&sNetStatus).slot = n;
@@ -88,7 +87,7 @@ void NetStatus_OnEvent(void *unused, WfcConfig *m)
             return;
         }
         (*(State_0203ff20 *)&sNetStatus).state = 3;
-        (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)0x02fffc3c;
+        (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)DSSHARED(0x02fffc3c);
         (*(State_0203ff20 *)&sNetStatus).flags |= 7;
         return;
     case 13: {
@@ -99,7 +98,7 @@ void NetStatus_OnEvent(void *unused, WfcConfig *m)
         MI_CpuCopy8(((u8 *)&m->recordSize), &b, 4);
         NetStatus_SetError(a, b);
         (*(State_0203ff20 *)&sNetStatus).state = 4;
-        (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)0x02fffc3c;
+        (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)DSSHARED(0x02fffc3c);
         (*(State_0203ff20 *)&sNetStatus).flags |= 8;
         return;
     }
@@ -109,17 +108,15 @@ void NetStatus_OnEvent(void *unused, WfcConfig *m)
         case 0:
             break;
         case 2:
-            NetManager_GetClientLink((*(void * *)data_027e018c));
-            ((void (*)(void))WirelessClientLink_GetWmError)();
+            WirelessClientLink_GetWmError(NetManager_GetClientLink((*(void * *)data_027e018c)));
             (*(State_0203ff20 *)&sNetStatus).state = 5;
-            (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)0x02fffc3c;
+            (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)DSSHARED(0x02fffc3c);
             (*(State_0203ff20 *)&sNetStatus).flags |= 0x10;
             return;
         case 1:
-            NetManager_GetHostLink((*(void * *)data_027e018c));
-            ((void (*)(void))WirelessHostLink_GetWmError)();
+            WirelessHostLink_GetWmError(NetManager_GetHostLink((*(void * *)data_027e018c)));
             (*(State_0203ff20 *)&sNetStatus).state = 5;
-            (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)0x02fffc3c;
+            (*(State_0203ff20 *)&sNetStatus).time = *(vu32 *)DSSHARED(0x02fffc3c);
             (*(State_0203ff20 *)&sNetStatus).flags |= 0x10;
             break;
         case 3:

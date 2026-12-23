@@ -33,8 +33,8 @@ extern "C" void _ZdlPv(void *p);
 
 #pragma thumb on
 
-UnkStruct_0205c434 *iSAL2_SounderGroup_ctor(UnkStruct_0205c434 *p) {
-    ((void (*)(UnkStruct_0205c434 *))iSAL2_Noise_ctor)(p);
+UnkStruct_0205c434 *iSAL2_SounderGroup_ctor(UnkStruct_0205c434 *p, s32 name, s32 manager) {
+    ((void (*)(UnkStruct_0205c434 *, s32, s32))iSAL2_Noise_ctor)(p, name, manager);
     p->vtbl = iSAL2_SounderGroup_vtable;
     p->fb0 = (UnkSub_0205c434 *)((void * (*)(u32, u32, u32))Audio_Alloc)(8, 1, 0);
     p->fb0->f4 = 0;
@@ -167,7 +167,7 @@ BOOL iSAL2_SounderGroup_SetPerfType(UnkStruct_0205c5c0 *p, s32 v) {
 
 struct UnkEnt_0205c674 {
     UnkEnt_0205c674() {}
-    void *operator new(unsigned long sz) { return ((void * (*)(u32, u32, u32))Audio_Alloc)(sz, 1, 0); }
+    void *operator new(__SIZE_TYPE__ sz) { return ((void * (*)(u32, u32, u32))Audio_Alloc)(sz, 1, 0); }
     s32 f0;
     s32 f4;
     s32 f8;

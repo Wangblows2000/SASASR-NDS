@@ -1,376 +1,42 @@
-// asm: hand-written ARM YUV->RGB555 block converter (mid-function push of computed regs, sp writeback spill, post-indexed negative byte loads); not C-producible
+// hand-written ARM in the original (4:2:0 YCoCg -> RGB555 converter), here in C
 #include <nitro/types.h>
 #include "libs/Mobiclip/Mods/mods_ycocg2rgb.h"
+#include "libs/Mobiclip/Mods/ModsDecoder.h"
 
-asm void Mods_ConvertYCoCgToRgb555(void *ctx) {
-    stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
-    ldr r8, [r0, #0xc]
-    ldr r9, [r0, #0x10]
-    ldr r10, [r0, #0x14]
-    ldr r3, [r0, #0x18]
-    mov r4, #0x100
-    rsb r5, r9, r4, lsl #1
-    sub r6, r4, r9, lsr #1
-    sub r7, r8, r9
-    mov r7, r7, lsl #1
-    stmfd sp!, {r5, r6, r7, r8, r9, r10}
-    ldr r1, [r0, #4]
-    ldr r2, [r0, #8]
-    ldr r0, [r0]
-    add r3, r3, #0x100
-    add lr, r2, r8
-@L2060534:
-    str r10, [sp, #-4]!
-    ldr r10, [sp, #0x14]
-@L206053c:
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    ldrb r5, [r1], #0x80
-    ldrb r6, [r1], #-0x7f
-    ldrb r4, [r0], #1
-    sub r5, r5, #0x80
-    sub r6, r6, #0x80
-    add r7, r3, r6
-    sub r6, r5, r6
-    add r6, r6, r3
-    sub r5, r6, r5, lsl #1
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    sub r4, r4, #4
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #1
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [r2], #4
-    sub r4, r4, #4
-    ldrb r8, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    ldrb r4, [r0], #-0xff
-    add r8, r11, r8, lsl #5
-    add r8, r8, r12, lsl #10
-    orr r8, r8, #0x8000
-    ldrb r9, [r7, r4]
-    ldrb r11, [r6, r4]
-    ldrb r12, [r5, r4]
-    add r8, r8, r9, lsl #21
-    add r8, r8, r11, lsl #16
-    add r8, r8, r12, lsl #26
-    orr r8, r8, #0x80000000
-    str r8, [lr], #4
-    subs r10, r10, #0x10
-    bgt @L206053c
-    ldr r10, [sp], #4
-    ldr r5, [sp]
-    ldr r6, [sp, #4]
-    ldr r7, [sp, #8]
-    add r0, r0, r5
-    add r1, r1, r6
-    add r2, r2, r7
-    add lr, lr, r7
-    subs r10, r10, #2
-    bgt @L2060534
-    add sp, sp, #0x18
-    ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, pc}
+#define MODS_RGB555(r, g, b, y) ((r)[y] + ((g)[y] << 5) + ((b)[y] << 10) | 0x8000)
+
+/* Luma and chroma lines are 0x100 bytes apart; Co is in the left, Cg in the right 0x80 bytes.
+ * Each 2x2 block has one chroma pair; the -4 on one diagonal is a dither. */
+void Mods_ConvertYCoCgToRgb555(void *ctx) {
+    const ModsDrawContext *c = (const ModsDrawContext *)ctx;
+    const u8 *luma = c->luma;
+    const u8 *chroma = c->chroma;
+    const u8 *table = c->rgb5ClampTable + 0x100;
+    u16 *dst0 = c->dst;
+    s32 height = c->height;
+    do {
+        u16 *dst1 = (u16 *)((u8 *)dst0 + c->dstStride);
+        s32 x = 0;
+        do {
+            s32 co = chroma[x >> 1] - 0x80;
+            s32 cg = chroma[(x >> 1) + 0x80] - 0x80;
+            const u8 *g = table + cg;
+            const u8 *r = table + (co - cg);
+            const u8 *b = r - co * 2;
+            s32 y;
+            y = luma[x];
+            dst0[x] = MODS_RGB555(r, g, b, y);
+            y = luma[x + 1] - 4;
+            dst0[x + 1] = MODS_RGB555(r, g, b, y);
+            y = luma[x + 0x100] - 4;
+            dst1[x] = MODS_RGB555(r, g, b, y);
+            y = luma[x + 0x101];
+            dst1[x + 1] = MODS_RGB555(r, g, b, y);
+            x += 2;
+        } while ((x & 0xf) != 0 || x < (s32)c->width);
+        luma += 0x200;
+        chroma += 0x100;
+        dst0 = (u16 *)((u8 *)dst0 + c->dstStride * 2);
+        height -= 2;
+    } while (height > 0);
 }

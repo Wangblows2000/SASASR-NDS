@@ -9,6 +9,9 @@
 #include "game/Race/RacerCounters.h"
 #include "game/Racer/Racer.h"
 #include "game/Results/ResultsPanel.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct UnkEnt_02023f34 UnkEnt_02023f34;
 typedef struct UnkStruct_02030c44_Race_SetState UnkStruct_02030c44_Race_SetState;
@@ -40,6 +43,11 @@ extern "C" {
 
 void NetEliminatorMode_Update(UnkObj_02023f34 *o)
 {
+#ifdef PLATFORM_DC
+    if (LocalMode_UpdateEliminator(o)) {
+        return;
+    }
+#endif
     s32 r = Race_CountStillRacing((Race *)(*(u8 * *)&gRace));
     s32 d = *(s32 *)((*(u8 * *)&gRace) + 0x774) - *(s32 *)(o->f8 + 0xb58);
 
@@ -56,7 +64,7 @@ void NetEliminatorMode_Update(UnkObj_02023f34 *o)
         Race_SetState((UnkStruct_02030c44_Race_SetState *)(*(u8 * *)&gRace), 3);
         ((void (*)(void *))Hud_HideOverlays)(*(void **)((*(u8 * *)&gRace) + 0x4c));
         ResultsPanel_Open((ResultsPanel *)*(void **)((*(u8 * *)&gRace) + 0x58), *(s32 *)(o->f8 + 0xb58));
-        o->f10 = *(u32 *)0x02fffc3c;
+        o->f10 = *(u32 *)DSSHARED(0x02fffc3c);
     } else if (r == *(s32 *)(o->f8 + 0xb58)) {
         o->v27();
     }
@@ -70,7 +78,7 @@ void NetEliminatorMode_EliminateDisconnectedRacers(void) {
     for (i = 0; i < *(s32 *)((*(u8 * *)&gRace) + 0x774); i++) {
         u8 *e = (u8 *)gRacers[i];
         if (e != NULL && Racer_IsDisconnected((s32)e) && e[0xace] == 0) {
-            u32 t = *(volatile u32 *)0x02fffc3c;
+            u32 t = *(volatile u32 *)DSSHARED(0x02fffc3c);
             t -= NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
             Racer_AddRaceTime((Racer *)e, t - *(u32 *)(e + 0xaa8));
             Racer_FinishRace((Racer *)e, 1, 1);

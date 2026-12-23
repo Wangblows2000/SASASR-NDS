@@ -67,30 +67,30 @@ void NNS_G2dInitCellAnimation(u8 *p0, s32 p1, s32 p2) {
     *(u32 *)((u8 *)p0 + 0x34) = p2;
     NNSi_G2dSrtcInitControl(((u8 *)p0 + 0x3c), 1);
     NNS_G2dInitAnimCtrl(p0);
-    ((s32 (*)(...))NNS_G2dSetCellAnimationSequence)(p0, p1);
+    NNS_G2dSetCellAnimationSequence((s32)p0, p1);
 }
 
-void NNS_G2dSetCellAnimationSequence(s32 p0) {
-    ((s32 (*)(...))NNS_G2dBindAnimCtrl)();
+void NNS_G2dSetCellAnimationSequence(s32 p0, s32 p1) {
+    NNS_G2dBindAnimCtrl((u8 *)p0, p1);
     ApplyCurrentAnimResult_((UnkStruct_020c1e20 *)p0);
 }
 
-void NNS_G2dTickCellAnimation(s32 p0) {
-    s32 t0 = ((s32 (*)(...))NNS_G2dTickAnimCtrl)();
+void NNS_G2dTickCellAnimation(s32 p0, s32 p1) {
+    s32 t0 = NNS_G2dTickAnimCtrl((NNSG2dAnimController *)p0, p1);
     if (t0 != 0) {
         ApplyCurrentAnimResult_((UnkStruct_020c1e20 *)p0);
     }
 }
 
-void NNS_G2dSetCellAnimationCurrentFrame(s32 p0) {
-    s32 t0 = ((s32 (*)(...))NNS_G2dSetAnimCtrlCurrentFrame)();
+void NNS_G2dSetCellAnimationCurrentFrame(s32 p0, s32 p1) {
+    s32 t0 = NNS_G2dSetAnimCtrlCurrentFrame((u8 *)p0, p1);
     if (t0 != 0) {
         ApplyCurrentAnimResult_((UnkStruct_020c1e20 *)p0);
     }
 }
 
 void NNS_G2dRestartCellAnimation(u8 *p0) {
-    ((s32 (*)(...))NNS_G2dResetAnimCtrlState)();
+    NNS_G2dResetAnimCtrlState((NNSG2dAnimController *)p0);
     *(u32 *)((u8 *)p0 + 0xc) = 1;
     ApplyCurrentAnimResult_((UnkStruct_020c1e20 *)p0);
 }

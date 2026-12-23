@@ -18,7 +18,7 @@ struct Mtx_02061120 {
 };
 
 void Mtx43_Concat(s32 p0, s32 p1, s32 p2) {
-    ((s32 (*)(...))MTX_Concat43)(p1, p2, p0, p0);
+    MTX_Concat43((const Mtx43 *)p1, (const Mtx43 *)p2, (Mtx43 *)p0);
 }
 
 struct Vec2_02061098 {
@@ -31,8 +31,9 @@ static inline fx32 Mul_02061098(fx32 a, fx32 b) {
     return (fx32)(((s64)a * b + 0x800) >> 12);
 }
 
-extern "C" Vec2_02061098 Mtx43_TransformPoint2D(const Mtx_02061098 &m, const Vec2_02061098 &v) {
-    return Vec2_02061098(m.tx + (Mul_02061098(v.x, m.m[0][0]) + Mul_02061098(v.y, m.m[1][0])),
+/* the callers pass the result pointer as the first argument; it may be &v */
+extern "C" void Mtx43_TransformPoint2D(Vec2_02061098 *out, const Mtx_02061098 &m, const Vec2_02061098 &v) {
+    *out = Vec2_02061098(m.tx + (Mul_02061098(v.x, m.m[0][0]) + Mul_02061098(v.y, m.m[1][0])),
                          m.ty + (Mul_02061098(v.x, m.m[0][1]) + Mul_02061098(v.y, m.m[1][1])));
 }
 
@@ -48,8 +49,8 @@ static inline fx32 Mul_02061120(fx32 a, fx32 b) {
     return (fx32)(((s64)a * b + 0x800) >> 12);
 }
 
-extern "C" Vec4_02061120 Mtx43_TransformVec4(const Mtx_02061120 &m, const Vec4_02061120 &v) {
-    return Vec4_02061120(Mul_02061120(v.w, m.m[3][2]) + (Mul_02061120(v.z, m.m[2][2]) + (Mul_02061120(v.x, m.m[0][2]) + Mul_02061120(v.y, m.m[1][2]))),
+extern "C" void Mtx43_TransformVec4(Vec4_02061120 *out, const Mtx_02061120 &m, const Vec4_02061120 &v) {
+    *out = Vec4_02061120(Mul_02061120(v.w, m.m[3][2]) + (Mul_02061120(v.z, m.m[2][2]) + (Mul_02061120(v.x, m.m[0][2]) + Mul_02061120(v.y, m.m[1][2]))),
         Mul_02061120(v.w, m.m[3][0]) + (Mul_02061120(v.z, m.m[2][0]) + (Mul_02061120(v.x, m.m[0][0]) + Mul_02061120(v.y, m.m[1][0]))),
         Mul_02061120(v.w, m.m[3][1]) + (Mul_02061120(v.z, m.m[2][1]) + (Mul_02061120(v.x, m.m[0][1]) + Mul_02061120(v.y, m.m[1][1]))),
         Mul_02061120(v.w, 0x1000) + (Mul_02061120(v.z, 0x1000) + (Mul_02061120(v.x, 0x1000) + Mul_02061120(v.y, 0x1000))));

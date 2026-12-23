@@ -28,7 +28,7 @@ static inline ModsFileStream *Derived_0205f468(ModsFileStream *o) {
 ModsDecoder *Mods_Open(void *a, void *b) {
     ModsFileStream *o;
     ModsDecoder *o2;
-    o = (ModsFileStream *)((void * (*)(u32))ModsFileStream_Alloc)(0x14);
+    o = (ModsFileStream *)ModsFileStream_Alloc(0x14);
     if (o != NULL) {
         o = Derived_0205f468(o);
     }
@@ -41,14 +41,14 @@ ModsDecoder *Mods_Open(void *a, void *b) {
         }
         return 0;
     }
-    o2 = (ModsDecoder *)((void * (*)(u32))ModsDecoder_Alloc)(0xd4);
+    o2 = (ModsDecoder *)ModsDecoder_Alloc(0xd4);
     if (o2 != NULL) {
-        o2 = ((ModsDecoder * (*)(void *))ModsDecoder_ctor)(o2);
+        o2 = ModsDecoder_ctor((u8 *)o2);
     }
-    if (!((BOOL (*)(ModsDecoder *, ModsFileStream *, void *))ModsDecoder_Open)(o2, o, b)) {
+    if (!ModsDecoder_Open((s32)o2, (s32)o, (s32)b)) {
         if (o2 != NULL) {
             ModsDecoder_dtor((s32)o2);
-            ((void (*)(ModsDecoder *))ModsDecoder_Free)(o2);
+            ModsDecoder_Free(o2);
         }
         return 0;
     }

@@ -30,7 +30,7 @@ struct UnkObj_02005b18 {
 struct FileId_02005810 { s32 a; s32 b; };
 
 #pragma thumb on
-void ResourceManager_ctor(u8 *p)
+ResourceManager *ResourceManager_ctor(u8 *p)
 {
     u32 *q = (u32 *)p;
     do {
@@ -38,6 +38,7 @@ void ResourceManager_ctor(u8 *p)
         q += 4;
     } while (q < (u32 *)(p + 0x400));
     *(u32 *)(p + 0x400) = 0;
+    return (ResourceManager *)p;
 }
 
 static inline BOOL IsTok_02005810(char c)
@@ -234,7 +235,7 @@ void *ResourceManager_GetResource(ResourceManager *m, NameHash a, NameHash b) {
     if (e->items[idx].refCount == 0) {
         void *p = _Znwm(0x1c);
         if (p != NULL) {
-            p = ((void * (*)(void *))FileReader_ctor)(p);
+            p = FileReader_ctor((u8 *)p);
         }
         e->items[idx].file = p;
         if (!FileReader_LoadById((Obj_02005668 *)e->items[idx].file, (SpeechQueueEntry *)&e->items[idx].fileId, 0, 0)) {
@@ -263,7 +264,7 @@ void *ResourceManager_GetCompressedResource(ResourceManager *m, NameHash a, Name
     if (e->items[idx].refCount == 0) {
         void *p = _Znwm(0x1c);
         if (p != NULL) {
-            p = ((void * (*)(void *))FileReader_ctor)(p);
+            p = FileReader_ctor((u8 *)p);
         }
         e->items[idx].file = p;
         if (!FileReader_LoadById((Obj_02005668 *)e->items[idx].file, (SpeechQueueEntry *)&e->items[idx].fileId, 0, 1)) {

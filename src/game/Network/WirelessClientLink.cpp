@@ -169,7 +169,7 @@ WirelessClientLink *WirelessClientLink_ctor(WirelessClientLink *p, u32 a, u32 b,
     p->recvBuffer = (void *)NetHeap_AllocAligned((NetHeap *)(u32)p->base.heap, 0x400, 0x20, 0x4c);
     p->sendBuffer = (void *)NetHeap_AllocAligned((NetHeap *)(u32)p->base.heap, 0x400, 0x20, 0x4d);
     p->connectBss = (WMBssDesc *)NetHeap_AllocAligned((NetHeap *)(u32)p->base.heap, 0xc0, 0x20, 0x4e);
-    p->lastHostId = *(vu32 *)0x02fffc3c;
+    p->lastHostId = *(vu32 *)DSSHARED(0x02fffc3c);
     return p;
 }
 
@@ -289,7 +289,7 @@ BOOL WirelessClientLink_GetNextHost(WirelessClientLink *o, u32 *idx, void *buf, 
 }
 
 static inline BOOL IsMode2_02045798(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline void Reset_02045798(UnkObj_02045798 *o) {
@@ -480,7 +480,7 @@ void WirelessClientLink_Update(WirelessClientLink *o) {
 /* w55: child-side wireless object (ctor WirelessClientLink_ctor), singleton gWirelessClientLink. */
 
 static inline BOOL IsMultiBootChild(void) {
-    if (*(vu16 *)0x02fffc40 == 2) {
+    if (*(vu16 *)DSSHARED(0x02fffc40) == 2) {
         return TRUE;
     } else {
         return FALSE;
@@ -541,7 +541,7 @@ BOOL WirelessClientLink_InitWm(WirelessClientLink *p) {
 }
 
 static inline BOOL check_mode2(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void WirelessClientLink_OnWmInitialized(UnkStruct_wlmsg_WirelessClientLink_OnWmInitialized *msg) {
@@ -576,7 +576,7 @@ void WirelessClientLink_OnWmInitialized(UnkStruct_wlmsg_WirelessClientLink_OnWmI
 
 static inline BOOL IsMode2_02045df8(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void WirelessClientLink_StopWireless(WirelessClientLink *o, s32 wait)
@@ -871,7 +871,7 @@ void WirelessClientLink_OnReset(UnkStruct_wlmsg_WirelessClientLink_OnReset *msg)
 
 static inline BOOL IsMode2_020462b8(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void WirelessClientLink_ConnectToHost(UnkObj_020462b8 *o, u32 id)
@@ -1038,12 +1038,12 @@ void WirelessClientLink_OnIndication(UnkMsg_020465d8 *m) {
 
 static inline u32 Now_020466b4(void)
 {
-    return *(vu32 *)0x02fffc3c;
+    return *(vu32 *)DSSHARED(0x02fffc3c);
 }
 
 static inline BOOL IsMode2_020466b4(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline void Prune_020466b4(WirelessClientLink *o, u32 now)
@@ -1162,7 +1162,7 @@ extern "C" void WirelessClientLink_HandleScan(WirelessClientLink *o, UnkMsg_0204
 
 static inline BOOL IsMode2_0204695c(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void WirelessClientLink_HandleConnect(WirelessClientLink *o, UnkMsg_0204695c *m)
@@ -1342,7 +1342,7 @@ void WirelessClientLink_AddHost(UnkStruct_wlchild *p, UnkInfo_02046c30 *info, u3
 #pragma thumb on
 
 static inline UnkBoot_02046d10 *GetBoot(void) {
-    return (UnkBoot_02046d10 *)0x02fffc40;
+    return (UnkBoot_02046d10 *)DSSHARED(0x02fffc40);
 }
 
 static inline u8 *GetParentBss(void) {

@@ -38,14 +38,14 @@ void ReplayCamera_GetTypeHash(u8 *p0) {
 }
 
 s32 ReplayCamera_dtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 _ZdlPv();
 
 s32 ReplayCamera_deletingDtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv(p0);
     return (s32)p0;
 }

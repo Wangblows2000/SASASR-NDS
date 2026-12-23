@@ -24,8 +24,8 @@ struct UnkObj_0205895c {
 
 extern "C" {
 
-UnkObj_0205895c *iSAL1_Channel_ctor(UnkObj_0205895c *o) {
-    ((void (*)(UnkObj_0205895c *))iSAL1_PlaybackItem_ctorName)(o);
+UnkObj_0205895c *iSAL1_Channel_ctor(UnkObj_0205895c *o, s32 name, s32 manager) {
+    iSAL1_PlaybackItem_ctorName((u8 *)o, name, manager);
     *(void **)o = iSAL1_Channel_vtable;
     o->v16();
     o->f28 = ((s32 (*)(void *))Audio_HashString)(data_0210960c);
@@ -34,18 +34,18 @@ UnkObj_0205895c *iSAL1_Channel_ctor(UnkObj_0205895c *o) {
 }
 
 s32 iSAL1_Channel_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL1_Channel_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
 s32 iSAL1_Channel_dtorBase(s32 p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_dtorBase)(p0);
     return (s32)p0;
 }
 
@@ -149,16 +149,16 @@ s32 iSAL1_Channel_Release(u8 *p0) {
     return 0;
 }
 
-void iSAL1_Channel_Play(u8 *p0) {
+s32 iSAL1_Channel_Play(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x7c) = 3;
     *(u32 *)((u8 *)p0 + 0x80) = 1;
-    iSAL1_PlaybackItem_Play(p0);
+    return iSAL1_PlaybackItem_Play(p0);
 }
 
-void iSAL1_Channel_Stop(u8 *p0) {
+s32 iSAL1_Channel_Stop(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x7c) = 2;
     *(u32 *)((u8 *)p0 + 0x80) = 3;
-    ((s32 (*)(...))iSAL1_PlaybackItem_Stop)(p0);
+    return iSAL1_PlaybackItem_Stop();
 }
 
 s32 iSAL1_Channel_Pause(iSAL1_Channel *o) {

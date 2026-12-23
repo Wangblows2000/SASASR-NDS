@@ -134,7 +134,7 @@ TrackTable *TrackTable_ctor(TrackTable *o);
 s32 TrackInfoMap_ctor(u8 *p0, s32 p1);
 s32 TrackNameMap_ctor(u8 *p0, s32 p1);
 void TrackTable_ScanTrackFolders(TrackTable *self);
-void TrackTable_LoadTrack(UnkStruct_02034340 *t, u16 a, u16 b);
+void *TrackTable_LoadTrack(UnkStruct_02034340 *t, u16 a, u16 b);
 void *TrackTable_LoadTrackByName(Obj_020343c8 *o, const char *name);
 void TrackTable_AddTrack(Tbl_020344d8_TrackTable_AddTrack *t, const TrackInfo *r);
 void TrackInfoMapEntry_ctor(u8 *p0);

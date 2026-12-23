@@ -1,15 +1,20 @@
 #include <nitro/types.h>
 #include "libs/NitroSystem/g2d/g2d_OAM.h"
 #include "libs/NitroSDK/mi/mi_memory.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#else
+#define DC_VRAM_RANGE(addr, size) ((void *)(addr))
+#endif
 
 #pragma thumb on
 
 void CpuLoadOAMSub_(s32 p0, s32 p1, s32 p2) {
-    MIi_CpuCopy16((const void *)p0, ((u8 *)p1 + 0x7000400), p2);
+    MIi_CpuCopy16((const void *)p0, DC_VRAM_RANGE((u8 *)p1 + 0x7000400, p2), p2);
 }
 
 void CpuLoadOAMMain_(s32 p0, s32 p1, s32 p2) {
-    MIi_CpuCopy16((const void *)p0, ((u8 *)p1 + 0x7000000), p2);
+    MIi_CpuCopy16((const void *)p0, DC_VRAM_RANGE((u8 *)p1 + 0x7000000, p2), p2);
 }
 
 void NNS_G2dInitOamManagerModule(void) {

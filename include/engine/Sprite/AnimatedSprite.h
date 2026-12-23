@@ -25,9 +25,9 @@ AnimatedSprite *AnimatedSprite_ctor(AnimatedSprite *p, s32 a, s32 b, s32 c, s32 
 AnimatedSprite *AnimatedSprite_dtor(AnimatedSprite *p);
 AnimatedSprite *AnimatedSprite_deletingDtor(AnimatedSprite *p);
 void AnimatedSprite_DrawCell(u8 *p0);
-void AnimatedSprite_LoadVram(void);
-void AnimatedSprite_UnloadVram(void);
-void AnimatedSprite_Update(u8 *p0);
+void AnimatedSprite_LoadVram(u8 *p0);
+void AnimatedSprite_UnloadVram(u8 *p0);
+void AnimatedSprite_Update(u8 *p0, s32 p1);
 void AnimatedSprite_SetAnimation(u8 *p0, s32 p1, s32 p2);
 void AnimatedSprite_SetFrame(u8 *p0, s32 p1);
 

@@ -32,7 +32,7 @@ struct UnkDir_020c5490 {
 extern "C" {
 #endif
 
-void NNSi_G2dTextCanvasDrawString(const NNSG2dTextCanvas *tc, s32 x, s32 y, u32 color, const void *str, const void **pPos, UnkDir_020c5490 dir);
+void NNSi_G2dTextCanvasDrawString(const NNSG2dTextCanvas *tc, s32 x, s32 y, u32 color, const void *str, const void **pPos, NNSiG2dTextDirection dir);
 void NNSi_G2dTextCanvasDrawTextAlign(const NNSG2dTextCanvas *tc, s32 x, s32 y, s32 width, u32 color, u32 flags, const void *str, NNSiG2dTextDirection dir);
 void NNSi_G2dTextCanvasDrawText(const NNSG2dTextCanvas *tc, s32 x, s32 y, u32 color, u32 flags, const void *str, NNSiG2dTextDirection dir);
 void NNSi_G2dTextCanvasDrawTextRect(const NNSG2dTextCanvas *tc, s32 x, s32 y, u32 color, s32 areaH, u32 p5, u32 flags, const void *str, NNSiG2dTextDirection dir);

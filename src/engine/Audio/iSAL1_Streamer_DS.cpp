@@ -105,16 +105,16 @@ void iSAL1_Streamer_DS_Reset(iSAL1_Streamer_DS *p) {
     p->pausePosition = 0;
 }
 
-s32 iSAL1_Streamer_DS_Acquire(void) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Streamer_Acquire)();
+s32 iSAL1_Streamer_DS_Acquire(u8 *p0) {
+    s32 t0 = iSAL1_Streamer_Acquire(p0);
     if (t0 != 0) {
         return 1;
     }
     return 0;
 }
 
-s32 iSAL1_Streamer_DS_Release(void) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Streamer_Release)();
+s32 iSAL1_Streamer_DS_Release(u8 *p0) {
+    s32 t0 = iSAL1_Streamer_Release(p0);
     if (t0 != 0) {
         return 1;
     }
@@ -135,7 +135,7 @@ s32 iSAL1_Streamer_DS_Open(UnkStruct_0205a6a0 *p, UnkStruct_0205a6a0_sub *s) {
 }
 
 s32 iSAL1_Streamer_DS_Close(u8 *p0) {
-    s32 t0 = ((s32 (*)(...))iSAL1_Streamer_Close)();
+    s32 t0 = ((s32 (*)(...))iSAL1_Streamer_Close)(p0);
     if (t0 != 0) {
         return 1;
     }
@@ -189,9 +189,9 @@ s32 iSAL1_Streamer_DS_Resume(s32 p0) {
     return 0;
 }
 
-s32 iSAL1_Streamer_DS_Update(UnkStruct_0205a7f0 *p) {
+s32 iSAL1_Streamer_DS_Update(UnkStruct_0205a7f0 *p, s32 dt) {
     u32 r;
-    ((void (*)(UnkStruct_0205a7f0 *))iSAL1_Streamer_Update)(p);
+    iSAL1_Streamer_Update((s32)p, dt);
     if (p->f34 == NULL) {
         return 0;
     }

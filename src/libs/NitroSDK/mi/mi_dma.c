@@ -7,7 +7,7 @@
 #pragma thumb on
 
 static inline void waitDma_w48(u32 ch) {
-    vu32 *reg = (vu32 *)(0x040000b0 + (ch * 3 + 2) * 4);
+    vu32 *reg = (vu32 *)(DSREG(0x040000b0) + (ch * 3 + 2) * 4);
     while (*reg & 0x80000000) {
     }
 }
@@ -34,7 +34,7 @@ void MIi_DmaCopy32(u32 ch, u32 src, u32 dest, u32 size, BOOL flag) {
     if (flag) {
         MIi_DmaSetParameters(ch, src, dest, 0x84000000 | (size >> 2), 2);
     } else {
-        MIi_DmaSetParameters(ch, src, dest, 0x04000000 | (size >> 2), 6);
+        MIi_DmaSetParameters(ch, src, dest, DSREG(0x04000000) | (size >> 2), 6);
     }
     waitDma_w48(ch);
 }
@@ -97,17 +97,17 @@ void MIi_DmaCopy32Async(u32 ch, u32 src, u32 dest, u32 size, DmaCb_w48 cb, void 
         if (flag) {
             MIi_DmaSetParameters(ch, src, dest, 0x84000000 | (size >> 2), 0);
         } else {
-            MIi_DmaSetParameters(ch, src, dest, 0x04000000 | (size >> 2), 4);
+            MIi_DmaSetParameters(ch, src, dest, DSREG(0x04000000) | (size >> 2), 4);
         }
     }
 }
 
 void MI_WaitDma(u32 ch) {
     s32 e = OS_DisableInterrupts();
-    while (*(vu32 *)(0x040000b8 + ch * 12) & 0x80000000) {
+    while (*(vu32 *)(DSREG(0x040000b8) + ch * 12) & 0x80000000) {
     }
     if (ch == 0) {
-        vu32 *reg = (vu32 *)(0x040000b0 + ch * 12);
+        vu32 *reg = (vu32 *)(DSREG(0x040000b0) + ch * 12);
         reg[0] = 0;
         reg[1] = 0;
         reg[2] = 0x81400001;
@@ -117,13 +117,13 @@ void MI_WaitDma(u32 ch) {
 
 void MI_StopDma(u32 ch) {
     s32 e = OS_DisableInterrupts();
-    vu32 *cnt = (vu32 *)(0x040000b8 + ch * 12);
+    vu32 *cnt = (vu32 *)(DSREG(0x040000b8) + ch * 12);
     *cnt &= 0xc5ffffff;
     *cnt &= 0x7fffffff;
     *cnt;
     *cnt;
     if (ch == 0) {
-        vu32 *reg = (vu32 *)(0x040000b0 + ch * 12);
+        vu32 *reg = (vu32 *)(DSREG(0x040000b0) + ch * 12);
         reg[0] = 0;
         reg[1] = 0;
         reg[2] = 0x81400001;
@@ -146,7 +146,7 @@ void MIi_CheckAnotherAutoDMA(u32 ch, u32 mode) {
         if (i == ch) {
             continue;
         }
-        cnt = *(vu32 *)(0x040000b8 + i * 12);
+        cnt = *(vu32 *)(DSREG(0x040000b8) + i * 12);
         if (!(cnt & 0x80000000)) {
             continue;
         }
@@ -183,7 +183,7 @@ void MIi_CheckDma0SourceAddress(u32 ch, u32 addr, u32 size, u32 dir) {
         break;
     }
     end = addr & 0xff000000;
-    if (start == 0x04000000 || start >= 0x08000000 || end == 0x04000000 || end >= 0x08000000) {
+    if (start == DSREG(0x04000000) || start >= 0x08000000 || end == DSREG(0x04000000) || end >= 0x08000000) {
         OS_Terminate();
     }
 }

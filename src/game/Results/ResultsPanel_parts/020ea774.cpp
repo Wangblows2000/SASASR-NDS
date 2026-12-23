@@ -12,7 +12,7 @@ extern Statics_020ea774 sAngleConstants_ResultsPanel;
 Statics_020ea774 sAngleConstants_ResultsPanel = {
     FX_INT(2),
     FX_INT(360),
-    FX_Div(FX_Mul(sAngleConstants_ResultsPanel.pi = FxFromFloat(3.14159265f), sAngleConstants_ResultsPanel.two), sAngleConstants_ResultsPanel.full),
-    0,
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
+    FxFromFloat(3.14159265f),
 };
 }

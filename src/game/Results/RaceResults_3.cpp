@@ -111,14 +111,14 @@ s32 RaceResults_GetStandingRank(s32 p0, s32 p1) {
     return 0;
 }
 
-void RaceResults_GetStandingWinRank(s32 p0, s32 p1) {
+s32 RaceResults_GetStandingWinRank(s32 p0, s32 p1) {
     s32 v0 = (s32)p1;
     if ((u32)(s32)p1 < (u32)*(u32 *)((u8 *)p0 + 0x1ac)) {
         v0 = *(u32 *)((u8 *)((s32)p0 + (v0 << 5)) + 0x1cc);
     } else {
         v0 = 0;
     }
-    RaceResults_GetWinRank((RaceResults *)p0, v0);
+    return RaceResults_GetWinRank((RaceResults *)p0, v0);
 }
 
 s32 RaceResults_GetStandingPoints(s32 p0, s32 p1) {

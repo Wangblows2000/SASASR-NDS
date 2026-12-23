@@ -28,7 +28,7 @@ extern "C" void _ZdlPv(void *p);
 #pragma thumb on
 
 s32 iSAL1_PlaybackItem_ctorName(u8 *p0, s32 p1, s32 p2) {
-    ((s32 (*)(...))iSAL1_Item_ctorName)();
+    ((s32 (*)(...))iSAL1_Item_ctorName)(p0, p1);
     *(u32 *)p0 = (u32)iSAL1_PlaybackItem_vtable;
     *(u32 *)((u8 *)p0 + 0x40) = 0;
     *(u32 *)((u8 *)p0 + 0x44) = 0;
@@ -44,7 +44,7 @@ s32 iSAL1_PlaybackItem_ctorName(u8 *p0, s32 p1, s32 p2) {
 }
 
 s32 iSAL1_PlaybackItem_ctorId(u8 *p0, s32 p1, s32 p2) {
-    ((s32 (*)(...))iSAL1_Item_ctorId)();
+    ((s32 (*)(...))iSAL1_Item_ctorId)(p0, p1);
     *(u32 *)p0 = (u32)iSAL1_PlaybackItem_vtable;
     *(u32 *)((u8 *)p0 + 0x40) = 0;
     *(u32 *)((u8 *)p0 + 0x44) = 0;
@@ -60,18 +60,18 @@ s32 iSAL1_PlaybackItem_ctorId(u8 *p0, s32 p1, s32 p2) {
 }
 
 s32 iSAL1_PlaybackItem_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_Item_dtorBase)();
+    ((s32 (*)(...))iSAL1_Item_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL1_PlaybackItem_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_Item_dtorBase)();
+    ((s32 (*)(...))iSAL1_Item_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
 s32 iSAL1_PlaybackItem_dtorBase(s32 p0) {
-    ((s32 (*)(...))iSAL1_Item_dtorBase)();
+    ((s32 (*)(...))iSAL1_Item_dtorBase)(p0);
     return (s32)p0;
 }
 
@@ -270,7 +270,7 @@ void iSAL1_PlaybackItem_GetFinalFrequency(u8 *p0, u8 *p1) {
 }
 
 s32 iSAL1_PlaybackItem_Play(u8 *p0) {
-    ((s32 (*)(...))iSAL1_PlaybackItem_UpdateFromGroups)();
+    ((s32 (*)(...))iSAL1_PlaybackItem_UpdateFromGroups)(p0);
     if (*(u32 *)((u8 *)p0 + 0x34) == 0) {
         return 1;
     }
@@ -289,8 +289,8 @@ s32 iSAL1_PlaybackItem_Resume(void) {
     return 0;
 }
 
-s32 iSAL1_PlaybackItem_Update(s32 p0) {
-    ((s32 (*)(...))iSAL1_Item_Update)();
+s32 iSAL1_PlaybackItem_Update(s32 p0, s32 dt) {
+    ((s32 (*)(...))iSAL1_Item_Update)(p0, dt);
     iSAL1_PlaybackItem_UpdateFromGroups((UnkObj_0205971c *)p0);
     return 0;
 }

@@ -27,6 +27,9 @@
 #include "libs/NitroSDK/fx/fx_sincos.h"
 #include "libs/NitroSDK/fx/fx_vec.h"
 #include "libs/NitroSDK/mi/mi_memory.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct CpN_01ff90ec CpN_01ff90ec;
 typedef struct CpTab_01ff90ec CpTab_01ff90ec;
@@ -498,6 +501,9 @@ static inline Vec_01ff90ec ShadowPos_01ff90ec(Racer_01ff90ec_Racer_Update *o)
 
 void Racer_Update(Racer_01ff90ec_Racer_Update *o)
 {
+#ifdef PLATFORM_DC
+    LocalPlayerScope scope(o);   /* pad, camera and fade of this racer's player */
+#endif
     Vec_01ff90ec prev;
     Vec_01ff90ec push;
     Vec_01ff90ec n;
@@ -626,6 +632,9 @@ void Racer_Update(Racer_01ff90ec_Racer_Update *o)
     } else {
         ((void (*)(Racer_01ff90ec_Racer_Update *, Vec_01ff90ec *, MtxP_01ff90ec *))Racer_UpdateDriving)(o, &n, &mtx);
     }
+#ifdef PLATFORM_DC
+    if (LocalPlayer_Current() == 0)     /* the message of player 2 is in LocalHudState */
+#endif
     if (o->f834 == 0 && (*(G64_01ff90ec * *)&gGameData)->bbd5) {
         Hud_SetWrongWay((*(G6c_01ff90ec_Racer_Update * *)&gRace)->f4c, o->fac8 > 0x1e && !o->bacc);
     }
@@ -717,6 +726,9 @@ void Racer_Update(Racer_01ff90ec_Racer_Update *o)
         if (near_) {
             Entity_SetTrackSection((u8 *)o, o->f1f0);
         }
+#ifdef PLATFORM_DC
+        if (LocalPlayer_Current() == 0)     /* view 2 is set by LocalSplit_Draw; one fog per frame */
+#endif
         if ((*(G6c_01ff90ec_Racer_Update * *)&gRace)->f48->f24 == o && (*(G6c_01ff90ec_Racer_Update * *)&gRace)->f48->f20 != 5) {
             if (near_) {
                 ((void (*)(G70_01ff90ec *, s32))Track_SetVisibleSection)((*(G70_01ff90ec * *)&gTrack), o->f1f0);

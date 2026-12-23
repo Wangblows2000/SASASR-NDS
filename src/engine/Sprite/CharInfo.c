@@ -325,14 +325,14 @@ void CharInfoTree_Rebalance(W10AvlTree *t, W10AvlNode *n) {
                         p = *pp;
                         n = RotateRight(pp, p, p->left);
                     } else {
-                        n = ((W10AvlNode * (*)(W10AvlTree *, W10AvlNode **))CharInfoTree_RotateLeftRight)(t, pp);
+                        n = CharInfoTree_RotateLeftRight(t, pp);
                     }
                 } else {
                     if (BalanceRight(n) <= 0) {
                         p = *pp;
                         n = RotateLeft(pp, p, p->right);
                     } else {
-                        n = ((W10AvlNode * (*)(W10AvlTree *, W10AvlNode **))CharInfoTree_RotateRightLeft)(t, pp);
+                        n = CharInfoTree_RotateRightLeft(t, pp);
                     }
                 }
                 bal = Balance(n);
@@ -364,7 +364,7 @@ static inline void W10Avl_UpdateHeight(W10AvlNode *n) {
 
 #pragma thumb on
 
-void CharInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
+W10AvlNode *CharInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
     W10AvlNode *c, *b, *a, *cl, *cr;
     a = *pp;
     b = a->left;
@@ -388,9 +388,10 @@ void CharInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(b);
     W10Avl_UpdateHeight(a);
     W10Avl_UpdateHeight(c);
+    return c;
 }
 
-void CharInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
+W10AvlNode *CharInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
     W10AvlNode *c, *a, *b, *cl, *cr;
     a = *pp;
     b = a->right;
@@ -414,6 +415,7 @@ void CharInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(a);
     W10Avl_UpdateHeight(b);
     W10Avl_UpdateHeight(c);
+    return c;
 }
 
 UnkStruct_0203e820 *CharInfo_ctor(UnkStruct_0203e820 *p, void *b, s32 c, NameHash k) {
@@ -443,7 +445,7 @@ void CharInfo_LoadVram(CharInfo *p) {
     s32 r;
     if (p->useCount == 0) {
         if (p->isLoaded[0] == 0 && (p->screens & 1)) {
-            r = ((s32 (*)(int, s32))ObjVram_Alloc)(1, p->charData->szByte);
+            r = ObjVram_Alloc(1, p->charData->szByte);
             ((s32 *)&p->vram)[0] = r;
             if (r != 0x1000000) {
                 if (p->charData->mapingType == 0) {
@@ -455,7 +457,7 @@ void CharInfo_LoadVram(CharInfo *p) {
             p->isLoaded[0] = 1;
         }
         if (p->isLoaded[1] == 0 && (p->screens & 2)) {
-            r = ((s32 (*)(int, s32))ObjVram_Alloc)(2, p->charData->szByte);
+            r = ObjVram_Alloc(2, p->charData->szByte);
             ((s32 *)&p->vram)[1] = r;
             if (r != 0x1000000) {
                 if (p->charData->mapingType == 0) {

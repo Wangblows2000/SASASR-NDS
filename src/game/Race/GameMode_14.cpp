@@ -10,6 +10,9 @@
 #include "game/Race/RacerCounters.h"
 #include "game/Racer/Racer.h"
 #include "game/Results/ResultsPanel.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct Obj_0202d678_Racer_CreateHealthProps Obj_0202d678_Racer_CreateHealthProps;
 typedef struct UnkEnt_02024470 UnkEnt_02024470;
@@ -31,6 +34,11 @@ void NetEliminatorMode_FinaliseScore(void) {
 }
 
 void NetEliminatorMode_OnTimeOut(UnkStruct_02024140 *p) {
+#ifdef PLATFORM_DC
+    if (LocalMode_TimeOutEliminator(p)) {
+        return;
+    }
+#endif
     s32 r = Race_CountStillRacing(gRace);
     if (*(s32 *)(p->f8 + 0xb58) >= r) {
         if (*(u32 *)(p->f8 + 0xaa8) - p->fc >= *(s32 *)((*(u8 * *)&gGameData) + 0xb20) / 2) {
@@ -91,9 +99,10 @@ void NetEliminatorMode_OnNetRacerFinished(u8 *p0, s32 p1, u8 *p2) {
     }
 }
 
-void NetBattleMode_ctor(u8 *p0) {
+s32 NetBattleMode_ctor(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)p0 = (u32)NetBattleMode_vtable;
+    return (s32)p0;
 }
 
 void NetBattleMode_Init(UnkObj_020242f0 *o) {
@@ -128,7 +137,7 @@ void NetBattleMode_EliminateDisconnectedRacers(NetBattleMode *p) {
     for (i = 0; i < *(s32 *)((*(u8 * *)&gRace) + 0x774); i++) {
         u8 *e = (u8 *)gRacers[i];
         if (e != NULL && Racer_IsDisconnected((s32)e) && e[0xace] == 0) {
-            u32 t = *(volatile u32 *)0x02fffc3c;
+            u32 t = *(volatile u32 *)DSSHARED(0x02fffc3c);
             t -= NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
             Racer_AddRaceTime((Racer *)e, t - *(u32 *)(e + 0xaa8));
             ((s32 *)&p->health)[*(s32 *)(e + 0x69c)] = 0;
@@ -160,6 +169,11 @@ extern "C" {
 
 void NetBattleMode_Update(UnkObj_02024470 *o)
 {
+#ifdef PLATFORM_DC
+    if (LocalMode_UpdateBattle(o)) {
+        return;
+    }
+#endif
     s32 r = Race_CountStillRacing((Race *)(*(u8 * *)&gRace));
     s32 v;
 
@@ -173,7 +187,7 @@ void NetBattleMode_Update(UnkObj_02024470 *o)
     if (o->f8[0xacc] != 0) {
         Race_SetState((UnkStruct_02030c44_Race_SetState *)(*(u8 * *)&gRace), 3);
         ((void (*)(void *))Hud_HideOverlays)(*(void **)((*(u8 * *)&gRace) + 0x4c));
-        o->f20 = *(u32 *)0x02fffc3c;
+        o->f20 = *(u32 *)DSSHARED(0x02fffc3c);
         ResultsPanel_Open((ResultsPanel *)*(void **)((*(u8 * *)&gRace) + 0x58), *(s32 *)(o->f8 + 0xb58));
     }
     NetBattleMode_SortRanking((UnkStruct_020247d0 *)o);

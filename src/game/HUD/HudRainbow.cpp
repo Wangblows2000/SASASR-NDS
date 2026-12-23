@@ -25,13 +25,13 @@ static inline void Init2(void *sv, s32 i) { HudRainbow *s = (HudRainbow *)sv; Se
 #pragma thumb on
 HudRainbow *HudRainbow_ctor(HudRainbow *s, s32 a1) {
     s32 i;
-    u32 v;
+    NameHash v;
     char buf[32];
     s->vtable = HudRainbow_vtable;
     for (i = 0; i < 4; i++) {
         sprintf(buf, data_02103794, a1);
-        v = NameHash_FromString(&v, (const s8 *)buf);
-        s->sprites[i] = ((Sprite * (*)(const char *, u32, s32))Sprite_Load)(buf, v, 1);
+        v.hash = NameHash_FromString(&v, (const s8 *)buf);
+        s->sprites[i] = ((Sprite * (*)(const char *, NameHash, s32))Sprite_Load)(buf, v, 1);
         Sprite_SetCell((u8 *)s->sprites[i], 0);
         Init2(s, i);
     }
@@ -42,7 +42,7 @@ HudRainbow *HudRainbow_ctor(HudRainbow *s, s32 a1) {
 }
 #pragma thumb reset
 
-#define REG_BLDCNT (*(vu16 *)0x04000050)
+#define REG_BLDCNT (*(vu16 *)DSREG(0x04000050))
 
 #pragma thumb on
 HudRainbow *HudRainbow_dtor(HudRainbow *s) {
@@ -70,7 +70,7 @@ HudRainbow *HudRainbow_deletingDtor(HudRainbow *p) {
             Sprite_Unload((UnkObj_0203f118 *)p->sprites[i]);
         }
     }
-    *(vu16 *)0x04000050 = 0;
+    *(vu16 *)DSREG(0x04000050) = 0;
     _ZdlPv(p);
     return p;
 }
@@ -241,7 +241,7 @@ void HudRainbow_Hide(UnkStruct_0200b3c4 *p) {
 
 void HudRainbow_ApplyBlend(u8 *p0) {
     if (*(u8 *)((u8 *)p0 + 0x7) != 0) {
-        G2x_SetBlendAlpha_((u32 *)0x4000050, 0, 0xf, ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc), (0x10 - ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc)));
+        G2x_SetBlendAlpha_((u32 *)DSREG(0x4000050), 0, 0xf, ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc), (0x10 - ((s32)*(u32 *)((u8 *)p0 + 0x3c) >> 0xc)));
     }
 }
 

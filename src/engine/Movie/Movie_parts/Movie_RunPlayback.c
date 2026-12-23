@@ -1,5 +1,10 @@
 #include <nitro/types.h>
 #include "base.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#else
+#define DC_VRAM_RANGE(addr, size) ((void *)(addr))
+#endif
 
 typedef struct CPContext CPContext;
 typedef struct FSArchive FSArchive;
@@ -409,14 +414,14 @@ void Pad_UpdateTouch(Pad *g);
 BOOL DebugMenu_IsOpen(void *p);
 void DebugMenu_IsPadEnabled(void *p, s32 v);
 void ScreenFade_FadeTo(ScreenFade *f, u32 col, s32 a, s32 b);
-void BgScreen_UnloadVram(void);
+void BgScreen_UnloadVram(void *p);
 void BgScreen_Unload(void *p);
 
 #pragma thumb on
 
 static inline u16 ReadKeys_0203cb18(void)
 {
-    u16 k = (u16)(((*(vu16 *)0x04000130 | *(vu16 *)0x02ffffa8) ^ 0x2fff) & 0x2fff);
+    u16 k = (u16)(((*(vu16 *)DSREG(0x04000130) | *(vu16 *)DSSHARED(0x02ffffa8)) ^ 0x2fff) & 0x2fff);
     return (u16)(k & ~((k & 0x40) << 1) & ~((k & 0x20) >> 1));
 }
 
@@ -506,7 +511,7 @@ void Movie_RunPlayback(const char *path)
         spf2 = spf << 1;
         th = (q + 1) * 3;
         do {
-            if ((*(vu16 *)0x02ffffa8 & 0x8000) >> 15) {
+            if ((*(vu16 *)DSSHARED(0x02ffffa8) & 0x8000) >> 15) {
                 if (started) {
                     Stop_0203cb18();
                 }
@@ -579,7 +584,7 @@ void Movie_RunPlayback(const char *path)
                     while (sMovie.f18 != 1) {
                     }
                     sMovie.f18 = 0;
-                    Mods_DrawFrame(mv, sMovie.f10 == 0 ? 0x06820000 : 0x06800000, 0x100, 0);
+                    Mods_DrawFrame(mv, (s32)DC_VRAM_RANGE(sMovie.f10 == 0 ? 0x06820000 : 0x06800000, 0x18000), 0x100, 0);
                     waitFlag = 0;
                     sMovie.fc = 0;
                 }
@@ -620,7 +625,7 @@ void Movie_RunPlayback(const char *path)
             while (sMovie.f18 != 1) {
             }
             sMovie.f18 = 0;
-            Mods_DrawFrame(mv, sMovie.f10 == 0 ? 0x06820000 : 0x06800000, 0x100, 0);
+            Mods_DrawFrame(mv, (s32)DC_VRAM_RANGE(sMovie.f10 == 0 ? 0x06820000 : 0x06800000, 0x18000), 0x100, 0);
             sMovie.fc = 0;
         }
     }
@@ -631,9 +636,9 @@ void Movie_RunPlayback(const char *path)
     _ZdaPv(sMovie.f4);
     Mods_Close(mv);
     FS_CloseFile(&file);
-    *(vu32 *)0x04001000 &= 0xffffe0ff;
+    *(vu32 *)DSREG(0x04001000) &= 0xffffe0ff;
     if (sMovie.f14) {
-        BgScreen_UnloadVram();
+        BgScreen_UnloadVram(sMovie.f14);
         BgScreen_Unload(sMovie.f14);
         sMovie.f14 = 0;
     }

@@ -48,23 +48,23 @@ extern Sprite_02017ec8 *sLoadingSprites[];
 #pragma thumb on
 
 static inline BOOL IsMode2_02017ec8(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 static inline u32 GetPlane_02017ec8(void) {
-    return (*(vu32 *)0x04000000 & 0x1f00) >> 8;
+    return (*(vu32 *)DSREG(0x04000000) & 0x1f00) >> 8;
 }
 
 static inline void SetPlane_02017ec8(u32 p) {
-    *(vu32 *)0x04000000 = (*(vu32 *)0x04000000 & ~0x1f00) | (p << 8);
+    *(vu32 *)DSREG(0x04000000) = (*(vu32 *)DSREG(0x04000000) & ~0x1f00) | (p << 8);
 }
 
 static inline u32 GetPlaneSub_02017ec8(void) {
-    return (*(vu32 *)0x04001000 & 0x1f00) >> 8;
+    return (*(vu32 *)DSREG(0x04001000) & 0x1f00) >> 8;
 }
 
 static inline void SetPlaneSub_02017ec8(u32 p) {
-    *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & ~0x1f00) | (p << 8);
+    *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & ~0x1f00) | (p << 8);
 }
 
 static inline void SetPos_02017ec8(Sprite_02017ec8 *s, s32 x, s32 y) {
@@ -123,7 +123,7 @@ extern "C" void LoadingScreen_Start(void) {
     if ((*(void * *)&gScreenFade) != NULL) {
         ScreenFade_FadeTo((u8 *)(*(void * *)&gScreenFade), 0x7fff, 0, 0x1000);
     }
-    (*(State_02017ec8_LoadingScreen_Start *)&sLoadingScreen).fc = *(vu32 *)0x02fffc3c;
+    (*(State_02017ec8_LoadingScreen_Start *)&sLoadingScreen).fc = *(vu32 *)DSSHARED(0x02fffc3c);
     (*(State_02017ec8_LoadingScreen_Start *)&sLoadingScreen).f0 = IsMode2_02017ec8() ? TRUE : FALSE;
     (*(State_02017ec8_LoadingScreen_Start *)&sLoadingScreen).f1 = 1;
 }

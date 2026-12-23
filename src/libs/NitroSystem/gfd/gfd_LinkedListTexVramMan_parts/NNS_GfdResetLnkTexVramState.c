@@ -5,7 +5,7 @@
 
 #pragma thumb on
 
-u32 mgr_gfd_LinkedListTexVramMan = 0;
+/* mgr_gfd_LinkedListTexVramMan: first word of a manager struct, laid out by gen_data.py */
 
 static inline void AddRegion(void *mgr, u32 addr, u32 size) {
     if (size != 0) NNSi_GfdAddNewFreeBlock(mgr, (u8 *)&data_02124150, addr, size);

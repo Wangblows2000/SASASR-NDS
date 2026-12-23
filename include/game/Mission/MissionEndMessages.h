@@ -33,7 +33,7 @@ extern "C" {
 extern Statics_020ea754 sAngleConstants_MissionEndMessages;
 extern u32 kMissionPlaceTextures[];
 
-void MissionEndMessages_ctor(u8 *p0);
+s32 MissionEndMessages_ctor(u8 *p0);
 void MissionEndMessages_dtor(void);
 void MissionEndMessages_PlayResult(s32 *p, s32 a, s32 b);
 void MissionEndMessages_ShowPlace(void *self, s32 n);

@@ -13,9 +13,9 @@ Statics_020ebfa4 sChannelDsConstants = {
     0,
     0,
     FX_INT(1),
-    FX_Div(FX_Mul(sChannelDsConstants.pi = FxFromFloat(3.14159265f), sChannelDsConstants.two), sChannelDsConstants.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

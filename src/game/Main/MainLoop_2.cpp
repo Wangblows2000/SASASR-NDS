@@ -84,13 +84,12 @@ extern "C" void *_Znwm(u32 size);
 #pragma thumb on
 
 static inline BOOL IsMode2_02016910(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void MainLoop_CreateSystems(void *arg) {
     void *p;
     Pool_02016910 *pool;
-    u32 tmp;
     NameHash h;
 
     FileSystem_Init();
@@ -104,24 +103,25 @@ void MainLoop_CreateSystems(void *arg) {
     p = _Znwm(0x54);
     if (p != NULL) p = ((void * (*)(void *, s32))Pad_ctor)(p, 1);
     (*(void * *)&gPad) = p;
-    ((void (*)(void))Pad_EnableTouch)();
+    ((void (*)(void *))Pad_EnableTouch)(p);
     p = _Znwm(0x34);
     if (p != NULL) p = ((void * (*)(void *))Display_ctor)(p);
     (*(void * *)&gDisplay) = p;
-    ((void (*)(void))Display_Init)();
+    Display_Init((s32)p);
     if (IsMode2_02016910()) {
-        u8 buf[0x50];
+        OSOwnerInfo info;
         u32 limit;
-        ((void (*)(void *))OS_GetOwnerInfo)(&tmp);
-        ((void (*)(void *, void *))NetSession_SetLocalName)(((void * (*)(NetManager *))NetManager_GetSession)((*(NetManager * *)data_027e018c)), buf);
+        OS_GetOwnerInfo(&info);
+        ((void (*)(void *, void *))NetSession_SetLocalName)(((void * (*)(NetManager *))NetManager_GetSession)((*(NetManager * *)data_027e018c)), info.nickName);
         if (((BOOL (*)(NetManager *))NetManager_CreateWfsShare)((*(NetManager * *)data_027e018c))) {
             ((void (*)(NetManager *))NetManager_StartClientLink)((*(NetManager * *)data_027e018c));
             ((void (*)(void *, s32))WfsShare_Begin)(((void * (*)(NetManager *))NetManager_GetWfsShare)((*(NetManager * *)data_027e018c)), 0);
         }
-        limit = *(vu32 *)0x02fffc3c + 0x4b0;
+        limit = *(vu32 *)DSSHARED(0x02fffc3c) + 0x4b0;
         while (((State_02016910 *)((void * (*)(NetManager *))NetManager_GetWfsShare)((*(NetManager * *)data_027e018c)))->f4 != 5) {
-            ((void (*)(void *))OS_WaitVBlankIntr)(((void * (*)(NetManager *))NetManager_Update)((*(NetManager * *)data_027e018c)));
-            if (*(vu32 *)0x02fffc3c > limit) {
+            ((void (*)(NetManager *))NetManager_Update)((*(NetManager * *)data_027e018c));
+            OS_WaitVBlankIntr();
+            if (*(vu32 *)DSSHARED(0x02fffc3c) > limit) {
                 NetErrorScreen_Show(0);
             }
         }
@@ -160,7 +160,7 @@ void MainLoop_CreateSystems(void *arg) {
     p = _Znwm(0x1490);
     if (p != NULL) p = ((void * (*)(void *, void *))GameData_ctor)(p, arg);
     (*(void * *)&gGameData) = p;
-    ((void (*)(void))GameData_ResetLicenseData)();
+    GameData_ResetLicenseData((GameData *)p);
     p = _Znwm(0x8158);
     if (p != NULL) p = AudioManager_ctor((AudioManager *)p);
     (*(void * *)&gAudioManager) = p;
@@ -343,7 +343,7 @@ static inline void SubInit_02016e30(Sub_02016e30 *s) {
 }
 
 static inline BOOL IsMode2_02016e30(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void MainLoop_EnterState(s32 mode) {

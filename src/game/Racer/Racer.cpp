@@ -448,13 +448,13 @@ void Racer_UpdateTrackProgress(Racer *o)
         }
     }
     if (!Race_IsBeforeStart(gRace) && o->isFinished == 0) {
-        if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c))) {
+        if (NetManager_GetRemoteLinkType((u8 *)(*(void * *)data_027e018c))) {
             if (o->lapStart == 0) {
                 o->lapStart = NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
             }
-            u32 t = *(vu32 *)0x02fffc3c;
+            u32 t = *(vu32 *)DSSHARED(0x02fffc3c);
             o->raceTime = o->netTimeOffset + t - NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
-            o->lapTime = *(vu32 *)0x02fffc3c - o->lapStart;
+            o->lapTime = *(vu32 *)DSSHARED(0x02fffc3c) - o->lapStart;
         } else {
             o->lapTime++;
             o->raceTime++;

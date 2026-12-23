@@ -151,7 +151,7 @@ static inline void Set(u32 *d, u32 v)
 
 static inline void PolyAttr(s32 light, s32 mode, s32 cull, s32 id, s32 alpha, s32 misc)
 {
-    *(vu32 *)0x040004a4 = light | (mode << 4) | (cull << 6) | misc | (id << 24) | (alpha << 16);
+    DSGE(0x040004a4, light | (mode << 4) | (cull << 6) | misc | (id << 24) | (alpha << 16));
 }
 
 #pragma thumb on
@@ -184,19 +184,19 @@ void FireworkQuad_Draw(FireworkQuad *o)
             c->f4 = n;
             PolyAttr(0, 0, 3, n % 63, alpha, 0x8000);
         }
-        *(vu32 *)0x040004c4 = 0x8000;
-        *(vu32 *)0x040004c0 = 0x8000 | o->color;
+        DSGE(0x040004c4, 0x8000);
+        DSGE(0x040004c0, 0x8000 | o->color);
         MI_SendGXCommand((*(u32 *)GXi_DmaId), (*(UnkDma_0200fa28 *)&sFireworkResources).src, (*(UnkDma_0200fa28 *)&sFireworkResources).size);
     }
 }
 
 s32 Firework_dtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 Firework_deletingDtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv(p0);
     return (s32)p0;
 }
@@ -204,7 +204,7 @@ s32 Firework_deletingDtor(s32 p0) {
 s32 _Znwm();
 
 s32 Firework_Init(u8 *p0) {
-    ((s32 (*)())Entity_Init)();
+    Entity_Init((Entity *)p0);
     s32 t0 = _Znwm(0x28);
     s32 v1 = t0;
     if (t0 != 0) {

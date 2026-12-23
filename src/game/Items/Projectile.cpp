@@ -117,7 +117,8 @@ struct UnkOwner_0201cccc {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual UnkId_0201cccc GetId();
+    virtual void GetTypeHash();
+    UnkId_0201cccc GetId() { UnkId_0201cccc r; ((void (*)(UnkId_0201cccc *, void *))(*(void ***)this)[4])(&r, this); return r; }
     u8 pad4[0xa80 - 4];
     Random rng;
     u32 Rand(u32 max) {
@@ -280,7 +281,8 @@ struct Obj50_0201cf58 {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual Key_0201cf58 GetKey();
+    virtual void GetTypeHash();
+    Key_0201cf58 GetKey() { Key_0201cf58 r; ((void (*)(Key_0201cf58 *, void *))(*(void ***)this)[4])(&r, this); return r; }
 };
 
 struct UnkStruct_0201cf58_Projectile_InitMotion {
@@ -423,7 +425,8 @@ struct Owner_0201d110 {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual Key_0201d110 GetKey();
+    virtual void GetTypeHash();
+    Key_0201d110 GetKey() { Key_0201d110 r; ((void (*)(Key_0201d110 *, void *))(*(void ***)this)[4])(&r, this); return r; }
     Vec_0201d110 f4;
     Mtx_0201d110_Projectile_Launch f10;
     u8 pad34[0xd8 - 0x34];

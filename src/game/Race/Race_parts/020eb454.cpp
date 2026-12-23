@@ -12,7 +12,7 @@ extern Statics_020eb454 sAngleConstants_Race;
 Statics_020eb454 sAngleConstants_Race = {
     FxFromFloat(3.14159265f),
     FX_INT(2),
-    FX_Div(FX_Mul(sAngleConstants_Race.pi, sAngleConstants_Race.two), sAngleConstants_Race.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
 };
 }

@@ -1,0 +1,121 @@
+/* PVR start-up, frame begin and end, vertical blank counter.
+ *
+ * Lists: the DS draws opaque polygons first and then translucent polygons in the order of
+ * submission (the game selects manual sorting in SWAP_BUFFERS). The PVR does the same when the
+ * automatic sorting of the translucent list is off, so that is the mode used here: it keeps the
+ * order the game chose and costs less than per-pixel sorting. All lists are collected in main
+ * memory (KOS vertex DMA mode), so the order of submission between lists is free. */
+#include "gfx3d.h"
+#include <kos/genwait.h>
+#include <string.h>
+
+/* Bytes per frame for each list, and the part of it that 3D may not use (left for gfx2d). */
+static const struct { pvr_list_t list; u32 size, reserve; } kLists[GL_COUNT] = {
+    [GL_OP] = { PVR_LIST_OP_POLY, 320 * 1024, 16 * 1024 },
+    [GL_PT] = { PVR_LIST_PT_POLY, 160 * 1024, 32 * 1024 },
+    [GL_TR] = { PVR_LIST_TR_POLY, 256 * 1024, 80 * 1024 },
+};
+
+GfxOut gfx_out[GL_COUNT];
+bool dc_frame_open;
+u32 dc_frame_number = 2;
+volatile u32 dc_vblank_count;
+
+/* The part of each of the two vertex buffers that 3D polygons fill, for frames without new ones. */
+static struct { u8 *start; u32 size; } sDrawn[2][GL_COUNT];
+static u32 sBuffer;                 /* buffer being filled */
+static bool sVideoReady;
+
+#define R_SWAP R32(0x540)
+#define SHOWS_3D() ((R32(0x000) & 0x108) == 0x108)      /* layer 0 is on and shows the 3D picture */
+
+static void on_vblank(uint32_t code, void *data) {
+    (void)code; (void)data;
+    dc_vblank_count++;
+    genwait_wake_all((void *)&dc_vblank_count);
+}
+
+static void wait_vblank(void) {
+    int old = irq_disable();
+    u32 c = dc_vblank_count;
+    while (dc_vblank_count == c) genwait_wait((void *)&dc_vblank_count, "vblank", 0);
+    irq_restore(old);
+}
+
+void dc_video_init(void) {
+    if (sVideoReady) return;
+    /* The generic mode picks VGA, or NTSC interlaced timing for RGB and composite cables. */
+    vid_set_mode(DM_640x480, PM_RGB565);
+    pvr_init_params_t params = {
+        .opb_sizes = { PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_16 },
+        .vertex_buf_size = 896 * 1024,
+        .dma_enabled = 1,
+        .autosort_disabled = 1,
+        .opb_overflow_count = 2,
+    };
+    if (pvr_init(&params) < 0) arch_panic("pvr_init failed");
+    for (int i = 0; i < GL_COUNT; i++) {
+        void *buf = memalign(32, kLists[i].size * 2);
+        if (!buf) arch_panic("no memory for vertex buffers");
+        pvr_set_vertbuf(kLists[i].list, buf, kLists[i].size * 2);
+    }
+    pvr_set_zclip(1e-10f);              /* the background plane lies behind everything */
+    PVR_SET(PVR_PT_ALPHA_REF, 0x80);
+    pvr_set_bg_color(0, 0, 0);
+    vblank_handler_add(on_vblank, NULL);
+    sVideoReady = true;
+}
+
+/* Opens the scene and takes over KOS's position in the vertex buffers. */
+static void open_scene(void) {
+    dc_frame_open = true;
+    pvr_scene_begin();
+    for (int i = 0; i < GL_COUNT; i++) {
+        u8 *base = pvr_vertbuf_tail(kLists[i].list);
+        sDrawn[sBuffer][i].start = base;
+        gfx_out[i].p = base;
+        gfx_out[i].end = base + kLists[i].size - kLists[i].reserve;
+    }
+}
+
+void dc_frame_begin(void) {
+    if (dc_frame_open) return;
+    open_scene();
+    gfx3d_frame_begin();
+}
+
+/* No new 3D picture: the DS keeps showing the last one below the 2D layers. */
+static void repeat_picture(void) {
+    open_scene();
+    gfx3d_tex_frame_begin();
+    gfx3d_tex_keep();
+    for (int i = 0; i < GL_COUNT; i++) {
+        u32 n = sDrawn[sBuffer ^ 1][i].size;
+        if (n) memcpy(gfx_out[i].p, sDrawn[sBuffer ^ 1][i].start, n);
+        gfx_out[i].p += n;
+    }
+}
+
+void dc_frame_end(void) {
+    float r, g, b;
+    if (!dc_frame_open && R_SWAP == 0 && SHOWS_3D()) {
+        repeat_picture();
+    } else {
+        dc_frame_begin();
+        gfx3d_frame_end();
+    }
+    R_SWAP = 0;
+    for (int i = 0; i < GL_COUNT; i++) {
+        sDrawn[sBuffer][i].size = gfx_out[i].p - sDrawn[sBuffer][i].start;
+        pvr_vertbuf_written(kLists[i].list, sDrawn[sBuffer][i].size);
+    }
+    gfx2d_draw();
+    gfx3d_background(&r, &g, &b);
+    pvr_set_bg_color(r, g, b);
+    gfx3d_apply_fog();
+    pvr_scene_finish();
+    sBuffer ^= 1;
+    dc_frame_open = false;
+    dc_frame_number++;
+    wait_vblank();
+}

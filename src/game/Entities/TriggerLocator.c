@@ -15,36 +15,36 @@ struct Mtx33_02036458 { fx32 m[9]; };
 
 #pragma thumb on
 
-s32 TriggerLocator_Init(void) {
-    ((s32 (*)())Entity_Init)();
+s32 TriggerLocator_Init(u8 *p0) {
+    Entity_Init((Entity *)p0);
     return 1;
 }
 
 void TriggerLocator_SetEnumProperty(TriggerLocator *p, Hash_020363ac a, Hash_020363ac b)
 {
-    if (a.v != kTriggerHashP4Start.h[11].v)
+    if (a.v != kTriggerHashEffect.v)
         return;
-    if (b.v == kTriggerHashP4Start.h[10].v) {
+    if (b.v == kTriggerHashStickyTrack.v) {
         p->effect = 0;
-    } else if (b.v == kTriggerHashP4Start.h[9].v) {
+    } else if (b.v == kTriggerHashGreenZone.v) {
         p->effect = 1;
-    } else if (b.v == kTriggerHashP4Start.h[8].v) {
+    } else if (b.v == kTriggerHashYellowZone.v) {
         p->effect = 2;
-    } else if (b.v == kTriggerHashP4Start.h[7].v) {
+    } else if (b.v == kTriggerHashRedZone.v) {
         p->effect = 3;
-    } else if (b.v == kTriggerHashP4Start.h[4].v) {
+    } else if (b.v == kTriggerHashNoZone.v) {
         p->effect = 6;
-    } else if (b.v == kTriggerHashP4Start.h[6].v) {
+    } else if (b.v == kTriggerHashOrderedZone.v) {
         p->effect = 5;
-    } else if (b.v == kTriggerHashP4Start.h[5].v) {
+    } else if (b.v == kTriggerHashRandomZone.v) {
         p->effect = 4;
-    } else if (b.v == kTriggerHashP4Start.h[3].v) {
+    } else if (b.v == kTriggerHashP1Start.v) {
         p->effect = 7;
-    } else if (b.v == kTriggerHashP4Start.h[2].v) {
+    } else if (b.v == kTriggerHashP2Start.v) {
         p->effect = 8;
-    } else if (b.v == kTriggerHashP4Start.h[1].v) {
+    } else if (b.v == kTriggerHashP3Start.v) {
         p->effect = 9;
-    } else if (b.v == kTriggerHashP4Start.h[0].v) {
+    } else if (b.v == kTriggerHashP4Start.v) {
         p->effect = 10;
     }
 }
@@ -112,14 +112,14 @@ void TriggerLocator_GetTypeHash(u8 *p0) {
 }
 
 s32 TriggerLocator_dtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 _ZdlPv();
 
 s32 TriggerLocator_deletingDtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv(p0);
     return (s32)p0;
 }

@@ -20,6 +20,9 @@
 #include "game/Menu/ScriptNetwork.h"
 #include "game/Menu/TextureSetupQueue.h"
 #include "libs/NitroSDK/os/os_ownerInfo.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#endif
 
 typedef struct UnkStruct_02107c88 UnkStruct_02107c88;
 
@@ -147,6 +150,18 @@ void ScreenManager_Update(u8 *p0) {
 }
 
 void ScreenManager_Draw(u8 *p0, s32 p1) {
+#ifdef PLATFORM_DC
+    dc_ui_begin(0, 0);
+    if (*(u8 *)((u8 *)&gDisplayState) != 0 && ((ScreenManager *)p0)->isActive) {
+        /* Menus: both screens in every frame, on one picture. */
+        s32 first = dc_ui_first_list();
+        for (s32 i = 0; i < 2; i++) {
+            dc_ui_begin(first ^ i, 1);
+            UiSceneManager_Draw((s32)((u8 *)&gUiSceneManager), first ^ i);
+        }
+        dc_ui_begin(0, 0);
+    } else
+#endif
     if (*(u8 *)((u8 *)&gDisplayState) != 0) {
         s32 v0 = 0;
         if (*(u8 *)gDisplaySwapped == 0) {

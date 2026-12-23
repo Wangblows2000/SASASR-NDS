@@ -87,7 +87,7 @@ void Sprite_dtor(void) {
 }
 
 s32 Sprite_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    ((void (*)(...))_ZdlPv)(p0);
     return (s32)p0;
 }
 
@@ -130,7 +130,7 @@ extern "C" {
 
 static inline void SetModes_0203d2ec(Glb_0203d2ec *g, BOOL a, BOOL b)
 {
-    ((void (*)(Glb_0203d2ec *, BOOL, BOOL))NNS_G2dSetRendererFlipMode)(g, a, b);
+    NNS_G2dSetRendererFlipMode((UnkStruct_020c4340 *)g, a, b);
 }
 
 void Sprite_Draw(Obj_0203d2ec *p)
@@ -163,7 +163,7 @@ void Sprite_Draw(Obj_0203d2ec *p)
         }
         pushed = TRUE;
     }
-    ((void (*)(Glb_0203d2ec *, void *, void *))NNS_G2dSetRendererImageProxy)(g, p->res->f14, p->model->f38);
+    NNS_G2dSetRendererImageProxy((u8 *)g, (s32)p->res->f14, (s32)p->model->f38);
     if (p->model->f4c) {
         NNS_G2dSetRendererPaletteTbl((u8 *)g, (s32)p->model->f18);
     }
@@ -192,7 +192,7 @@ void Sprite_Draw(Obj_0203d2ec *p)
         NNS_G2dPopMtx();
     }
     if (restore) {
-        ((void (*)(Glb_0203d2ec *, BOOL, BOOL))NNS_G2dSetRendererFlipMode)(g, 0, 0);
+        NNS_G2dSetRendererFlipMode((UnkStruct_020c4340 *)g, 0, 0);
     }
 }
 
@@ -211,8 +211,8 @@ void Sprite_UnloadVram(u8 *p0) {
 }
 
 void Sprite_DrawCell(u8 *p0) {
-    NNS_G2dGetCellDataByIdx((UnkStruct_020c120c *)*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x4) + 0x10), ((u32)(*(u32 *)((u8 *)p0 + 0x30) << 0x10) >> 0x10));
-    ((s32 (*)(...))NNS_G2dDrawCell)();
+    s32 cell = (s32)NNS_G2dGetCellDataByIdx((UnkStruct_020c120c *)*(u32 *)((u8 *)*(u32 *)((u8 *)p0 + 0x4) + 0x10), ((u32)(*(u32 *)((u8 *)p0 + 0x30) << 0x10) >> 0x10));
+    NNS_G2dDrawCell(cell);
 }
 
 void Sprite_SetAnimation(void) {

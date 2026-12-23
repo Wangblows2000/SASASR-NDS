@@ -301,14 +301,14 @@ void CellInfoTree_Rebalance(W10AvlTree *t, W10AvlNode *n) {
                         p = *pp;
                         n = RotateRight(pp, p, p->left);
                     } else {
-                        n = ((W10AvlNode * (*)(W10AvlTree *, W10AvlNode **))CellInfoTree_RotateLeftRight)(t, pp);
+                        n = CellInfoTree_RotateLeftRight(t, pp);
                     }
                 } else {
                     if (BalanceRight(n) <= 0) {
                         p = *pp;
                         n = RotateLeft(pp, p, p->right);
                     } else {
-                        n = ((W10AvlNode * (*)(W10AvlTree *, W10AvlNode **))CellInfoTree_RotateRightLeft)(t, pp);
+                        n = CellInfoTree_RotateRightLeft(t, pp);
                     }
                 }
                 bal = Balance(n);
@@ -340,7 +340,7 @@ static inline void W10Avl_UpdateHeight(W10AvlNode *n) {
 
 #pragma thumb on
 
-void CellInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
+W10AvlNode *CellInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
     W10AvlNode *c, *b, *a, *cl, *cr;
     a = *pp;
     b = a->left;
@@ -364,9 +364,10 @@ void CellInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(b);
     W10Avl_UpdateHeight(a);
     W10Avl_UpdateHeight(c);
+    return c;
 }
 
-void CellInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
+W10AvlNode *CellInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
     W10AvlNode *c, *a, *b, *cl, *cr;
     a = *pp;
     b = a->right;
@@ -390,6 +391,7 @@ void CellInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(a);
     W10Avl_UpdateHeight(b);
     W10Avl_UpdateHeight(c);
+    return c;
 }
 
 UnkStruct_0203e338 *CellInfo_ctor(UnkStruct_0203e338 *p, void *b, NameHash k) {

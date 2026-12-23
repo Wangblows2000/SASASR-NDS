@@ -1,0 +1,356 @@
+/* Where the content of the two former screens goes on the single picture.
+ *
+ * Both DS screens are 256 x 192 pixels and the picture is 640 x 480, so 2.5 output pixels per DS
+ * pixel fill it. The tables below take rectangles out of a DS screen and give them a place and a
+ * scale; whatever no rectangle covers is not shown.
+ *
+ * Race: the 3D view fills the picture. The upper-screen elements were designed around the car and
+ * stay where they are (item on the left, position and lap on the right, rear warnings below).
+ * From the lower screen only the information is kept, not its background: timers in the free space
+ * at the top centre, the map in the lower right corner, battle health at the right edge above the
+ * map. Nothing covers the car or the road ahead.
+ *
+ * Menus: the game draws both screens with the 3D engine. The lower screen has the lists the player
+ * uses, the upper one a title and a card that describes the selection. They are put together as
+ * title row, card column on the left, list column on the right and button hints in the bottom row,
+ * on the background of the lower screen. */
+#include <nitro/types.h>
+#include "engine/Graphics/Display.h"
+#include "engine/Graphics/Ui/UiDevice.h"
+#include "engine/Graphics/Ui/UiRenderer.h"
+#include "engine/Graphics/Ui/UiScene.h"
+#include "engine/Graphics/Ui/UiSceneManager.h"
+#include "engine/Graphics/Ui/types.h"
+#include "game/HUD/Hud.h"
+#include "game/Main/MainLoop.h"
+#include "game/Menu/ScreenManager.h"
+#include "game/Race/Race.h"
+#include "game/Track/TrackTable.h"
+#include "dc_vram.h"
+
+extern ScreenManager *gScreenManager;
+extern MainLoop *gMainLoop;
+extern Race *gRace;
+extern TrackTable *gTrackTable;
+extern UiSceneManager gUiSceneManager;
+
+void gfx3d_set_viewport(float x, float y, float w, float h);
+
+#define MAIN 0
+#define SUB 1
+#define DISPCNT(engine) (*(vu32 *)DSREG(0x04000000 + (engine) * 0x1000))
+
+/* --- 2D layers -------------------------------------------------------------------------------- */
+
+typedef enum Layout {
+    LAYOUT_PLAIN,       /* start-up and everything not listed: the main screen */
+    LAYOUT_NOTICE,      /* a text page on the lower screen (connection error) */
+    LAYOUT_LOADING,
+    LAYOUT_RACE,
+    LAYOUT_ARENA,       /* as RACE, for the maps that do not scroll */
+    LAYOUT_RESULTS      /* lap time table */
+} Layout;
+
+/* Elements that share places on the lower screen. A row with a mask is used when the race has one
+ * of these elements; the numbers are the types of Hud_AddElement. */
+#define HUD_RACE_TIMER (1 << 2)
+#define HUD_BATTLE (1 << 3)
+#define HUD_MISSION (1 << 4)
+#define HUD_ANY 0
+
+typedef struct Row {
+    u8 layout, engine;
+    u8 layers;                          /* bit per DC_LAYER_* */
+    u8 hud;
+    DcRegion region;
+} Row;
+
+#define L(layer) (1 << DC_LAYER_##layer)
+#define L_ALL 0x1f
+#define FULL_SCREEN { 0, 0, 256, 192, 0, 0, 2.5f, 2.5f, 0 }
+
+static const Row kRows[] = {
+    { LAYOUT_PLAIN, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+
+    { LAYOUT_NOTICE, SUB, L(BG0), HUD_ANY, FULL_SCREEN },
+
+    /* White page with the logo in its middle, where the main screen has the loading text. The page
+     * colour fills the picture and the logo moves up. */
+    { LAYOUT_LOADING, SUB, L(BG3), HUD_ANY, { 0, 0, 8, 8, 0, 0, 80, 60, 0 } },
+    { LAYOUT_LOADING, SUB, L(BG3), HUD_ANY, { 40, 56, 216, 136, 144, 8, 2, 2, 0 } },
+    { LAYOUT_LOADING, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+
+    { LAYOUT_RACE, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+    { LAYOUT_ARENA, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+    { LAYOUT_RESULTS, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+
+    /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 32, 206, 2, 1.75f, 1.75f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 32, 213, 48, 1.75f, 1.75f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 32, 171, 4, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 32, 171, 4, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 554, 0, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 554, 0, 1.5f, 1.5f, 0 } },
+
+    /* The map scrolls below the local racer, who stays at (128, 120). */
+    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 52, 196, 188, 454, 294, 1.25f, 1.25f, 0 } },
+    /* An arena is shown whole, at (69..184, 50..166). */
+    { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 40, 196, 176, 454, 294, 1.25f, 1.25f, 0 } },
+
+    /* The wide gap between the names and the times is left out. */
+    { LAYOUT_RESULTS, SUB, L(OBJ), HUD_ANY, { 12, 14, 52, 184, 460, 130, 1.25f, 1.25f, 0.5f } },
+    { LAYOUT_RESULTS, SUB, L(OBJ), HUD_ANY, { 150, 14, 244, 184, 510, 130, 1.25f, 1.25f, 0.5f } },
+};
+
+#define ROW_COUNT ((int)(sizeof kRows / sizeof kRows[0]))
+#define LAYERS_PER_ENGINE 5
+#define MAX_REGIONS 6
+
+static DcRegion sRegions[2][LAYERS_PER_ENGINE][MAX_REGIONS];
+static u8 sRegionCount[2][LAYERS_PER_ENGINE];
+static s32 sCurrent = -1;               /* layout and elements the lists were made for */
+
+static void make_lists(Layout layout, u32 hud) {
+    int i, engine, layer;
+    s32 key = (s32)(layout << 16 | hud);
+    if (key == sCurrent) return;
+    sCurrent = key;
+    for (engine = 0; engine < 2; engine++)
+        for (layer = 0; layer < LAYERS_PER_ENGINE; layer++) sRegionCount[engine][layer] = 0;
+    for (i = 0; i < ROW_COUNT; i++) {
+        const Row *row = &kRows[i];
+        if (row->layout != layout || (row->hud && !(row->hud & hud))) continue;
+        for (layer = 0; layer < LAYERS_PER_ENGINE; layer++) {
+            u8 *n = &sRegionCount[row->engine][layer];
+            if (row->layers >> layer & 1 && *n < MAX_REGIONS) sRegions[row->engine][layer][(*n)++] = row->region;
+        }
+    }
+}
+
+const DcRegion *dc_layout_regions(int engine, int layer, int *count) {
+    *count = sRegionCount[engine][layer];
+    return sRegions[engine][layer];
+}
+
+int dc_layout_select(void) {
+    u32 main = DISPCNT(MAIN), sub = DISPCNT(SUB);
+    u32 main_planes = main >> 8 & 0x1f, sub_planes = sub >> 8 & 0x1f, hud = 0;
+    Layout layout = LAYOUT_PLAIN;
+
+    /* The main engine shows video memory: banks A and B are movie pictures. With C and D the DS
+     * showed the 3D picture of the previous frame while it drew the other screen; both are part of
+     * the current 3D picture here. */
+    if ((main >> 16 & 3) == 2) return main >> 18 & 2 ? DC_SHOW_3D_ONLY : DC_SHOW_BITMAP;
+    if (gScreenManager != NULL && gScreenManager->isActive) return DC_SHOW_3D_ONLY;
+
+    if (main_planes == 0 && sub_planes == 1) {
+        layout = LAYOUT_NOTICE;
+    } else if (sub_planes & 8) {
+        layout = LAYOUT_LOADING;
+    } else if (gMainLoop != NULL && gMainLoop->state == 3 && gRace != NULL && gRace->hud != NULL) {
+        const Hud *h = gRace->hud;
+        if (h->hideCount[1] != 0) {     /* the lower part of the HUD is hidden for the results */
+            layout = LAYOUT_RESULTS;
+        } else {
+            s32 i;
+            const TrackTable *t = gTrackTable;
+            layout = t->infos.entries[t->current].info.theme >= TRACK_THEME_SMBA ? LAYOUT_ARENA : LAYOUT_RACE;
+            for (i = 0; i < h->elementCount; i++)
+                if (h->elements[i] != NULL) hud |= h->elements[i]->mask & (HUD_RACE_TIMER | HUD_BATTLE | HUD_MISSION);
+        }
+    }
+    make_lists(layout, hud);
+    return DC_SHOW_2D;
+}
+
+/* --- menus and messages -------------------------------------------------------------------------- */
+
+/* Scenes whose two halves are not a card and a list. */
+#define SCENE_TITLE 0x44507c14
+#define SCENE_BOOT_LOGOS 0x64267861
+#define SCENE_CREDITS 0xca4fa5d0
+
+typedef enum Kind { KIND_COLUMNS, KIND_TITLE, KIND_BOOT, KIND_CREDITS } Kind;
+
+/* Output rectangle of a whole DS screen: position and scale. */
+typedef struct Place { float x, y, scale; u8 clip; } Place;
+
+static const Place kFull = { 0, 0, 2.5f, 0 };
+static const Place kCard = { 4, 120, 1.125f, 1 };       /* card (16..240, 36..182) at (22..274, 160..325) */
+static const Place kList = { 268, 127, 1.5f, 1 };       /* list (16..240, 4..166) at (292..628, 133..376) */
+static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
+static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
+static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
+
+#define FOOTER_TOP 168.0f       /* button hints on the lower screen */
+#define HEADER_CENTRE 34.0f     /* title and line on the upper screen */
+#define LAYER_BACKGROUND 240    /* from here on: full-screen backgrounds */
+#define LAYER_MESSAGE 100       /* below: message boxes */
+
+static u8 sList;                /* 0 lower screen, 1 upper screen */
+static u8 sMerged;
+static u8 sListsDrawn;
+static u8 sLowerBackground;     /* the lower screen has drawn a background in this frame */
+static Kind sKind;
+static const Place *sPlace;     /* current viewport */
+
+static BOOL scene_loaded(u32 key) {
+    return UiSceneManager_IsSceneLoaded(&gUiSceneManager, key) != 0;
+}
+
+static void set_place(const Place *p) {
+    if (p == sPlace) return;
+    sPlace = p;
+    gfx3d_set_viewport(p->x, p->y, 256.0f * p->scale, 192.0f * p->scale);
+}
+
+int dc_ui_first_list(void) {
+    if (scene_loaded(SCENE_TITLE)) sKind = KIND_TITLE;
+    else if (scene_loaded(SCENE_BOOT_LOGOS)) sKind = KIND_BOOT;
+    else if (scene_loaded(SCENE_CREDITS)) sKind = KIND_CREDITS;
+    else sKind = KIND_COLUMNS;
+    sListsDrawn = 0;
+    sLowerBackground = 0;
+    return sKind == KIND_BOOT ? 1 : 0;  /* the large logo has the background there */
+}
+
+void dc_ui_begin(int list, int merged) {
+    sList = (u8)list;
+    sMerged = (u8)merged;
+    sPlace = NULL;
+    set_place(&kFull);
+}
+
+int dc_ui_continue(void) {
+    return sMerged && sListsDrawn != 0;
+}
+
+void dc_ui_end(void) {
+    sListsDrawn++;
+    set_place(&kFull);
+}
+
+/* The models are drawn after the UI; dc_ui_begin of the next frame ends this. */
+void dc_ui_model_view(void) {
+    set_place(sKind == KIND_COLUMNS ? &kCard : &kFull);
+}
+
+/* The UI is always nearer than 3D models (w <= 1). Backgrounds must be behind them now that both
+ * share the picture, so they get a w that is farther than any model. */
+s32 dc_ui_layer_scale(s32 layer, s32 scale) {
+    if (!sMerged || layer < LAYER_BACKGROUND) return scale;
+    return 0x1000 * 8 * (layer - 200);
+}
+
+/* The original step leaves room for 128 layers, enough for one screen. */
+s32 dc_ui_layer_step(s32 layer, s32 scale) {
+    s32 step = sMerged ? 0x10 : 0x20;
+    if (sMerged && layer >= LAYER_BACKGROUND) return 0;
+    return scale > step ? step : 0;
+}
+
+typedef struct Box { float x0, y0, x1, y1; } Box;
+
+/* The place of a quad in the menus, NULL to hide it. box: DS pixels. */
+static const Place *choose(const Box *b, s32 layer) {
+    float w = b->x1 - b->x0, h = b->y1 - b->y0, cy = (b->y0 + b->y1) * 0.5f;
+    BOOL whole = w >= 250.0f && h >= 180.0f;
+    if (b->x1 <= 0.0f || b->x0 >= 256.0f || b->y1 <= 0.0f || b->y0 >= 192.0f) return NULL;
+    if (sList == 0) {
+        if (layer >= LAYER_BACKGROUND || whole) {
+            if (sKind == KIND_BOOT) return NULL;
+            sLowerBackground = 1;
+            return &kFull;
+        }
+        if (layer < LAYER_MESSAGE) return w >= 250.0f ? &kFull : &kMessage;
+        if (sKind == KIND_BOOT) return &kBootLogos;
+        if (sKind != KIND_COLUMNS) return &kFull;
+        return b->y0 >= FOOTER_TOP && h <= 24.0f ? &kFull : &kList;
+    }
+    if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
+    if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
+    if (whole) return &kFull;           /* also the shade below message boxes */
+    if (sKind == KIND_TITLE) return cy < 170.0f ? &kTitleLogo : &kFull;
+    if (sKind != KIND_COLUMNS) return &kFull;
+    if (cy < HEADER_CENTRE && h <= 32.0f) return &kFull;
+    return layer < LAYER_MESSAGE ? &kMessage : &kCard;
+}
+
+#define TO_PIXELS (1.0f / 16.0f)        /* vertices: 1.0 (0x1000) = 256 pixels */
+
+static void grow(Box *b, s16 x, s16 y) {
+    float fx = x * TO_PIXELS, fy = y * TO_PIXELS;
+    if (fx < b->x0) b->x0 = fx;
+    if (fx > b->x1) b->x1 = fx;
+    if (fy < b->y0) b->y0 = fy;
+    if (fy > b->y1) b->y1 = fy;
+}
+
+#define EMPTY_BOX { 1e6f, 1e6f, -1e6f, -1e6f }
+
+/* Moves the corners of an upright quad that lie outside [0, limit] to the edge of the screen, and
+ * their texture coordinates with them. axis: 0 x, 1 y. */
+static void cut_axis(UnkStruct_020691d8 *v, int axis, s32 limit) {
+    UnkStruct_020691d8 in[4];
+    int i;
+    for (i = 0; i < 4; i++) in[i] = v[i];
+    for (i = 0; i < 4; i++) {
+        s32 at = (s16)(axis ? in[i].y : in[i].x), edge = at < 0 ? 0 : at > limit ? limit : at;
+        const UnkStruct_020691d8 *other;
+        s32 far_at, s, t;
+        if (edge == at) continue;
+        /* The neighbour at the other end of the same side. */
+        other = &in[(i + 1) & 3];
+        if ((axis ? other->x != in[i].x : other->y != in[i].y)) other = &in[(i + 3) & 3];
+        far_at = (s16)(axis ? other->y : other->x);
+        if (far_at == at) continue;
+        s = (s16)in[i].tex;
+        t = (s16)(in[i].tex >> 16);
+        s += ((s16)other->tex - s) * (edge - at) / (far_at - at);
+        t += ((s16)(other->tex >> 16) - t) * (edge - at) / (far_at - at);
+        v[i].tex = (u32)(s & 0xffff) | (u32)t << 16;
+        if (axis) v[i].y = (u16)edge;
+        else v[i].x = (u16)edge;
+    }
+}
+
+/* Two sides are horizontal and two vertical. */
+static BOOL is_upright(const UnkStruct_020691d8 *v) {
+    return (v[0].x == v[1].x && v[1].y == v[2].y && v[2].x == v[3].x && v[3].y == v[0].y)
+        || (v[0].y == v[1].y && v[1].x == v[2].x && v[2].y == v[3].y && v[3].x == v[0].x);
+}
+
+UnkStruct_020691d8 *dc_ui_place(UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) {
+    Box box = EMPTY_BOX;
+    const Place *p;
+    int i;
+    if (!sMerged) return v;
+    for (i = 0; i < 4; i++) grow(&box, (s16)v[i].x, (s16)v[i].y);
+    p = choose(&box, sUiRenderState.currentLayer);
+    if (p == NULL) return NULL;
+    set_place(p);
+    if (!p->clip || (box.x0 >= 0.0f && box.y0 >= 0.0f && box.x1 <= 256.0f && box.y1 <= 192.0f)
+        || !is_upright(v)) return v;
+    for (i = 0; i < 4; i++) tmp[i] = v[i];
+    cut_axis(tmp, 0, 0x1000);
+    cut_axis(tmp, 1, 0xc00);
+    return tmp;
+}
+
+int dc_ui_place_list(const u32 *words, u32 count) {
+    Box box = EMPTY_BOX;
+    const Place *p;
+    u32 i = 0;
+    if (!sMerged) return 1;
+    /* Recorded by UiDevice_DrawQuad: one command per word, followed by its parameters. */
+    while (i < count) {
+        u32 op = words[i++];
+        if (op == 0x23 || op == 0x25) grow(&box, (s16)words[i], (s16)(words[i] >> 16));
+        i += op == 0x23 ? 2 : op == 0x41 ? 0 : 1;
+    }
+    if (box.x0 > box.x1) return 1;      /* no vertices */
+    p = choose(&box, sUiRenderState.currentLayer);
+    if (p == NULL) return 0;
+    set_place(p);
+    return 1;
+}

@@ -294,8 +294,8 @@ void *NNS_FndCreateExpHeapEx(void *start, u32 size, u16 opt) {
     return InitExpHeap(start, end, opt);
 }
 
-void NNS_FndDestroyExpHeap(void) {
-    ((s32 (*)())NNSi_FndFinalizeHeap)();
+void NNS_FndDestroyExpHeap(s32 p0) {
+    NNSi_FndFinalizeHeap(p0);
 }
 
 void *NNS_FndAllocFromExpHeapEx(void *heap, u32 size, s32 align) {

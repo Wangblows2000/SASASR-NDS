@@ -188,7 +188,7 @@ inline UnkVal_0206b4d4::UnkVal_0206b4d4(u32 x, u32 t)
     ((void (*)(UnkW_0206b4d4, u32))ScriptValue_AddRef)(*(UnkW_0206b4d4 *)this, tt);
 }
 
-inline void *operator new(unsigned long size, UnkVm_0206b4d4 *vm)
+inline void *operator new(__SIZE_TYPE__ size, UnkVm_0206b4d4 *vm)
 {
     return vm->Alloc(size, ((char *)data_0210bf64));
 }
@@ -292,7 +292,7 @@ extern "C" s32 ScriptVm_Execute(UnkVm_0206b4d4 *vm, UnkVal_0206b4d4 *out, s32 a)
             break;
         }
         case 3:
-            ((void (*)(UnkVm_0206b4d4 *, u32))ScriptVm_PushFloat)(vm, ScriptIp_ReadFloat((s8 **)&vm->ip));
+            ScriptVm_PushFloat((u8 *)vm, ScriptIp_ReadFloat((s8 **)&vm->ip));
             break;
         case 4: {
             u8 *s = vm->ip;
@@ -301,19 +301,23 @@ extern "C" s32 ScriptVm_Execute(UnkVm_0206b4d4 *vm, UnkVal_0206b4d4 *out, s32 a)
             ScriptIp_Skip((u8 *)&vm->ip, len + 1);
             break;
         }
-        case 5:
-            ((void (*)(UnkVm_0206b4d4 *, u8 *))ScriptVm_PushConstString)(vm, vm->ip + ScriptIp_ReadS16((s8 **)&vm->ip));
+        case 5: {
+            s32 off = ScriptIp_ReadS16((s8 **)&vm->ip); /* first: it moves ip */
+            ((void (*)(UnkVm_0206b4d4 *, u8 *))ScriptVm_PushConstString)(vm, vm->ip + off);
             break;
+        }
         case 43: {
             u8 *s = vm->ip;
             u32 len = strlen((char *)s);
-            ((void (*)(UnkVm_0206b4d4 *, s32))ScriptVm_PushRefString)(vm, ((s32 (*)(u8 *))VMRefString_Create)(s));
+            ((void (*)(UnkVm_0206b4d4 *, s32))ScriptVm_PushRefString)(vm, VMRefString_Create((s32)s));
             ScriptIp_Skip((u8 *)&vm->ip, len + 1);
             break;
         }
-        case 44:
-            ((void (*)(UnkVm_0206b4d4 *, s32))ScriptVm_PushRefString)(vm, ((s32 (*)(u8 *))VMRefString_Create)(vm->ip + ScriptIp_ReadS16((s8 **)&vm->ip)));
+        case 44: {
+            s32 off = ScriptIp_ReadS16((s8 **)&vm->ip); /* first: it moves ip */
+            ((void (*)(UnkVm_0206b4d4 *, s32))ScriptVm_PushRefString)(vm, VMRefString_Create((s32)(vm->ip + off)));
             break;
+        }
         case 54: case 55: case 56: case 57: case 58: case 59: case 60:
         case 61: case 62: case 63: case 64: case 65: case 66: case 67:
         case 68: case 69: case 70: case 71: case 72: case 73: case 74:
@@ -791,12 +795,12 @@ extern "C" s32 ScriptVm_Execute(UnkVm_0206b4d4 *vm, UnkVal_0206b4d4 *out, s32 a)
             switch (*(vm->types + vm->base - 1)) {
             case 5:
             case 6:
-                addr = ((s32 (*)(UnkVm_0206b4d4 *, u32))ScriptVm_FindFunction)(vm, *(vm->vals + vm->base - 1));
+                addr = ScriptVm_FindFunction((s32)vm, *(vm->vals + vm->base - 1));
                 break;
             case 2:
             case 3:
             case 4:
-                addr = ((s32 (*)(UnkVm_0206b4d4 *, u32))ScriptVm_FindFunctionByKey)(vm, *(vm->vals + vm->base - 1));
+                addr = ScriptVm_FindFunctionByKey((u8 *)vm, *(vm->vals + vm->base - 1));
                 break;
             }
             if (addr != -1) {
@@ -820,7 +824,7 @@ extern "C" s32 ScriptVm_Execute(UnkVm_0206b4d4 *vm, UnkVal_0206b4d4 *out, s32 a)
         ((void (*)(UnkVal_0206b4d4 *, s32))ScriptVariant_SetInt)(out, 0);
         break;
     case 1:
-        ((void (*)(UnkVal_0206b4d4 *, s32))ScriptVariant_SetFloat)(out, 0);
+        ScriptVariant_SetFloat((u8 *)out, 0.0f);
         break;
     case 3:
         ((void (*)(UnkVal_0206b4d4 *, s32))ScriptVariant_SetUint)(out, 0);

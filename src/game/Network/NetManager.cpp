@@ -52,7 +52,7 @@ NetManager *NetManager_ctor(NetManager *o)
     o->session = (NetSession *)p;
     p = _Znwm(0x2c);
     if (p != NULL) {
-        p = ((void * (*)(void *))RequestLimiter_ctor)(p);
+        p = RequestLimiter_ctor((RequestLimiter *)p);
     }
     o->requestLimiter = (RequestLimiter *)p;
     Heap_Pop();
@@ -61,7 +61,7 @@ NetManager *NetManager_ctor(NetManager *o)
 
 static inline void Try(NetManager *p) {
     if (!p->isDwcInitialised) {
-        if (((s32 (*)(void *, u32, void (*)(void), void (*)(void)))DWC_InitForProduction)(&data_02108134, 0x43533350, ((void (*)(void))NetManager_DwcAlloc), NetManager_DwcFree) == 3) {
+        if (((s32 (*)(void *, u32, void (*)(void), void (*)(void)))DWC_InitForProduction)(&data_02108134, 0x43533350, ((void (*)(void))NetManager_DwcAlloc), ((void (*)(void))NetManager_DwcFree)) == 3) {
             p->wereWfcSettingsErased = 1;
         }
         p->isDwcInitialised = 1;
@@ -570,7 +570,7 @@ struct UnkObj_020431f4 {
     virtual void v3();
     virtual void v4();
     virtual void v5();
-    virtual s32 v6(s32, s32, s32);
+    virtual void v6(s32, s32, s32);
 };
 
 struct UnkStruct_020431f4_NetManager_SendPacket {
@@ -579,11 +579,11 @@ struct UnkStruct_020431f4_NetManager_SendPacket {
 };
 
 #pragma thumb on
-extern "C" s32 NetManager_SendPacket(UnkStruct_020431f4_NetManager_SendPacket *p, s32 a, s32 b, s32 c)
+extern "C" void NetManager_SendPacket(UnkStruct_020431f4_NetManager_SendPacket *p, s32 a, s32 b, s32 c)
 {
     if (p->obj == NULL)
-        return 0;
-    return p->obj->v6(a, b, c);
+        return;
+    p->obj->v6(a, b, c);
 }
 
 void *NetManager_DwcAlloc(void *self, u32 size, u32 align)
@@ -595,8 +595,8 @@ void *NetManager_DwcAlloc(void *self, u32 size, u32 align)
     return p;
 }
 
-void NetManager_DwcFree(void) {
-    ((s32 (*)(...))NetHeap_Free)(*(u32 *)*(u32 *)data_027e018c);
+void NetManager_DwcFree(void *self, void *p) {
+    NetHeap_Free((u8 *)*(u32 *)*(u32 *)data_027e018c, (s32)p);
 }
 
 #pragma thumb reset

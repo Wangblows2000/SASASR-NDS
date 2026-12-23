@@ -1,0 +1,52 @@
+# Dreamcast port: architecture
+
+The port compiles the decompiled game (`src/game`, `src/engine`, parts of
+NitroSystem and the portable parts of NitroSDK) directly for the SH-4 and
+replaces everything that touched Nintendo hardware with native code in
+`dreamcast/platform/`. No Nintendo CPU or GPU is emulated. The original SDK
+function names (`OS_*`, `GX_*`, `SND_*`, `FS_*`, …) stay as the interface
+between the game and the platform code, so game logic stays unchanged.
+
+`dreamcast/excluded_sources.txt` lists the original files that are not built.
+`dreamcast/include/dc_port.h` is forced into every file;
+`dreamcast/include/dc_platform.h` is the internal interface between the
+platform modules.
+
+## Data
+
+The repository holds no game data. `dreamcast/tools/gen_data.py` writes the
+constant and initialised data of the original program from the user's own ROM
+as SH-4 assembler with relocations. Asset files are read from the user's
+extracted ROM and converted for the disc by `dreamcast/tools/`.
+
+## Modules (`dreamcast/platform/`)
+
+| File | Job |
+|-|-|
+| `video.c` | PVR start-up, frame begin/end, vblank, list order |
+| `gfx3d*.c` | geometry commands, matrices, lighting, fog, display-list compiler, texture cache |
+| `gfx2d*.c` | background and sprite layers of both former screens as PVR quads, screen layout |
+| `snd*.c` | channels, sequencer/music streams, movie audio on the AICA |
+| `os.c`, `mi.c`, `fs.c`, `misc.c` | threads, time, memory, files, clock |
+| `input.c`, `vmu.c`, `save.c` | controllers, rumble, VMU screen, saves |
+| `runtime.c` | compiler helper functions |
+
+## Screen
+
+The DS screen is 256×192 and the output 640×480: both are 4:3, so one DS pixel
+is 2.5 output pixels in both directions. 3D is drawn at the full 640×480. The
+content of the second DS screen is placed on the same picture by the layout
+table in `gfx2d_layout.c`.
+
+## Time
+
+The game runs one update per vblank at 60 Hz and falls back to two updates per
+drawn frame when it is late, as in the original. The "vblank interrupt"
+handler of the game is called synchronously from `OS_WaitVBlankIntr`, after
+the PVR vblank, so it never races with the main thread.
+
+## Buttons
+
+DS A and B are swapped, and X and Y are swapped, so that each button keeps its
+position: DS A (right) is Dreamcast B, DS B (bottom) is A, DS X (top) is Y,
+DS Y (left) is X. Prompt text and button graphics follow the same mapping.

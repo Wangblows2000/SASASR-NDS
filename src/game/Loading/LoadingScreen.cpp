@@ -26,22 +26,22 @@ extern Anim_02018134 *sLoadingSprites[];
 
 static inline u32 GetPlane_A(void)
 {
-    return (*(vu32 *)0x04000000 & 0x1f00) >> 8;
+    return (*(vu32 *)DSREG(0x04000000) & 0x1f00) >> 8;
 }
 
 static inline void SetPlane_A(u32 p)
 {
-    *(vu32 *)0x04000000 = (*(vu32 *)0x04000000 & ~0x1f00) | (p << 8);
+    *(vu32 *)DSREG(0x04000000) = (*(vu32 *)DSREG(0x04000000) & ~0x1f00) | (p << 8);
 }
 
 static inline u32 GetPlane_B(void)
 {
-    return (*(vu32 *)0x04001000 & 0x1f00) >> 8;
+    return (*(vu32 *)DSREG(0x04001000) & 0x1f00) >> 8;
 }
 
 static inline void SetPlane_B(u32 p)
 {
-    *(vu32 *)0x04001000 = (*(vu32 *)0x04001000 & ~0x1f00) | (p << 8);
+    *(vu32 *)DSREG(0x04001000) = (*(vu32 *)DSREG(0x04001000) & ~0x1f00) | (p << 8);
 }
 
 #pragma thumb on
@@ -59,7 +59,7 @@ void LoadingScreen_Draw(void)
         if ((*(u8 * *)&gRenderList) != 0) {
             (*(u8 * *)&gRenderList)[0x2017] = 0;
         }
-        n = (*(u32 *)0x02fffc3c - sLoadingScreen.startFrame) / 5;
+        n = (*(u32 *)DSSHARED(0x02fffc3c) - sLoadingScreen.startFrame) / 5;
         for (i = 0; i < 6; i++) {
             u32 f = n % 6;
             if (f >= 4) {
@@ -74,7 +74,7 @@ void LoadingScreen_Draw(void)
             Sprite_Draw((Obj_0203d2ec *)sLoadingSprites[i]);
         }
         if (gSignalStrengthIcon != 0) {
-            ((void (*)(void))SignalStrengthIcon_DrawOnLoadingScreen)();
+            SignalStrengthIcon_DrawOnLoadingScreen((UnkStruct_0200e290 *)gSignalStrengthIcon);
         }
         SpriteRenderer_End();
     } else {
@@ -102,7 +102,7 @@ s32 LoadingScreen_IsActive(void) {
 }
 
 void LoadingScreen_UpdateSound(void) {
-    s32 t0 = *(u32 *)0x2fffc3c;
+    s32 t0 = *(u32 *)DSSHARED(0x2fffc3c);
     if (t0 != *(u32 *)((u8 *)((u8 *)&sLoadingScreen) + 0x8)) {
         NNS_SndMain();
         *(u32 *)((u8 *)((u8 *)&sLoadingScreen) + 0x8) = t0;

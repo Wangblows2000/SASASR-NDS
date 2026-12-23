@@ -12,7 +12,7 @@ extern Statics_020ebfe4 sAngleConstants_iSAL2_XmlReader;
 Statics_020ebfe4 sAngleConstants_iSAL2_XmlReader = {
     FxFromFloat(3.14159265f),
     FX_INT(360),
-    FX_Div(FX_Mul(sAngleConstants_iSAL2_XmlReader.pi, sAngleConstants_iSAL2_XmlReader.two), sAngleConstants_iSAL2_XmlReader.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(2),
 };
 }

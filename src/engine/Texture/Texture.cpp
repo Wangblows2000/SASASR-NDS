@@ -20,8 +20,10 @@ extern "C" void *_Znwm(u32 size);
 
 #pragma thumb on
 
-void Texture_Load(NameHash a, u32 b, u32 c, u32 d, u32 e) {
-    ((void (*)(NameHash, u32, u32, s32, s32, u32, u32))Texture_LoadEx)(a, b, c, -1, -1, d, e);
+UnkStruct_0203a4f8 *Texture_Load(NameHash a, u32 b, u32 c, u32 d, u32 e) {
+    NameHash key;
+    key.hash = e;
+    return Texture_LoadEx(a, (const char *)b, c, -1, -1, d, key);
 }
 
 extern "C" {

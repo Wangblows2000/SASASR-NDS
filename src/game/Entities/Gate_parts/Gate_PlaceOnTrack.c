@@ -18,9 +18,7 @@ struct Mtx_020174a8 {
     VecFx32 r[3];
 };
 
-/* Two separate variables defined here: both are addressed from one pool word, and
-   the second is scheduled differently from an element of one array. */
-fx32 sGateTuning = 0x2000;
+/* sGateTuning (0x2000) heads the property hashes that Gate.cpp indexes: laid out by gen_data.py */
 static fx32 sProbe_020174a8 = 0xa000; /* 0x021041d4 */
 
 static inline fx32 FxMul_020174a8(fx32 a, fx32 b)

@@ -25,3 +25,26 @@ src/libs/NitroSDK/spi/
 src/libs/NitroSDK/wbt/
 src/libs/NitroSDK/wfs/
 src/libs/NitroSDK/wm/
+# --- wireless and Wi-Fi transport of the game, download play: replaced by dreamcast/platform/local_session.c
+src/game/Network/NetManager.cpp
+src/game/Network/NetLink.cpp
+src/game/Network/WfcLink.cpp
+src/game/Network/WfcLink_2.cpp
+src/game/Network/WfcLink_parts/
+src/game/Network/WirelessClientLink.cpp
+src/game/Network/WirelessHostLink.c
+src/game/Network/WirelessHostLink_2.c
+src/game/Network/WirelessHostLink_parts/
+src/game/Network/WfsShare.c
+src/game/Network/MultibootParent.cpp
+src/game/Network/FriendKeyExchange.cpp
+src/game/Network/NetSession_parts/
+src/game/Menu/ScriptNetwork_3.c
+src/game/Menu/ScriptNetwork_parts/
+# --- sequence and stream player: replaced by dreamcast/platform/snd_seq.c and snd_stream.c
+src/libs/NitroSystem/snd/
+# --- geometry engine command buffer and display list transfers: replaced by dreamcast/platform/gfx3d_api.c
+src/libs/NitroSystem/g3d/gecom.c
+src/libs/NitroSystem/g3d/gecom_parts/
+src/libs/NitroSDK/mi/mi_dma_gxcommand.c
+src/libs/NitroSDK/mi/mi_dma_gxcommand_parts/

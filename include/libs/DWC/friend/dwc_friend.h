@@ -443,4 +443,10 @@ void DWCi_GPGetReverseBuddiesListCallback(void *unused, UnkMsg_02090768 *m);
 }
 #endif
 
+#ifdef PLATFORM_DC
+/* No network on the Dreamcast, see dwc_account.h. */
+static inline void DcNoWfc_DWC_DeleteBuddyFriendData(void *a) {  }
+#define DWC_DeleteBuddyFriendData DcNoWfc_DWC_DeleteBuddyFriendData
+#endif
+
 #endif /* LIBS_DWC_FRIEND_DWC_FRIEND_H */

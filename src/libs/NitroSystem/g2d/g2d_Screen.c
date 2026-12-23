@@ -9,6 +9,11 @@
 #include "libs/NitroSDK/os/os_cache.h"
 #include "libs/NitroSystem/g2d/g2d_CharCanvas.h"
 #include "libs/NitroSystem/g2d/g2di_BGManipulator.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#else
+#define DC_VRAM_RANGE(addr, size) ((void *)(addr))
+#endif
 
 #pragma thumb on
 
@@ -23,9 +28,9 @@ const BGSizeEntry *SelectBGSize(const BGSizeEntry *tab, s32 w, s32 h) {
 }
 
 void ChangeBGModeByTableMain(s32 p0) {
-    s32 t0 = *(u8 *)((u8 *)p0 + (7 & *(volatile u32 *)0x4000000));
+    s32 t0 = *(u8 *)((u8 *)p0 + (7 & *(volatile u32 *)DSREG(0x4000000)));
     s32 v1 = 8;
-    if ((8 & *(volatile u32 *)0x4000000) != 0) {
+    if ((8 & *(volatile u32 *)DSREG(0x4000000)) != 0) {
         v1 = 1;
     } else {
         v1 = 0;
@@ -42,7 +47,7 @@ void ChangeBGModeByTableMain(s32 p0) {
 }
 
 void ChangeBGModeByTableSub(s32 p0) {
-    s32 t0 = *(u8 *)((u8 *)p0 + (7 & *(volatile u32 *)0x4001000));
+    s32 t0 = *(u8 *)((u8 *)p0 + (7 & *(volatile u32 *)DSREG(0x4001000)));
     s32 v1 = t0;
     if (t0 >= 8) {
         v1 = (v1 - 0x8);
@@ -129,9 +134,9 @@ void LoadBGPlttToNormalPltt(s32 slot, const UnkPal_020c32f0 *pal, const UnkCmp_0
 
     DC_FlushRange(pal->data, pal->size);
     if (slot <= 3) {
-        dst = (u8 *)0x05000000;
+        dst = (u8 *)DC_VRAM_RANGE(0x05000000, 0x200);
     } else {
-        dst = (u8 *)0x05000400;
+        dst = (u8 *)DC_VRAM_RANGE(0x05000400, 0x200);
     }
     if (cmp != NULL) {
         switch (pal->fmt) {
@@ -166,7 +171,7 @@ s32 GetBGExtPlttSlot(s32 p0) {
     s32 v1 = (s32)p0;
     if (t0 != 0) {
         s32 v2 = v1;
-        if ((((u32)0x4000000 >> 0xd) & *(u16 *)((u8 *)t0 + 0x4000000)) != 0) {
+        if ((((u32)0x4000000 >> 0xd) & *(u16 *)((u8 *)t0 + DSREG(0x4000000))) != 0) {
             v2 = (v2 + 0x2);
         }
         v1 = v2;
@@ -187,7 +192,7 @@ void SetBGnControlToText(s32 bg, u32 size, u32 color, u32 scrBase, u32 chrBase) 
     } else {
         ChangeBGModeByTableSub((s32)&kBGModeTableText_g2d_Screen[sub]);
     }
-    reg = kBGnCntAddr_g2di_BGManipulator[bg];
+    reg = (vu16 *)DSREG((u32)kBGnCntAddr_g2di_BGManipulator[bg]);
     *reg = (u16)((size << 14) | (scrBase << 8) | (chrBase << 2) | (ext << 13) | (color << 7)) | (*reg & 0x43);
 }
 
@@ -198,7 +203,7 @@ void SetBGnControlToAffine(s32 bg, u32 size, u32 area, u32 scrBase, u32 chrBase)
     } else {
         ChangeBGModeByTableSub((s32)&kBGModeTableAffine_g2d_Screen[bg - 6]);
     }
-    reg = kBGnCntAddr_g2di_BGManipulator[bg];
+    reg = (vu16 *)DSREG((u32)kBGnCntAddr_g2di_BGManipulator[bg]);
     *reg = (u16)((size << 14) | (scrBase << 8) | (chrBase << 2) | (area << 13)) | (*reg & 0x43);
 }
 
@@ -209,7 +214,7 @@ void SetBGnControlTo256x16Pltt(s32 bg, u32 size, u32 area, u32 scrBase, u32 chrB
     } else {
         ChangeBGModeByTableSub((s32)&kBGModeTable256x16Pltt_g2d_Screen[bg - 6]);
     }
-    reg = kBGnCntAddr_g2di_BGManipulator[bg];
+    reg = (vu16 *)DSREG((u32)kBGnCntAddr_g2di_BGManipulator[bg]);
     *reg = (u16)((size << 14) | (scrBase << 8) | (chrBase << 2) | (area << 13)) | (*reg & 0x43);
 }
 
@@ -227,7 +232,7 @@ void BGAutoControl256x16Pltt(s32 bg, s32 w, s32 h, u32 scrBase, u32 chrBase) {
 
 void LoadBGPltt(s32 p0, s32 p1, s32 p2, s32 p3) {
     if ((s32)p1 != 0) {
-        s32 t0 = ((s32 (*)())GetBGExtPlttSlot)();
+        s32 t0 = GetBGExtPlttSlot(p0);
         LoadBGPlttToExtendedPltt(t0, (const UnkPal_020c321c *)p2, (const UnkCmp_020c321c *)p3);
         return;
     }
@@ -238,9 +243,9 @@ void LoadScreenPltt(s32 bg, const u32 *p, const UnkHdr_020c35b4 *h, u32 p3) {
     if (h->unk6 == 0 && h->unk4 == 1) {
         BOOL ext;
         if (bg <= 3) {
-            ext = (*(vu32 *)0x04000000 & 0x40000000) ? TRUE : FALSE;
+            ext = (*(vu32 *)DSREG(0x04000000) & 0x40000000) ? TRUE : FALSE;
         } else {
-            ext = (*(vu32 *)0x04001000 & 0x40000000) ? TRUE : FALSE;
+            ext = (*(vu32 *)DSREG(0x04001000) & 0x40000000) ? TRUE : FALSE;
         }
         LoadBGPltt(bg, ext, (s32)p, p3);
     } else {
@@ -261,13 +266,13 @@ static inline void LoadChar(s32 bg, const void *src, u32 offset, u32 size) {
     u32 base;
     u32 vram;
     u32 dma;
-    base = ((*kBGnCntAddr_g2di_BGManipulator[bg] & 0x3c) >> 2) << 14;
+    base = ((*(vu16 *)DSREG((u32)kBGnCntAddr_g2di_BGManipulator[bg]) & 0x3c) >> 2) << 14;
     if (bg <= 3) {
-        vram = (((*(vu32 *)0x04000000 & 0x07000000) >> 24) << 16) + 0x06000000;
+        vram = (((*(vu32 *)DSREG(0x04000000) & 0x07000000) >> 24) << 16) + 0x06000000;
     } else {
         vram = 0x06200000;
     }
-    dst = (u8 *)(base + vram);
+    dst = (u8 *)DC_VRAM_RANGE(base + vram + offset, size) - offset;
     dma = GetDmaNo();
     if (dma != (u32)-1) {
         MIi_DmaCopy16(dma, (u32)src, (u32)(dst + offset), size, TRUE);
@@ -293,9 +298,9 @@ void LoadBGScreen(s32 bg, const NNSG3dResMatData *scr) {
     u32 vram;
     s32 w;
     s32 h;
-    base = ((*kBGnCntAddr_g2di_BGManipulator[bg] & 0x1f00) >> 8) << 11;
+    base = ((*(vu16 *)DSREG((u32)kBGnCntAddr_g2di_BGManipulator[bg]) & 0x1f00) >> 8) << 11;
     if (bg <= 3) {
-        vram = (((*(vu32 *)0x04000000 & 0x38000000) >> 27) << 16) + 0x06000000;
+        vram = (((*(vu32 *)DSREG(0x04000000) & 0x38000000) >> 27) << 16) + 0x06000000;
     } else {
         vram = 0x06200000;
     }
@@ -309,7 +314,7 @@ void LoadBGScreen(s32 bg, const NNSG3dResMatData *scr) {
         h = bh;
     }
     DC_FlushRange(((u8 *)&scr->polyAttr), scr->specEmi);
-    NNS_G2dBGLoadScreenRect((void *)(base + vram), (const NNSG3dResMat *)scr, 0, 0, 0, 0, bw, bh, w, h);
+    NNS_G2dBGLoadScreenRect(DC_VRAM_RANGE(base + vram, 0x2000), (const NNSG3dResMat *)scr, 0, 0, 0, 0, bw, bh, w, h);
 }
 
 void BGAutoControl(s32 bg, s32 type, u32 color, s32 w, s32 h, u32 scrBase, u32 chrBase) {

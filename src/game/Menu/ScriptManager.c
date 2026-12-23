@@ -185,9 +185,9 @@ BOOL ScriptManager_Unload(void) {
     }
     if ((*(void * *)&sScriptManager) != NULL) {
         ScriptLibrary_RemovePackage((UnkTree_w15 *)((u8 *)&data_02118498), (*(void * *)&sScriptManager));
-        ((void (*)(void *, u32, s32))ResourceManager_ReleaseResource)(gResourceManager, (*(u32 *)&data_02118484), (*(s32 *)&data_02118490));
-        if (((BOOL (*)(void *, u32))ResourceManager_IsPackageLoaded)(gResourceManager, (*(u32 *)&data_02118484))) {
-            ((void (*)(void *, u32))ResourceManager_UnloadPackage)(gResourceManager, (*(u32 *)&data_02118484));
+        ResourceManager_ReleaseResource(gResourceManager, data_02118484, data_02118490);
+        if (ResourceManager_IsPackageLoaded(gResourceManager, data_02118484)) {
+            ResourceManager_UnloadPackage(gResourceManager, data_02118484);
         }
         (*(void * *)&sScriptManager) = NULL;
     }
@@ -218,7 +218,7 @@ void *ScriptManager_StartByKey(u32 key, u32 x) {
 }
 
 void ScriptManager_Start(s32 p0, s32 p1) {
-    s32 t0 = ((s32 (*)())strlen)();
+    s32 t0 = ((s32 (*)())strlen)(p0);
     s32 t1 = Hash_Lookup2((const u8 *)p0, t0, 0x4c11db7);
     ScriptManager_StartByKey(t1, p1);
 }

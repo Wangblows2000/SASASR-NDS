@@ -65,7 +65,7 @@ void NetSession_SendUpdate(NetSession *o, UnkConn_02042434 *c)
                     msg1.header.destination = 1 << o->pingTarget;
                     o->pingNumbers[o->pingTarget]++;
                     msg1.number = o->pingNumbers[o->pingTarget];
-                    msg1.sendTime = *(vu32 *)0x02fffc3c;
+                    msg1.sendTime = *(vu32 *)DSSHARED(0x02fffc3c);
                     c->send(&msg1, 0);
                     break;
                 }

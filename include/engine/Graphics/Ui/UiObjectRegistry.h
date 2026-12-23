@@ -93,7 +93,7 @@ void UiObjectRegistry_PauseAnim(UiObjectRegistry *m, u32 key);
 void UiObjectRegistry_ResumeAnim(UiObjectRegistry *m, u32 key);
 BOOL UiObjectRegistry_IsAnimFinished(UiObjectRegistry *m, u32 key);
 u32 UiObjectRegistry_GetObjectSize(void *a, u32 key, u8 *res);
-s32 UiObjectRegistry_SetAnimProgress(UiObjectRegistry *m, u32 key, s32 a, s32 b, s32 c);
+s32 UiObjectRegistry_SetAnimProgress(UiObjectRegistry *m, u32 key, s32 a, s32 b, float t);
 BOOL UiObjectRegistry_SetAnimOverrides(UiObjectRegistry *m, u32 key, s32 a);
 UnkStruct_0206410c *UiObjectRegistry_FindPointer(UiObjectRegistry *m, u32 key);
 UiMapNode *UiObjectRegistry_FindNode(UiObjectRegistry *t, const u32 *key);

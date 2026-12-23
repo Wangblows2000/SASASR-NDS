@@ -58,7 +58,7 @@ static inline UnkStruct_Handle4 NoHash_0202df30(void)
 
 static inline void LoadEnt_0202df30(UnkEnt_0202df30 *e, UnkStruct_Handle4 bank, BOOL flag)
 {
-    e->val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, e->key, NoHash_0202df30().v, flag);
+    e->val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, e->key, NoHash_0202df30(), flag);
 }
 
 extern "C" RacerAnimator *RacerAnimator_ctor(RacerAnimator *o, Racer *p)
@@ -109,7 +109,7 @@ extern "C" RacerAnimator *RacerAnimator_ctor(RacerAnimator *o, Racer *p)
                 ((UnkEnt_0202df30 *)&o->anims)[i].val = 0;
             } else {
                 e = &((UnkEnt_0202df30 *)&o->anims)[i];
-                e->val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, e->key, -1, flag);
+                e->val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, e->key, NoHash_0202df30(), flag);
             }
         } else {
             ((UnkEnt_0202df30 *)&o->anims)[i].val = 0;
@@ -117,95 +117,95 @@ extern "C" RacerAnimator *RacerAnimator_ctor(RacerAnimator *o, Racer *p)
             case 10:
                 switch (i) {
                 case 0x15:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068e8), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068e8), NoHash_0202df30(), flag);
                     break;
                 case 0x16:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068f8), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068f8), NoHash_0202df30(), flag);
                     break;
                 case 0x17:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210690c), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210690c), NoHash_0202df30(), flag);
                     break;
                 case 0x18:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106920), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106920), NoHash_0202df30(), flag);
                     break;
                 case 0x1e:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210692c), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210692c), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
             case 0:
                 if (i == 0x1d) {
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106940), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106940), NoHash_0202df30(), flag);
                 }
                 break;
             case 16:
                 switch (i) {
                 case 0x1e:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106950), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106950), NoHash_0202df30(), flag);
                     break;
                 case 0x1f:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106960), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106960), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
             case 3:
                 switch (i) {
                 case 0x1e:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106950), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106950), NoHash_0202df30(), flag);
                     break;
                 case 0x1f:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106960), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106960), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
             case 17:
                 if (i == 0x1e) {
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106974), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106974), NoHash_0202df30(), flag);
                 }
                 break;
             case 7:
                 switch (i) {
                 case 0x1e:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106984), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106984), NoHash_0202df30(), flag);
                     break;
                 case 0x1f:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210699c), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210699c), NoHash_0202df30(), flag);
                     break;
                 case 0x1d:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021069ac), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021069ac), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
             case 8:
                 switch (i) {
                 case 0x1e:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106974), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106974), NoHash_0202df30(), flag);
                     break;
                 case 0x1f:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021069bc), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021069bc), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
             case 15:
                 switch (i) {
                 case 0x15:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068e8), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068e8), NoHash_0202df30(), flag);
                     break;
                 case 0x17:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash1_0202df30(data_02106920), Hash1_0202df30(data_021069cc).v, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash1_0202df30(data_02106920), Hash1_0202df30(data_021069cc), flag);
                     break;
                 case 0x19:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068f8), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068f8), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
             case 5:
                 switch (i) {
                 case 0x1e:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106984), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_02106984), NoHash_0202df30(), flag);
                     break;
                 case 0x1a:
-                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021069d8), -1, flag);
+                    ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021069d8), NoHash_0202df30(), flag);
                     break;
                 }
                 break;
@@ -214,10 +214,10 @@ extern "C" RacerAnimator *RacerAnimator_ctor(RacerAnimator *o, Racer *p)
                 LoadEnt_0202df30(&((UnkEnt_0202df30 *)o)[(u32)i], bank, flag);
             }
             if (((UnkEnt_0202df30 *)&o->anims)[i].val == 0 && i == 0x15) {
-                ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068f8), -1, flag);
+                ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_021068f8), NoHash_0202df30(), flag);
             }
             if (((UnkEnt_0202df30 *)&o->anims)[i].val == 0 && i == 0x17) {
-                ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, u32, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210690c), -1, flag);
+                ((UnkEnt_0202df30 *)&o->anims)[i].val = ((u32 (*)(UnkStruct_Handle4, UnkStruct_Handle4, UnkStruct_Handle4, u32))ModelAnim_LoadIfPresent)(bank, Hash_0202df30(data_0210690c), NoHash_0202df30(), flag);
             }
         }
     }

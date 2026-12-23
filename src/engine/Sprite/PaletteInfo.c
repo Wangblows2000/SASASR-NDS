@@ -7,6 +7,9 @@
 #include "libs/NitroSystem/g2d/g2d_NCL_load.h"
 #include "libs/NitroSystem/g2d/g2d_OAM.h"
 #include "libs/NitroSystem/g2d/g2d_PaletteTable.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#endif
 
 #pragma thumb on
 
@@ -306,14 +309,14 @@ void PaletteInfoTree_Rebalance(W10AvlTree *t, W10AvlNode *n) {
                         p = *pp;
                         n = RotateRight(pp, p, p->left);
                     } else {
-                        n = ((W10AvlNode * (*)(W10AvlTree *, W10AvlNode **))PaletteInfoTree_RotateLeftRight)(t, pp);
+                        n = PaletteInfoTree_RotateLeftRight(t, pp);
                     }
                 } else {
                     if (BalanceRight(n) <= 0) {
                         p = *pp;
                         n = RotateLeft(pp, p, p->right);
                     } else {
-                        n = ((W10AvlNode * (*)(W10AvlTree *, W10AvlNode **))PaletteInfoTree_RotateRightLeft)(t, pp);
+                        n = PaletteInfoTree_RotateRightLeft(t, pp);
                     }
                 }
                 bal = Balance(n);
@@ -345,7 +348,7 @@ static inline void W10Avl_UpdateHeight(W10AvlNode *n) {
 
 #pragma thumb on
 
-void PaletteInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
+W10AvlNode *PaletteInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
     W10AvlNode *c, *b, *a, *cl, *cr;
     a = *pp;
     b = a->left;
@@ -369,9 +372,10 @@ void PaletteInfoTree_RotateLeftRight(W10AvlTree *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(b);
     W10Avl_UpdateHeight(a);
     W10Avl_UpdateHeight(c);
+    return c;
 }
 
-void PaletteInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
+W10AvlNode *PaletteInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
     W10AvlNode *c, *a, *b, *cl, *cr;
     a = *pp;
     b = a->right;
@@ -395,9 +399,10 @@ void PaletteInfoTree_RotateRightLeft(W10AvlTree *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(a);
     W10Avl_UpdateHeight(b);
     W10Avl_UpdateHeight(c);
+    return c;
 }
 
-UnkStruct_0203fa28 *PaletteInfo_ctor(UnkStruct_0203fa28 *p, void *b, s32 c, s32 d, s32 e) {
+UnkStruct_0203fa28 *PaletteInfo_ctor(UnkStruct_0203fa28 *p, void *b, s32 c, s32 d, NameHash e) {
     p->f0 = 0;
     p->f4 = 0;
     p->f8 = 0;
@@ -408,7 +413,7 @@ UnkStruct_0203fa28 *PaletteInfo_ctor(UnkStruct_0203fa28 *p, void *b, s32 c, s32 
     p->f50 = c;
     p->f54 = d;
     p->f60 = 0;
-    p->f64 = e;
+    p->f64 = e.hash;
     p->f68 = 0;
     NNS_G2dGetUnpackedPaletteData((s32)b, (u8 *)&p->f10);
     if (!NNS_G2dGetUnpackedPaletteCompressInfo((s32)b, (u8 *)&p->f14)) {
@@ -543,9 +548,9 @@ void PaletteInfo_AllocAndLoad(UnkStruct_0203fae4 *p) {
         allow = *m1 & *m2;
     }
     if (allow == 0) {
-        p->f58 = ((u32 (*)(u32 *, u32))PaletteSlots_Alloc)(m1, n);
+        p->f58 = PaletteSlots_Alloc((u8 *)m1, n);
         if (m2 != NULL) {
-            p->f5c = ((u32 (*)(u32 *, u32))PaletteSlots_Alloc)(m2, n);
+            p->f5c = PaletteSlots_Alloc((u8 *)m2, n);
         }
     } else {
         p->f58 = PaletteSlots_AllocWithin(m1, n, allow);
@@ -644,12 +649,18 @@ void PaletteInfo_FreeSlots(PaletteInfo *p) {
             }
         }
     }
+#ifdef PLATFORM_DC
+    if ((p->slots | p->slotsSub) & 1) {
+        *(vu16 *)DC_VRAM_RANGE(0x05000000, 2) = 0;
+    }
+#else
     if (p->slots & 1) {
         *(vu16 *)0x05000000 = 0;
     }
     if (p->slotsSub & 1) {
         *(vu16 *)0x05000000 = 0;
     }
+#endif
     if (p->slots != 0) {
         PaletteSlots_Free((u8 *)m, p->slots);
     }
@@ -658,8 +669,8 @@ void PaletteInfo_FreeSlots(PaletteInfo *p) {
     }
 }
 
-void PaletteSlots_Alloc(u8 *p0, s32 p1) {
-    PaletteSlots_AllocWithin((u32 *)p0, p1, *(u32 *)p0);
+u32 PaletteSlots_Alloc(u8 *p0, s32 p1) {
+    return PaletteSlots_AllocWithin((u32 *)p0, p1, *(u32 *)p0);
 }
 
 u32 PaletteSlots_AllocWithin(u32 *mask, u32 n, u32 allow) {

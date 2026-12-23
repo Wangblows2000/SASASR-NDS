@@ -119,7 +119,7 @@ void Script_AddVramBlockSize(s32 p0, s32 p1, u8 *p2) {
 
 #pragma thumb reset
 
-#define U2F(x) ((x) != 0 ? 0.5f + ((float (*)(u32))_ffltu)((x) << 12) : ((float (*)(u32))_ffltu)((x) << 12) - 0.5f)
+#define U2F(x) ((x) != 0 ? 0.5f + (float)((u32)(x) << 12) : (float)((u32)(x) << 12) - 0.5f)
 
 #pragma thumb on
 void Script_DebugPrintVramUsage(void *unused, UnkArg_02055060 *arg)

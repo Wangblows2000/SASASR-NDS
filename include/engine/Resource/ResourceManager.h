@@ -51,7 +51,7 @@ struct ResourceManager {
 extern "C" {
 #endif
 
-void ResourceManager_ctor(u8 *p);
+ResourceManager *ResourceManager_ctor(u8 *p);
 void ResourceManager_LoadPackage(ResourceManager *o, NameHash key, const char *src);
 void ResourceItem_ctor(u8 *p0);
 void ResourceManager_UnloadPackage(ResourceManager *m, NameHash h);

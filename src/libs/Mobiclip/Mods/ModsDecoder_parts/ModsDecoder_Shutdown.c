@@ -32,7 +32,7 @@ extern "C" {
 
 static inline void Free_0205fcb4(void **pp) {
     if (*pp != NULL) {
-        ((void (*)(void *))Movie_Free)(*pp);
+        Movie_Free(*pp);
     }
     *pp = 0;
 }
@@ -45,36 +45,36 @@ void ModsDecoder_Shutdown(UnkStruct_0205fcb4_ModsDecoder_Shutdown *p) {
             p->f0->v1();
         }
     }
-    ((void (*)(void *))Movie_Free)(p->f34);
+    Movie_Free(p->f34);
     if (p->f5c != NULL) {
         for (i = 0; i < p->fa4; i++) {
-            ((void (*)(void *))Movie_Free)(p->f5c[i]);
+            Movie_Free(p->f5c[i]);
         }
-        ((void (*)(void *))Movie_Free)(p->f5c);
+        Movie_Free(p->f5c);
     }
     if (p->f60 != NULL) {
         for (i = 0; i < p->fa4; i++) {
-            ((void (*)(void *))Movie_Free)(p->f60[i]);
+            Movie_Free(p->f60[i]);
         }
-        ((void (*)(void *))Movie_Free)(p->f60);
+        Movie_Free(p->f60);
     }
     if (p->f64 != NULL) {
-        ((void (*)(void *))Movie_Free)(p->f64);
+        Movie_Free(p->f64);
     }
     if (p->f68 != NULL) {
-        ((void (*)(void *))Movie_Free)(p->f68);
+        Movie_Free(p->f68);
     }
     if (p->f6c != NULL) {
-        ((void (*)(void *))Movie_Free)(p->f6c);
+        Movie_Free(p->f6c);
     }
     for (i = 0; i < 2; i++) {
         Free_0205fcb4(&p->f70[i]);
     }
     if (p->f94 != NULL) {
-        ((void (*)(void *))Movie_Free)(p->f94);
+        Movie_Free(p->f94);
     }
     if (p->f58 != NULL) {
-        ((void (*)(void *))Movie_Free)(p->f58);
+        Movie_Free(p->f58);
     }
     p->f0 = 0;
     p->f5c = 0;

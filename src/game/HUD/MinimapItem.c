@@ -10,11 +10,12 @@ typedef struct UnkObj_0203f118 UnkObj_0203f118;
 
 #pragma thumb on
 
-void MinimapItem_ctor(u8 *p0) {
+u8 *MinimapItem_ctor(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x10) = 0;
     *(u32 *)((u8 *)p0 + 0x4) = 0;
     *(u32 *)((u8 *)p0 + 0xc) = 0;
     *(u8 *)p0 = 0;
+    return p0;
 }
 
 s32 MinimapItem_dtor(u8 *p0) {
@@ -69,10 +70,10 @@ void MinimapItem_Show(u8 *p0) {
     }
 }
 
-void MinimapItem_SetCell(u8 *p0) {
+void MinimapItem_SetCell(u8 *p0, s32 cell) {
     s32 t0 = *(u32 *)((u8 *)p0 + 0x10);
     if (t0 != 0) {
-        ((s32 (*)())Sprite_SetCell)(t0);
+        Sprite_SetCell((u8 *)t0, cell);
     }
 }
 

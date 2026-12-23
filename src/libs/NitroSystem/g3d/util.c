@@ -15,7 +15,7 @@ typedef u32 (*UnkFree_020c6348)(u32 key);
 void NNS_G3dInit(void) {
     G3X_Init();
     NNS_G3dGlbInit();
-    *(volatile u32 *)0x4000600 = (0x80000000 | (*(volatile u32 *)0x4000600 & 0x3fffffff));
+    *(volatile u32 *)DSREG(0x4000600) = (0x80000000 | (*(volatile u32 *)DSREG(0x4000600) & 0x3fffffff));
 }
 
 BOOL NNS_G3dResDefaultSetup(u32 *res)

@@ -23,7 +23,7 @@ extern "C" void _ZdlPv(void *p);
 #pragma thumb on
 #pragma opt_propagation off
 
-void PlayerController_ctor(GateTuning *o, u32 a)
+GateTuning *PlayerController_ctor(GateTuning *o, u32 a)
 {
     void *vt;
     o->groundProbe = a;
@@ -35,6 +35,7 @@ void PlayerController_ctor(GateTuning *o, u32 a)
     o->timeP5.hash = 0;
     o->timeP2.hash = 0;
     o->height = (fx32)vt;
+    return o;
 }
 
 #pragma thumb reset
@@ -95,6 +96,13 @@ extern "C" void PlayerController_Update(UnkStruct_0201ad64 *self, s32 p1) {
         break;
     }
 
+#ifdef PLATFORM_DC
+    /* Both players are on this console: no state is sent, only the session moves on. */
+    if (NetManager_GetLinkType(*(u8 **)data_027e018c) &&
+        NetSession_GetState(NetManager_GetSession(*(u8 **)data_027e018c)) == 0xcb) {
+        NetSession_ChangeState(NetManager_GetSession(*(u8 **)data_027e018c), 0xcc);
+    }
+#else
     if (NetManager_GetLinkType((u8 *)(*(void * *)data_027e018c))) {
         if (NetSession_GetState(NetManager_GetSession((u8 *)(*(void * *)data_027e018c))) != 0xcc && ((u8 *)self->owner)[0xacc] == 0) {
             Racer *o;
@@ -111,6 +119,7 @@ extern "C" void PlayerController_Update(UnkStruct_0201ad64 *self, s32 p1) {
             self->v3();
         }
     }
+#endif
 
     if (p1 == 0 && *(s32 *)((*(u8 * *)&gRace) + 0x77c) != 1) {
         return;
@@ -151,7 +160,7 @@ void PlayerController_dtor(void) {
 }
 
 s32 PlayerController_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 

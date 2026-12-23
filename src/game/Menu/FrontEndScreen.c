@@ -10,7 +10,7 @@
 #pragma thumb on
 
 s32 FrontEndScreen_ctor(u8 *p0) {
-    ((s32 (*)())Screen_ctor)();
+    Screen_ctor(p0);
     *(u32 *)p0 = (u32)FrontEndScreen_vtable;
     return (s32)p0;
 }
@@ -36,7 +36,7 @@ void FrontEndScreen_Enter(void) {
     s32 t0 = _Znwm(0x200);
     s32 v1 = t0;
     if (t0 != 0) {
-        s32 t2 = ((s32 (*)())FrontEndScene_ctor)();
+        s32 t2 = (s32)FrontEndScene_ctor((UnkStruct_02048f14 *)t0);
         v1 = t2;
     }
     *(u32 *)((u8 *)&gFrontEndScene) = v1;

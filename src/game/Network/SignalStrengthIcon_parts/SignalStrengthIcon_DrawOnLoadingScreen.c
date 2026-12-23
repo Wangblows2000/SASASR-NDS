@@ -12,6 +12,9 @@ typedef struct Obj_0203d2ec Obj_0203d2ec;
 void SignalStrengthIcon_DrawOnLoadingScreen(UnkStruct_0200e290 *p) {
     s32 v;
 
+#ifdef PLATFORM_DC
+    return;     /* a local game has no signal to show */
+#endif
     if (NetManager_GetLinkType(*(void **)data_027e018c) != 0) {
         v = NetManager_GetLinkLevel(*(void **)data_027e018c);
         if (p->f10 != NULL) {

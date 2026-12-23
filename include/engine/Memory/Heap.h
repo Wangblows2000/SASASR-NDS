@@ -68,7 +68,7 @@ void *Heap_AllocTemp(u32 tag, u32 size);
 void Heap_FreeTemp(void *self, void *ptr);
 void Heap_ResetTemp(void);
 void NitroStartUp(void);
-void Heap_AllocFromOs(s32 p0);
+void *Heap_AllocFromOs(s32 p0);
 
 #ifdef __cplusplus
 }

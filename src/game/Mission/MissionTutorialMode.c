@@ -42,7 +42,7 @@ struct G_02036a70 {
 #pragma thumb on
 
 s32 MissionTutorialMode_ctor(u8 *p0) {
-    ((s32 (*)())MissionMode_ctor)();
+    MissionMode_ctor(p0);
     *(u32 *)p0 = (u32)MissionTutorialMode_vtable;
     *(u32 *)((u8 *)p0 + 0x214) = 0;
     *(u8 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xbcf) = 0;
@@ -86,8 +86,8 @@ s32 MissionTutorialMode_deletingDtor(u8 *p0) {
     return (s32)p0;
 }
 
-void MissionTutorialMode_Init(void) {
-    ((s32 (*)())MissionMode_Init)();
+void MissionTutorialMode_Init(s32 p0) {
+    MissionMode_Init((MissionMode *)p0);
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 0x10);
 }
 
@@ -107,7 +107,7 @@ static inline NameHash getHash(void) {
 void MissionTutorialMode_Start(UnkStruct_02036788 *o) {
     Entity *u;
     TutorialHud *t;
-    u = ((Entity * (*)(void *, u32))EntityManager_FindFirstByType)(data_027e0060, getHash().hash);
+    u = ((Entity * (*)(void *, NameHash))EntityManager_FindFirstByType)(data_027e0060, getHash());
     while (u != NULL) {
         u->model->unk_4 = 0;
         u = (Entity *)EntityManager_FindNextByType((UnkStruct_0200f778_EntityManager_FindNextByType *)data_027e0060, (UnkStruct_0200f778_Obj *)u);
@@ -194,7 +194,7 @@ static inline fx32 Dist_(const fx32 *a, const fx32 *b) {
 
 BOOL TutorialStep_HasPickup(UnkStruct_02036920 *o) {
     Entity *r;
-    r = ((Entity * (*)(void *, u32))EntityManager_FindFirstByType)(data_027e0060, getHash().hash);
+    r = ((Entity * (*)(void *, NameHash))EntityManager_FindFirstByType)(data_027e0060, getHash());
     if (r != NULL) {
         while (r != NULL) {
             fx32 d = Dist_(&o->x, &r->position.x);
@@ -218,7 +218,7 @@ static inline NameHash getHash_020369c8(void) {
 
 BOOL TutorialStep_HasUsedPickup(UnkStruct_020369c8 *o) {
     Entity *r;
-    r = ((Entity * (*)(void *, u32))EntityManager_FindFirstByType)(data_027e0060, getHash_020369c8().hash);
+    r = ((Entity * (*)(void *, NameHash))EntityManager_FindFirstByType)(data_027e0060, getHash_020369c8());
     if (r != NULL) {
         while (r != NULL) {
             if (r->model->unk_4 == 0) {

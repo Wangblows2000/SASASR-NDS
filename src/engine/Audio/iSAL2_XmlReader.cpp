@@ -26,9 +26,9 @@ extern "C" void _ZdlPv(void *p);
 
 #pragma thumb on
 
-UnkStruct_0205aa14 *iSAL2_XmlReader_ctor(UnkStruct_0205aa14 *p) {
+UnkStruct_0205aa14 *iSAL2_XmlReader_ctor(UnkStruct_0205aa14 *p, s32 manager) {
     s32 i;
-    ((void (*)(UnkStruct_0205aa14 *))iSAL1_XmlReader_ctor)(p);
+    iSAL1_XmlReader_ctor((u8 *)p, manager);
     p->vtbl = iSAL2_XmlReader_vtable;
     p->f810 = 0;
     p->f814 = 0;
@@ -42,12 +42,12 @@ UnkStruct_0205aa14 *iSAL2_XmlReader_ctor(UnkStruct_0205aa14 *p) {
 }
 
 s32 iSAL2_XmlReader_dtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_XmlReader_dtorBase)();
+    ((s32 (*)(...))iSAL1_XmlReader_dtorBase)(p0);
     return (s32)p0;
 }
 
 s32 iSAL2_XmlReader_deletingDtor(s32 p0) {
-    ((s32 (*)(...))iSAL1_XmlReader_dtorBase)();
+    ((s32 (*)(...))iSAL1_XmlReader_dtorBase)(p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }
@@ -206,8 +206,8 @@ s32 iSAL2_XmlReader_unk_0205ade0(void) {
     return v1;
 }
 
-s32 iSAL2_XmlReader_OnAttributeName(void) {
-    s32 t0 = iSAL1_XmlReader_OnAttributeName();
+s32 iSAL2_XmlReader_OnAttributeName(s32 p0, s32 p1) {
+    s32 t0 = iSAL1_XmlReader_OnAttributeName(p0, p1);
     s32 v1 = t0;
     if (t0 == 0) {
         v1 = 0;

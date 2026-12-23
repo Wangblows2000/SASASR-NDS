@@ -16,7 +16,7 @@ void __sinit_ScriptVm_cpp(void)
     obj = ((u8 *)&kScriptNil);
     ((s32 *)sNextScriptTypeId)[2] = 0;
     ((s32 *)sNextScriptTypeId)[1] = 0;
-    ((void (*)(s32, s32))ScriptValue_AddRef)(0, 0);
+    ScriptValue_AddRef(*(UnkVal_func_0206c1e8 *)&((s32 *)sNextScriptTypeId)[1], 0);
     __register_global_object((s32)obj, (s32)((void (*)(void *))ScriptVariant_dtor), sScriptNilDtorNode);
     ScriptArrayType_ctor(((u8 *)&gScriptArrayType));
     ScriptMapType_ctor(((u8 *)&sScriptMapType));

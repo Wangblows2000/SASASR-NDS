@@ -9,7 +9,7 @@
 CellAnim *CellAnim_ctor(CellAnim *p, void *b, CellInfo *c) {
     p->cellInfo = c;
     p->animBank = NULL;
-    ((void (*)(void *, void **))NNS_G2dGetUnpackedAnimBank)(b, (void **)&p->animBank);
+    NNS_G2dGetUnpackedAnimBank((s32)b, (u8 *)&p->animBank);
     NNS_G2dInitCellAnimation(((u8 *)&p->animation), NNS_G2dGetAnimSequenceByIdx((u8 *)p->animBank, 0), (s32)c->cellBank);
     p->fileData = b;
     return p;

@@ -26,11 +26,11 @@ void VEC_CrossProduct(const VecFx32 *a, const VecFx32 *b, VecFx32 *out) {
     out->z = z;
 }
 
-/* ARM9 hardware divider / sqrt unit (0x04000280..0x040002bc). */
-#define W45_DIVCNT     (*(volatile u16 *)0x04000280)
-#define W45_DIV_RES64  (*(s64 *)0x040002a0)
-#define W45_SQRTCNT    (*(volatile u16 *)0x040002b0)
-#define W45_SQRT_RES   (*(u32 *)0x040002b4)
+/* ARM9 hardware divider / sqrt unit (DSREG(0x04000280)..DSREG(0x040002bc)). */
+#define W45_DIVCNT     (*(volatile u16 *)DSREG(0x04000280))
+#define W45_DIV_RES64  (*(s64 *)DSREG(0x040002a0))
+#define W45_SQRTCNT    (*(volatile u16 *)DSREG(0x040002b0))
+#define W45_SQRT_RES   (*(u32 *)DSREG(0x040002b4))
 #define W45_BUSY       0x8000
 fx32 VEC_Mag(const VecFx32 *v) {
     s64 sq;
@@ -39,13 +39,13 @@ fx32 VEC_Mag(const VecFx32 *v) {
     sq += (s64)v->z * v->z;
     sq <<= 2;
     W45_SQRTCNT = 1;
-    *(volatile u64 *)0x040002b8 = sq;
+    *(volatile u64 *)DSREG(0x040002b8) = sq;
     while (W45_SQRTCNT & W45_BUSY) {
     }
     return (fx32)(((s32)W45_SQRT_RES + 1) >> 1);
 }
 
-/* ARM9 hardware divider / sqrt unit (0x04000280..0x040002bc). */
+/* ARM9 hardware divider / sqrt unit (DSREG(0x04000280)..DSREG(0x040002bc)). */
 
 void VEC_Normalize(const VecFx32 *src, VecFx32 *dst) {
     s64 sq;
@@ -56,10 +56,10 @@ void VEC_Normalize(const VecFx32 *src, VecFx32 *dst) {
     sq += (s64)src->y * src->y;
     sq += (s64)src->z * src->z;
     W45_DIVCNT = 2;
-    *(s64 *)0x04000290 = (s64)1 << 56;
-    *(s64 *)0x04000298 = sq;
+    *(s64 *)DSREG(0x04000290) = (s64)1 << 56;
+    *(s64 *)DSREG(0x04000298) = sq;
     W45_SQRTCNT = 1;
-    *(s64 *)0x040002b8 = sq << 2;
+    *(s64 *)DSREG(0x040002b8) = sq << 2;
     while (W45_SQRTCNT & W45_BUSY) {
     }
     root = (s32)W45_SQRT_RES;
@@ -71,7 +71,7 @@ void VEC_Normalize(const VecFx32 *src, VecFx32 *dst) {
     dst->z = (fx32)((inv * src->z + ((s64)1 << 44)) >> 45);
 }
 
-/* ARM9 hardware divider / sqrt unit (0x04000280..0x040002bc). */
+/* ARM9 hardware divider / sqrt unit (DSREG(0x04000280)..DSREG(0x040002bc)). */
 
 fx32 VEC_Distance(const VecFx32 *a, const VecFx32 *b) {
     s64 sq;
@@ -84,7 +84,7 @@ fx32 VEC_Distance(const VecFx32 *a, const VecFx32 *b) {
     sq += (s64)d * d;
     sq <<= 2;
     W45_SQRTCNT = 1;
-    *(volatile u64 *)0x040002b8 = sq;
+    *(volatile u64 *)DSREG(0x040002b8) = sq;
     while (W45_SQRTCNT & W45_BUSY) {
     }
     return (fx32)(((s32)W45_SQRT_RES + 1) >> 1);

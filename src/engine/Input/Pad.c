@@ -71,7 +71,7 @@ UnkStruct_02036e08 *Pad_ctor(UnkStruct_02036e08 *o, BOOL open)
 
 void Pad_UpdateLid(Pad *p) {
     BOOL r = FALSE;
-    if ((*(vu16 *)0x02ffffa8 & 0x8000) >> 15) {
+    if ((*(vu16 *)DSSHARED(0x02ffffa8) & 0x8000) >> 15) {
         if (p->lidClosedOnline == 0) {
             p->soundWasMuted = 0;
             p->rumbleWasPaused = 0;
@@ -118,7 +118,7 @@ u16 Pad_Update(Pad *p)
 
     Pad_UpdateTouch(p);
     p->frames++;
-    keys = (u16)(((*(vu16 *)0x04000130 | *(vu16 *)0x02ffffa8) ^ 0x2fff) & 0x2fff);
+    keys = (u16)(((*(vu16 *)DSREG(0x04000130) | *(vu16 *)DSSHARED(0x02ffffa8)) ^ 0x2fff) & 0x2fff);
     keys = (u16)(keys & ~((keys & 0x40) << 1) & ~((keys & 0x20) >> 1));
     if (p->lidClosedOnline) {
         keys = 0;

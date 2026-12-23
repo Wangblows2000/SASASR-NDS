@@ -7,34 +7,35 @@
 #include "game/Track/Track.h"
 
 #pragma thumb on
-void LevelProperties_Init(LevelProperties *p) {
+s32 LevelProperties_Init(LevelProperties *p) {
     Entity_Init((Entity *)p);
     p->fogColour = 0x7c1f;
     p->backgroundColour = 0x7c1f;
     p->fogOffset = 0x7d00;
     p->fogSlope = 4;
     p->fogEnabled = 1;
+    return 1;
 }
 
 void LevelProperties_SetColourProperty(LevelProperties *p, UnkHash h, u16 v) {
-    if (h.v == ((UnkHash *)&kLevelPropBackgroundColour)[4].v) {
+    if (h.v == kLevelPropFogColour.v) {
         p->fogColour = v;
-    } else if (h.v == ((UnkHash *)&kLevelPropBackgroundColour)[0].v) {
+    } else if (h.v == kLevelPropBackgroundColour.v) {
         p->backgroundColour = v;
     }
 }
 
 void LevelProperties_SetIntProperty(LevelProperties *p, UnkHash h, u32 v) {
-    if (h.v == ((UnkHash *)&kLevelPropBackgroundColour)[3].v) {
+    if (h.v == kLevelPropFogOffset.v) {
         p->fogOffset = v;
-    } else if (h.v == ((UnkHash *)&kLevelPropBackgroundColour)[2].v) {
+    } else if (h.v == kLevelPropFogSlope.v) {
         p->fogSlope = v;
     }
 }
 
 void LevelProperties_SetBoolProperty(LevelProperties *o, UnkHash_02017c6c h, u8 v)
 {
-    if (h.v == kLevelPropBackgroundColour.count) {
+    if (h.v == kLevelPropFogEnabled.v) {
         o->fogEnabled = v;
     }
 }
@@ -56,14 +57,14 @@ void LevelProperties_GetTypeHash(NameHash *out) {
 }
 
 s32 LevelProperties_dtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     return (s32)p0;
 }
 
 s32 _ZdlPv();
 
 s32 LevelProperties_deletingDtor(s32 p0) {
-    ((s32 (*)())Entity_dtorBase)();
+    Entity_dtorBase((u8 *)p0);
     _ZdlPv(p0);
     return (s32)p0;
 }

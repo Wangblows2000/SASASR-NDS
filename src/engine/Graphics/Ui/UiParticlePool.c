@@ -21,7 +21,7 @@ s32 UiParticlePool_ctor(u8 *p0, s32 p1, s32 p2) {
     *(u32 *)((u8 *)p0 + 0x8) = t0;
     s32 t1 = _Znam((*(u32 *)p0 * 0xe), *(u32 *)p0);
     *(u32 *)((u8 *)p0 + 0xc) = t1;
-    ((s32 (*)())MATH_InitRand32)(((u8 *)p0 + 0x18), 0, 0);
+    MATH_InitRand32((MATHRandContext32 *)((u8 *)p0 + 0x18), 0);
     return (s32)p0;
 }
 

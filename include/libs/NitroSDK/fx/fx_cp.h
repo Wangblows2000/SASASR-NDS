@@ -10,8 +10,8 @@ typedef s32 fx32;
 extern "C" {
 #endif
 
-void FX_Div(void);
-void FX_Inv(void);
+fx32 FX_Div(fx32 numer, fx32 denom);
+fx32 FX_Inv(fx32 x);
 s64 FX_InvFx64c(fx32 x);
 fx32 FX_Sqrt(fx32 x);
 fx32 FX_InvSqrt(fx32 x);

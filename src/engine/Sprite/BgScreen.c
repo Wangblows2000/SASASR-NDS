@@ -45,13 +45,13 @@ void BgScreen_LoadVram(UnkStruct_0203d52c *p, s32 idx)
     if (p->flags & 1) {
         if (!p->f24) {
             if (!p->b->f44) {
-                p->f14 = ((void * (*)(s32, void *))BgVram_AllocChar)(1, p->b->res->f10);
+                p->f14 = (void *)BgVram_AllocChar(1, (s32)p->b->res->f10);
                 p->b->f44 = 1;
                 p->b->f38 = p->f14;
             } else {
                 p->f14 = p->b->f38;
             }
-            p->f18 = ((void * (*)(s32, void *))BgVram_AllocScreen)(1, p->c->f0->f8);
+            p->f18 = (void *)BgVram_AllocScreen(1, (s32)p->c->f0->f8);
             p->f24 = 1;
         }
         NNS_G2dBGSetup((s32)kMainBgSelect[idx], (const UnkHdr_020c3a40 *)p->c->f0, p->b->res, (const u32 *)p->a->paletteData, 0, 0, (u32)p->f18, (u32)p->f14);
@@ -59,13 +59,13 @@ void BgScreen_LoadVram(UnkStruct_0203d52c *p, s32 idx)
     if (p->flags & 2) {
         if (!p->f25) {
             if (!p->b->f45) {
-                p->f1c = ((void * (*)(s32, void *))BgVram_AllocChar)(2, p->b->res->f10);
+                p->f1c = (void *)BgVram_AllocChar(2, (s32)p->b->res->f10);
                 p->b->f45 = 1;
                 p->b->f3c = p->f1c;
             } else {
                 p->f1c = p->b->f3c;
             }
-            p->f20 = ((void * (*)(s32, void *))BgVram_AllocScreen)(2, p->c->f0->f8);
+            p->f20 = (void *)BgVram_AllocScreen(2, (s32)p->c->f0->f8);
             p->f25 = 1;
         }
         NNS_G2dBGSetup((s32)kSubBgSelect[idx], (const UnkHdr_020c3a40 *)p->c->f0, p->b->res, (const u32 *)p->a->paletteData, 0, 0, (u32)p->f20, (u32)p->f1c);

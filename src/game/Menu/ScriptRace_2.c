@@ -9,6 +9,9 @@
 #include "game/Race/GameMode.h"
 #include "game/Results/RaceResults.h"
 #include "libs/NitroSDK/std/std_string.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct UnkG_0204d254 UnkG_0204d254;
 typedef struct UnkG_0204d2ac UnkG_0204d2ac;
@@ -75,6 +78,9 @@ void ScriptRace_AddRacer(void *o, UnkMsg_0204d180 *m) {
     (*(UnkG_w13 * *)&gGameData)->extra[n] = b;
     (*(UnkG_w13 * *)&gGameData)->vals[n] = c;
     (*(UnkG_w13 * *)&gGameData)->n++;
+#ifdef PLATFORM_DC
+    LocalSession_OnRacerAdded();
+#endif
 }
 #pragma thumb reset
 
@@ -112,7 +118,7 @@ void ScriptRace_SetGrandPrixRace(s32 p0, u8 *p1) {
 static inline void VarInit_0204d254(ScriptVariant *t, u32 a, u8 b) {
     t->value = a;
     t->type = b;
-    ((void (*)(u32, u32))ScriptValue_AddRef)(a, b);
+    ScriptValue_AddRef(*(UnkVal_func_0206c1e8 *)&t->value, b);
 }
 void ScriptRace_SetGrandPrixTracks(void *o, UnkMsg_0204d254 *m) {
     s32 i;
@@ -348,7 +354,7 @@ void ScriptRace_LoadMission(void) {
 
 void ScriptRace_GetLocalRacerPoints(s32 p0, s32 p1) {
     s32 t0 = RaceResults_GetCurrent(*(u32 *)((u8 *)&gRaceResults));
-    s32 t1 = ((s32 (*)())ResultList_GetCount)();
+    s32 t1 = ResultList_GetCount((u8 *)t0);
     s32 t2 = ResultList_GetRank((u8 *)t0, 0);
     s32 t3 = RaceResults_GetPointsForRank(t1, t2);
     ScriptVariant_SetUlong(((u8 *)p1 + 0x14), t3);

@@ -1,5 +1,8 @@
 #include <nitro/types.h>
 #include "base.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct UnkStruct_02016788 UnkStruct_02016788;
 
@@ -30,7 +33,7 @@ extern void *gDisplay;
 extern void *gRenderList;
 
 void FrameTime_Update(void);
-u32 OS_GetTick(void);
+u64 OS_GetTick(void);
 void UiVramQueue_FreeBuffers(void);
 void Pad_Update(void *p);
 BOOL DebugMenu_ShouldUpdateGame(void *p);
@@ -50,7 +53,7 @@ void func_0203c91c(void);
 void Display_EndFrame(void *p);
 
 static inline void GetTick(u32 *out) {
-    *out = OS_GetTick();
+    *out = (u32)OS_GetTick();
 }
 
 #pragma thumb on
@@ -91,6 +94,9 @@ void MainLoop_RunFrame(void) {
         gMainLoop.f14++;
         UiVramQueue_FreeBuffers();
         Pad_Update(gPad);
+#ifdef PLATFORM_DC
+        LocalSession_UpdatePads();
+#endif
         if (DebugMenu_ShouldUpdateGame(gDebugMenu)) {
             func_0203c918();
             ScreenManager_Update(gScreenManager);
@@ -101,7 +107,7 @@ void MainLoop_RunFrame(void) {
         }
         if (gMainLoop.b2) break;
     }
-    sLastUpdateTime = (OS_GetTick() - start) * 64000 / 33514 / n;
+    sLastUpdateTime = ((u32)OS_GetTick() - start) * 64000 / 33514 / n;
     AudioManager_Update(gAudioManager, t0 / 1000);
     if (gScreenManager[0x1c] == 0) {
         NetManager_DispatchEvents(data_027e018c, 0, NetStatus_OnEvent);
@@ -110,9 +116,13 @@ void MainLoop_RunFrame(void) {
     Display_BeginFrame(gDisplay);
     DebugMenu_unk_0203c90c(gDebugMenu);
     ScreenManager_Draw(gScreenManager, 1);
+#ifdef PLATFORM_DC
+    LocalSplit_Draw(gRenderList, n);
+#else
     RenderList_Draw(gRenderList, n);
+#endif
     func_0203c91c();
-    sLastFrameTime = (OS_GetTick() - start) * 64000 / 33514;
+    sLastFrameTime = ((u32)OS_GetTick() - start) * 64000 / 33514;
     Display_EndFrame(gDisplay);
 }
 #pragma thumb reset

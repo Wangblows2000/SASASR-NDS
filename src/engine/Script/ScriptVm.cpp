@@ -21,7 +21,7 @@ void ScriptTypeHandler_dtor(void) {
 }
 
 s32 ScriptTypeHandler_deletingDtor(s32 p0) {
-    ((void (*)(...))_ZdlPv)();
+    _ZdlPv((void *)p0);
     return (s32)p0;
 }
 
@@ -174,7 +174,7 @@ s32 ScriptTypeHandler_Register(s32 p0, s32 p1) {
         s32 t1 = *(u32 *)sNextScriptTypeId;
         s32 t2 = (*(u32 *)sNextScriptTypeId << 2);
         *(u32 *)((u8 *)sScriptTypeHandlers + t2) = t0;
-        ((s32 (*)(...))ScriptTypeHandler_SetTypeId)(t0, t1, t2);
+        ScriptTypeHandler_SetTypeId((u8 *)t0, t1);
         *(u32 *)sNextScriptTypeId = (*(u32 *)sNextScriptTypeId + 0x1);
     }
     *(u32 *)((u8 *)sScriptTypeHandlers + ((s32)p1 << 2)) = p0;
@@ -218,12 +218,12 @@ extern "C" float ScriptVm_PopFloat(ScriptVm *vm) {
     case 4:
         return (float)vm->values[i];
     case 5: {
-        float f = (float)((double (*)(u32))atof)(vm->values[i]);
+        float f = (float)((double (*)(const char *))atof)((const char *)vm->values[i]);
         VMRefString_Release((u8 *)(vm->values[vm->top] - 2));
         return f;
     }
     case 6:
-        return (float)((double (*)(u32))atof)(vm->values[i]);
+        return (float)((double (*)(const char *))atof)((const char *)vm->values[i]);
     default: {
         UnkHandler_02069bb0 *h = (UnkHandler_02069bb0 *)ScriptTypeHandler_Find(vm->types[i]);
         ScriptVariant v;
@@ -269,12 +269,12 @@ extern "C" s32 ScriptVm_PopInt(ScriptVm *vm) {
     case 4:
         return vm->values[i];
     case 5: {
-        s32 n = ((s32 (*)(u32))atoi)(vm->values[i]);
+        s32 n = ((s32 (*)(const char *))atoi)((const char *)vm->values[i]);
         VMRefString_Release((u8 *)(vm->values[vm->top] - 2));
         return n;
     }
     case 6:
-        return ((s32 (*)(u32))atoi)(vm->values[i]);
+        return ((s32 (*)(const char *))atoi)((const char *)vm->values[i]);
     default: {
         UnkHandler_02069c94 *h = (UnkHandler_02069c94 *)ScriptTypeHandler_Find(vm->types[i]);
         ScriptVariant v;

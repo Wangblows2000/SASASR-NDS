@@ -12,8 +12,8 @@ struct UnkStruct_021260e0_CalcSpriteParams_ {
     s32 enable;
 };
 
-#define REG_TEXIMAGE (*(volatile u32 *)0x040004a8)
-#define REG_TEXPLTT (*(volatile u32 *)0x040004ac)
+#define REG_TEXIMAGE(v) DSGE(0x040004a8, v)
+#define REG_TEXPLTT(v) DSGE(0x040004ac, v)
 
 #define TEXIMAGE_020c2e50(fmt, s, t, pltt0, addr) \
     (((u32)(addr) >> 3) | ((fmt) << 26) | (1 << 30) | ((s) << 20) | ((t) << 23) | ((pltt0) << 29))
@@ -45,15 +45,15 @@ void CalcSpriteParams_(const UnkOam_020c2e50 *oam, const UnkImage_020c2e50 *img,
     out->height = NNSi_objSizeHTbl[shapeIdx][sizeIdx];
 
     if (img->mapping == 0) {
-        REG_TEXIMAGE = TEXIMAGE_020c2e50(img->fmt, img->sizeS, img->sizeT, img->plttUse, texAddr);
+        REG_TEXIMAGE(TEXIMAGE_020c2e50(img->fmt, img->sizeS, img->sizeT, img->plttUse, texAddr));
         if (img->fmt == 4) {
             name >>= 1;
         }
         out->u0 = (name & (texSize_g2d_OamSoftwareSpriteDraw[img->sizeS] - 1)) << 15;
         out->v0 = (name >> img->sizeS) << 15;
     } else {
-        REG_TEXIMAGE = TEXIMAGE_020c2e50(img->fmt, TexS_020c2e50(shapeIdx, sizeIdx), TexT_020c2e50(shapeIdx, sizeIdx), img->plttUse,
-                                         texAddr + (name << (((img->mapping & 0x700000) >> 20) + 5)));
+        REG_TEXIMAGE(TEXIMAGE_020c2e50(img->fmt, TexS_020c2e50(shapeIdx, sizeIdx), TexT_020c2e50(shapeIdx, sizeIdx), img->plttUse,
+                                         texAddr + (name << (((img->mapping & 0x700000) >> 20) + 5))));
         out->u0 = 0;
         out->v0 = 0;
     }
@@ -86,7 +86,7 @@ void CalcSpriteParams_(const UnkOam_020c2e50 *oam, const UnkImage_020c2e50 *img,
             off = pal << 5;
         }
     }
-    REG_TEXPLTT = (plttAddr + off) >> (4 - (fmt == 2));
+    REG_TEXPLTT((plttAddr + off) >> (4 - (fmt == 2)));
 }
 
 void NNSi_G2dSetOamSoftEmuAutoZOffsetFlag(s32 p0) {
@@ -107,30 +107,30 @@ s32 NNSi_G2dGetOamSoftEmuAutoZOffsetStep(void) {
 
 #pragma thumb reset
 
-#define REG_TRANS (*(volatile u32 *)0x04000470)
-#define REG_SCALE (*(volatile u32 *)0x0400046c)
-#define REG_BEGIN (*(volatile u32 *)0x04000500)
-#define REG_END (*(volatile u32 *)0x04000504)
-#define REG_TEX (*(volatile u32 *)0x04000488)
-#define REG_VTX10 (*(volatile u32 *)0x04000490)
+#define REG_TRANS(v) DSGE(0x04000470, v)
+#define REG_SCALE(v) DSGE(0x0400046c, v)
+#define REG_BEGIN(v) DSGE(0x04000500, v)
+#define REG_END(v) DSGE(0x04000504, v)
+#define REG_TEX(v) DSGE(0x04000488, v)
+#define REG_VTX10(v) DSGE(0x04000490, v)
 
 static inline void Trans_020c3024(s32 x, s32 y, s32 z)
 {
-    REG_TRANS = x;
-    REG_TRANS = y;
-    REG_TRANS = z;
+    REG_TRANS(x);
+    REG_TRANS(y);
+    REG_TRANS(z);
 }
 
 static inline void Scale_020c3024(s32 x, s32 y, s32 z)
 {
-    REG_SCALE = x;
-    REG_SCALE = y;
-    REG_SCALE = z;
+    REG_SCALE(x);
+    REG_SCALE(y);
+    REG_SCALE(z);
 }
 
 static inline void TexCoord_020c3024(s32 s, s32 t)
 {
-    REG_TEX = (u32)(u16)(s16)(s >> 8) | ((u32)(u16)(s16)(t >> 8) << 16);
+    REG_TEX((u32)(u16)(s16)(s >> 8) | ((u32)(u16)(s16)(t >> 8) << 16));
 }
 
 static inline u32 GetRS_020c3024(u32 attr)
@@ -174,16 +174,16 @@ void NNS_G2dDrawOneOam3DDirectWithPosFast(s32 x, s32 y, s32 z, const u32 *oam, s
 
     Scale_020c3024(uv.width << 12, uv.height << 12, 0x1000);
 
-    REG_BEGIN = 1;
+    REG_BEGIN(1);
     TexCoord_020c3024(uv.u0, uv.v1);
-    REG_VTX10 = 0x10000;
+    REG_VTX10(0x10000);
     TexCoord_020c3024(uv.u1, uv.v1);
-    REG_VTX10 = 0x10040;
+    REG_VTX10(0x10040);
     TexCoord_020c3024(uv.u1, uv.v0);
-    REG_VTX10 = 0x40;
+    REG_VTX10(0x40);
     TexCoord_020c3024(uv.u0, uv.v0);
-    REG_VTX10 = 0;
-    REG_END = 0;
+    REG_VTX10(0);
+    REG_END(0);
 
     if (s_pUVFlipCorrectFunc.enable) {
         s_pUVFlipCorrectFunc.zOffset += (*(s32 *)zOffsetStep_);

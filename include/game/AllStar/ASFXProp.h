@@ -69,10 +69,7 @@ struct Obj_0203b414 {
     Model_0203b414 *f40;
     u8 pad44[0x50 - 0x44];
     NameHash f50;
-    void *f54[1];
-    void *f58;
-    void *f5c;
-    u8 pad60[0x70 - 0x60];
+    void *f54[7];
     void *f70[7];
     u8 pad8c[0x98 - 0x8c];
     u32 f98;

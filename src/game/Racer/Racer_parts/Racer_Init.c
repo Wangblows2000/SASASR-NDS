@@ -647,7 +647,7 @@ static inline void SetTex_02024b34(u8 *p, Tx_02024b34 t) {
     *(Tx_02024b34 *)(p + 0x438) = t;
 }
 #pragma thumb on
-extern "C" void Racer_Init(void *this_, const Arg_02024b34 &a) {
+extern "C" s32 Racer_Init(void *this_, const Arg_02024b34 &a) {
     s32 i;
 
     ((Rnd *)((u8 *)this_ + 0xa80))->Init(0x14a0e234f92b44c1ULL);
@@ -1253,7 +1253,7 @@ done:
     W(0x830) = 0;
     {
         BOOL dl = FALSE;
-        if (*(u16 *)0x2fffc40 == 2)
+        if (*(u16 *)DSSHARED(0x2fffc40) == 2)
             dl = TRUE;
         if (!dl) {
             const char *nm = kCharacters[W(0x83c)].code;
@@ -1292,5 +1292,6 @@ done:
     B(0xc70) = 1;
     B(0xc71) = 1;
     B(0xc72) = 1;
+    return 1;
 }
 #pragma thumb reset

@@ -105,7 +105,7 @@ struct UnkSnd_02008334 {
 
 static inline BOOL IsMode2_02008334(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 void PauseMenu_Open(PauseMenu *o, s32 a1, u8 a2)
@@ -255,7 +255,7 @@ void PauseMenu_Open(PauseMenu *o, s32 a1, u8 a2)
 
 static inline BOOL IsMode2_02008648(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 /* The bool (not BOOL) result matters: it fixes where the FALSE store of `left` is scheduled. */
@@ -394,8 +394,7 @@ void PauseMenu_Update(Obj_02008648 *o)
                     ((void (*)(void *, u32, s32))UiSceneManager_HideObject)(((u8 *)&gUiSceneManager), 0x5d6fa064, 1);
                 }
             } else {
-                NetManager_GetWfcLink((u8 *)(*(void * *)data_027e018c));
-                ((void (*)(void))WfcLink_RequestLeaveMatch)();
+                WfcLink_RequestLeaveMatch(NetManager_GetWfcLink((u8 *)(*(void * *)data_027e018c)));
                 NetStatus_SetIgnoreDisconnects(1);
             }
         } else if (touch) {
@@ -522,7 +521,7 @@ static inline void SetMode_02008c00(void)
         gFrontEndEntryPoint = 6;
         break;
     case 16:
-        if (gRace->mode != NULL && ((BOOL (*)(void))MissionTutorialMode_IsComplete)()) {
+        if (gRace->mode != NULL && MissionTutorialMode_IsComplete((s32)gRace->mode)) {
             SaveData_UnlockChallenge((SaveData *)(*(UnkG_02008c00 * *)&gGameData)->f174, 0x1f);
         }
         gFrontEndEntryPoint = 10;
@@ -555,7 +554,7 @@ void PauseMenu_SetFrontEndEntry(PauseMenu *o)
 
 static inline BOOL IsMode2_02008cc4(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 void PauseMenu_Close(Obj_02008cc4 *o, BOOL flag)

@@ -12,7 +12,7 @@ extern "C" {
 s32 STD_TSScanf(char *buf, const char *fmt, ...);
 BOOL STDi_IsSpace(s32 c);
 void STDi_FillBitset(u32 *bm, u32 start, u32 end);
-s32 STD_TVSScanf(const char *buf, const char *fmt, char *ap);
+s32 STD_TVSScanf(const char *buf, const char *fmt, __builtin_va_list ap);
 
 #ifdef __cplusplus
 }

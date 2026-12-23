@@ -32,21 +32,21 @@ extern Statics_020ebe3c sAngleConstants_AudioUtil;
 extern char data_02109304[];
 
 void AudioUtil_ParseFixed(s32 *out, const char *s);
-void AudioUtil_ParseInt(void);
+s32 AudioUtil_ParseInt(const char *s);
 void AudioUtil_SPrintf(void *dst, const char *fmt, ...);
 void AudioUtil_SNPrintf(char *buf, u32 n, const char *fmt, ...);
-void AudioUtil_StrCmp(void);
+s32 AudioUtil_StrCmp(const char *a, const char *b);
 s32 AudioUtil_StrCaseCmp(const char *a, const char *b);
-void AudioUtil_StrLen(void);
-void AudioUtil_MemChr(void);
-void AudioUtil_MemCpy(void);
-void AudioUtil_StrCpy(void);
-void AudioUtil_StrNCpy(void);
-void AudioUtil_StrStr(void);
-void AudioUtil_Rand(void);
+s32 AudioUtil_StrLen(const char *s);
+void *AudioUtil_MemChr(const void *src, s32 c, u32 n);
+void *AudioUtil_MemCpy(void *dst, const void *src, u32 n);
+char *AudioUtil_StrCpy(char *dst, const char *src);
+char *AudioUtil_StrNCpy(char *dst, const char *src, u32 n);
+char *AudioUtil_StrStr(const char *s, const char *pat);
+s32 AudioUtil_Rand(void);
 s32 AudioUtil_VolumeToAttenuation(s32 *p);
-void AudioUtil_MemCmp(void);
-void AudioUtil_MemSet(void);
+s32 AudioUtil_MemCmp(const void *a, const void *b, u32 n);
+void *AudioUtil_MemSet(void *dst, s32 c, u32 n);
 
 #ifdef __cplusplus
 }

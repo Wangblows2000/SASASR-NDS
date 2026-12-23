@@ -394,14 +394,14 @@ void ScriptLibrary_Rebalance(ScriptLibrary *t, W10AvlNode *n) {
                         p = *pp;
                         n = RotateRight(pp, p, p->left);
                     } else {
-                        n = ((W10AvlNode * (*)(ScriptLibrary *, W10AvlNode **))ScriptLibrary_RotateLeftRight)(t, pp);
+                        n = ScriptLibrary_RotateLeftRight(t, pp);
                     }
                 } else {
                     if (BalanceRight(n) <= 0) {
                         p = *pp;
                         n = RotateLeft(pp, p, p->right);
                     } else {
-                        n = ((W10AvlNode * (*)(ScriptLibrary *, W10AvlNode **))ScriptLibrary_RotateRightLeft)(t, pp);
+                        n = ScriptLibrary_RotateRightLeft(t, pp);
                     }
                 }
                 bal = Balance(n);
@@ -434,7 +434,7 @@ static inline void W10Avl_UpdateHeight(W10AvlNode *n) {
 #pragma thumb on
 
 /* left-right double rotation at *pp */
-void ScriptLibrary_RotateLeftRight(ScriptLibrary *t, W10AvlNode **pp) {
+W10AvlNode *ScriptLibrary_RotateLeftRight(ScriptLibrary *t, W10AvlNode **pp) {
     W10AvlNode *m, *l, *top, *ml, *mr;
     top = *pp;
     l = top->left;
@@ -458,10 +458,11 @@ void ScriptLibrary_RotateLeftRight(ScriptLibrary *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(l);
     W10Avl_UpdateHeight(top);
     W10Avl_UpdateHeight(m);
+    return m;
 }
 
 /* right-left double rotation at *pp */
-void ScriptLibrary_RotateRightLeft(ScriptLibrary *t, W10AvlNode **pp) {
+W10AvlNode *ScriptLibrary_RotateRightLeft(ScriptLibrary *t, W10AvlNode **pp) {
     W10AvlNode *m, *top, *r, *ml, *mr;
     top = *pp;
     r = top->right;
@@ -485,6 +486,7 @@ void ScriptLibrary_RotateRightLeft(ScriptLibrary *t, W10AvlNode **pp) {
     W10Avl_UpdateHeight(top);
     W10Avl_UpdateHeight(r);
     W10Avl_UpdateHeight(m);
+    return m;
 }
 
 #pragma thumb reset

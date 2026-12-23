@@ -18,6 +18,9 @@
 #include "libs/NitroSDK/fx/fx_vec.h"
 #include "libs/NitroSDK/os/os_printf.h"
 #include "libs/Runtime/cplus/exception_support.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#endif
 
 typedef struct UnkStruct_0204966c_FrontEndModel_Unload UnkStruct_0204966c_FrontEndModel_Unload;
 
@@ -419,8 +422,14 @@ static inline void setCamera(UnkStruct_02049398 *o) {
 
 void FrontEndScene_Draw(UnkStruct_02049398 *o) {
     s32 i;
+#ifdef PLATFORM_DC
+    if (o->s.count > 0) {               /* every frame has both screens */
+        Display *cam = gDisplay;
+        dc_ui_model_view();
+#else
     if ((*(u8 *)gDisplaySwapped) == 0 && o->s.count > 0) {
         Display *cam = gDisplay;
+#endif
         cam->fovy = o->unk1d8;
         Display_UpdateProjection(cam);
         setCamera(o);

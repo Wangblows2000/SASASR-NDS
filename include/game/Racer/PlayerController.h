@@ -51,7 +51,7 @@ extern "C" {
 extern s32 data_021049bc;
 extern u8 PlayerController_vtable[];
 
-void PlayerController_ctor(GateTuning *o, u32 a);
+GateTuning *PlayerController_ctor(GateTuning *o, u32 a);
 void PlayerController_Update(UnkStruct_0201ad64 *self, s32 p1);
 void PlayerController_dtor(void);
 s32 PlayerController_deletingDtor(s32 p0);

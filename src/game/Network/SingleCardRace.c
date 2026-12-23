@@ -39,7 +39,7 @@ struct UnkStruct_020186a8 {
 #pragma thumb on
 
 static inline BOOL check_mode2(void) {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void SingleCardRace_Start(s32 a, s32 b, s32 c, s32 d) {

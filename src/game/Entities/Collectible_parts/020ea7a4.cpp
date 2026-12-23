@@ -13,7 +13,7 @@ Statics_020ea7a4 kCollectibleTuning = {
     FxFromFloat(3.14159265f),
     FX_INT(12),
     FX_INT(20),
-    FX_Div(FX_Mul(kCollectibleTuning.pi, kCollectibleTuning.two), kCollectibleTuning.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
 };

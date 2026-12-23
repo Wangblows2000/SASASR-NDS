@@ -1,6 +1,9 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
 #include "base.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct AnimPlayer AnimPlayer;
 typedef struct AnimSlot AnimSlot;
@@ -1516,7 +1519,7 @@ static inline void *NewBase239a0(const void *vt)
 
 static inline BOOL IsMode2(void)
 {
-    return (BOOL)(*(u16 *)0x02fffc40 == 2 ? TRUE : FALSE);
+    return (BOOL)(*(u16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE);
 }
 
 static inline void UseTrackName(Names_02030384 *n, s32 i)
@@ -1634,7 +1637,11 @@ extern "C" void Race_Init(Scene_02030384_Race_Init *o)
     o->f50 = New(0x3c, PauseMenu_ctor);
     o->f78c = 0;
     o->f78d = 1;
+#ifdef PLATFORM_DC
+    o->f794 = TRUE;     /* the race may stop: nobody is on another console */
+#else
     o->f794 = NetManager_GetLinkType(data_027e018c) ? FALSE : TRUE;
+#endif
     o->f54 = NetManager_GetLinkType(data_027e018c) == 0 ? NULL : New(0x44, NetErrorMenu_ctor);
     o->f4c = New(0x120, Hud_ctor);
     o->f58 = New(0xb4, ResultsPanel_ctor);
@@ -1678,6 +1685,11 @@ extern "C" void Race_Init(Scene_02030384_Race_Init *o)
         Racer_SetMinimapType(gRacers[0], 1);
     }
     o->f77c = 1;
+#ifdef PLATFORM_DC
+    if (NetManager_GetLinkType(data_027e018c)) {
+        gGameData->fbcf = 0;    /* no flight over the track, as with network racers */
+    }
+#endif
     o->f784 = gGameData->fbcf;
     if (o->f784 == 0) {
         if (NetManager_GetLinkType(data_027e018c)) {
@@ -1810,12 +1822,15 @@ extern "C" void Race_Init(Scene_02030384_Race_Init *o)
         }
     }
     if (NetManager_GetLinkType(data_027e018c) && o->f77c == 0) {
-        o->f79c = *(u32 *)0x02fffc3c;
+        o->f79c = *(u32 *)DSSHARED(0x02fffc3c);
     }
     if (!IsMode2() && !NetManager_GetWfsShare(data_027e018c)) {
         Hud_Enter(gRace->f4c);
         Hud_EnableElements(gRace->f4c);
     }
+#ifdef PLATFORM_DC
+    LocalSplit_Init();
+#endif
 }
 
 #pragma thumb reset

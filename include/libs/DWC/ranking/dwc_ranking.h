@@ -65,4 +65,22 @@ BOOL DWCi_RnkCheckTimeout(u32 ms);
 }
 #endif
 
+#ifdef PLATFORM_DC
+/* No network on the Dreamcast, see dwc_account.h. Every request ends with DWC_RNK_IN_ERROR. */
+static inline s32 DcNoWfc_DWC_RnkPutScoreAsync(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4) { return 1; }
+static inline s32 DcNoWfc_DWC_RnkGetScoreAsync(s32 mode, u32 size, void *p, UnkCfg_0208f0d4 *cfg) { return 1; }
+static inline s32 DcNoWfc_DWC_RnkProcess(void) { return 1; }
+static inline s32 DcNoWfc_DWC_RnkResGetRow(DWCRnkData *out, u32 idx) { return 1; }
+static inline s32 DcNoWfc_DWC_RnkResGetRowCount(u32 *out) { return 1; }
+static inline s32 DcNoWfc_DWC_RnkResGetOrder(u32 *out) { return 1; }
+static inline s32 DcNoWfc_DWC_RnkResGetTotal(u32 *out) { return 1; }
+#define DWC_RnkPutScoreAsync DcNoWfc_DWC_RnkPutScoreAsync
+#define DWC_RnkGetScoreAsync DcNoWfc_DWC_RnkGetScoreAsync
+#define DWC_RnkProcess DcNoWfc_DWC_RnkProcess
+#define DWC_RnkResGetRow DcNoWfc_DWC_RnkResGetRow
+#define DWC_RnkResGetRowCount DcNoWfc_DWC_RnkResGetRowCount
+#define DWC_RnkResGetOrder DcNoWfc_DWC_RnkResGetOrder
+#define DWC_RnkResGetTotal DcNoWfc_DWC_RnkResGetTotal
+#endif
+
 #endif /* LIBS_DWC_RANKING_DWC_RANKING_H */

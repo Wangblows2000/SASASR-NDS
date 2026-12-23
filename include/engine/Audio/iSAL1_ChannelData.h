@@ -37,8 +37,8 @@ extern "C" {
 extern s32 sChannelDataStatics[];
 extern u8 iSAL1_ChannelData_vtable[];
 
-iSAL1_ChannelData *iSAL1_ChannelData_ctorName(iSAL1_ChannelData *o);
-iSAL1_ChannelData *iSAL1_ChannelData_ctorId(iSAL1_ChannelData *o);
+iSAL1_ChannelData *iSAL1_ChannelData_ctorName(iSAL1_ChannelData *o, s32 name);
+iSAL1_ChannelData *iSAL1_ChannelData_ctorId(iSAL1_ChannelData *o, s32 id);
 s32 iSAL1_ChannelData_deletingDtor(s32 p0);
 s32 iSAL1_ChannelData_dtor(s32 p0);
 void __sinit_iSAL1_ChannelData_cpp(void);

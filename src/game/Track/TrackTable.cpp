@@ -183,7 +183,7 @@ static inline s32 Find(UnkStruct_02034340 *table, UnkStruct_Handle4 key) {
 }
 
 #pragma thumb on
-extern "C" void TrackTable_LoadTrack(UnkStruct_02034340 *t, u16 a, u16 b)
+extern "C" void *TrackTable_LoadTrack(UnkStruct_02034340 *t, u16 a, u16 b)
 {
     u32 key = (a << 16) | b;
     s32 idx = Find(t, *(UnkStruct_Handle4*)&key);
@@ -192,7 +192,7 @@ extern "C" void TrackTable_LoadTrack(UnkStruct_02034340 *t, u16 a, u16 b)
     e = &t->entries[idx];
     {
         UnkStruct_Handle4 n = None();
-        ((void * (*)(void *, UnkStruct_Handle4, UnkStruct_Handle4, Params_02034340 *))EntityManager_CreateEntity)(data_027e0060, Hash(data_021071a4), n, &e->p);
+        return ((void * (*)(void *, UnkStruct_Handle4, UnkStruct_Handle4, Params_02034340 *))EntityManager_CreateEntity)(data_027e0060, Hash(data_021071a4), n, &e->p);
     }
 }
 #pragma thumb reset

@@ -42,7 +42,7 @@ extern "C" void _ZdlPv(void *p);
 #pragma thumb on
 
 s32 Gate_Init(u8 *p0) {
-    ((s32 (*)(...))Entity_Init)();
+    Entity_Init((Entity *)p0);
     *(u32 *)((u8 *)p0 + 0x64) = 0;
     *(u32 *)((u8 *)p0 + 0x60) = 0;
     return 1;

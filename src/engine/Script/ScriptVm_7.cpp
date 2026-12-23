@@ -158,39 +158,39 @@ struct UnkCode_0206c950 {
 
 void ScriptVariant_Assign(u8 *p0, u8 *p1) {
     if ((s32)p0 != (s32)p1) {
-        ((s32 (*)(...))ScriptVariant_Release)();
+        ScriptVariant_Release(p0);
         *(u32 *)((u8 *)p0 + 0x4) = *(u32 *)((u8 *)p1 + 0x4);
         *(u32 *)p0 = *(u32 *)p1;
         ScriptVariant_AddRef(p0);
     }
 }
 
-void ScriptVariant_SetFloat(u8 *p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+void ScriptVariant_SetFloat(u8 *p0, float p1) {
+    ScriptVariant_Release(p0);
     *(u32 *)((u8 *)p0 + 0x4) = 1;
-    *(u32 *)p0 = p1;
+    *(float *)p0 = p1;
 }
 
 void ScriptVariant_SetInt(u8 *p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+    ScriptVariant_Release(p0);
     *(u32 *)((u8 *)p0 + 0x4) = 2;
     *(u32 *)p0 = p1;
 }
 
 void ScriptVariant_SetLong(u8 *p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+    ScriptVariant_Release(p0);
     *(u32 *)((u8 *)p0 + 0x4) = 2;
     *(u32 *)p0 = p1;
 }
 
 void ScriptVariant_SetUint(u8 *p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+    ScriptVariant_Release(p0);
     *(u32 *)((u8 *)p0 + 0x4) = 3;
     *(u32 *)p0 = p1;
 }
 
 void ScriptVariant_SetUlong(u8 *p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+    ScriptVariant_Release(p0);
     *(u32 *)((u8 *)p0 + 0x4) = 3;
     *(u32 *)p0 = p1;
 }
@@ -213,7 +213,7 @@ void ScriptVariant_SetString(ScriptVariant *v, s32 x) {
 }
 
 void ScriptVariant_SetRefString(u8 *p0, s32 p1) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+    ScriptVariant_Release(p0);
     *(u32 *)((u8 *)p0 + 0x4) = 5;
     *(u32 *)p0 = (u32)((u8 *)p1 + 0x2);
     VMRefString_AddRef((u8 *)p1);
@@ -258,7 +258,7 @@ ScriptVariant *ScriptVariant_ctorCopy(ScriptVariant *d, const ScriptVariant *s) 
 }
 
 s32 ScriptVariant_dtor(s32 p0) {
-    ((s32 (*)(...))ScriptVariant_Release)();
+    ScriptVariant_Release((u8 *)p0);
     return (s32)p0;
 }
 
@@ -377,7 +377,7 @@ u32 ScriptData_ReadU32(u8 **pp) {
 }
 #pragma thumb reset
 
-inline void *operator new(unsigned long, void *p) { return p; }
+inline void *operator new(__SIZE_TYPE__, void *p) { return p; }
 typedef struct {
     u8 pad0[0x1c];
     u32 f1c;
@@ -480,23 +480,24 @@ extern "C" void ScriptVm_ReleaseGlobals(UnkVm_0206c950 *vm) {
     }
 }
 
-void VMRefString_Create(s32 p0) {
-    s32 t0 = ((s32 (*)(...))strlen)();
-    VMRefString_CreateWithLength((const char *)p0, t0);
+s32 VMRefString_Create(s32 p0) {
+    s32 t0 = strlen((const char *)p0);
+    return (s32)VMRefString_CreateWithLength((const char *)p0, t0);
 }
 
 u8 *VMRefString_CreateWithLength(const char *src, u32 len) {
-    u8 *s = ((u8 * (*)(u32))VMRefString_Alloc)(len + 1);
+    u8 *s = (u8 *)VMRefString_Alloc(len + 1);
     u8 *d = s + 2;
     memcpy(d, src, len);
     d[len] = 0;
     return s;
 }
 
-void VMRefString_Alloc(s32 p0) {
-    s32 t0 = ((s32 (*)(...))ScriptHeap_Alloc)(((u8 *)p0 + 0x2), data_0210bff4);
+s32 VMRefString_Alloc(s32 p0) {
+    s32 t0 = ScriptHeap_Alloc(p0 + 0x2);
     *(u16 *)t0 = 0;
     *(u8 *)((u8 *)t0 + 0x2) = 0;
+    return t0;
 }
 
 void ScriptVm_Print(u8 *p0, s32 p1) {
@@ -504,13 +505,15 @@ void ScriptVm_Print(u8 *p0, s32 p1) {
 }
 
 void ScriptVm_Printf(void *o, const char *fmt, ...) {
-    char *va = (char *)((u32)&fmt & ~3) + 4;
+    __builtin_va_list va;
+    __builtin_va_start(va, fmt);
     ScriptVm_VPrintf(o, fmt, va);
+    __builtin_va_end(va);
 }
 
-void ScriptVm_VPrintf(void *o, const char *fmt, void *va) {
+void ScriptVm_VPrintf(void *o, const char *fmt, __builtin_va_list va) {
     char buf[0x400];
-    vsnprintf(buf, 0x400, fmt, (char *)va);
+    ((int (*)(char *, u32, const char *, __builtin_va_list))vsnprintf)(buf, 0x400, fmt, va);
     ScriptVm_Print((u8 *)o, (s32)buf);
 }
 
@@ -544,8 +547,8 @@ void ScriptArrayType_AddRef(void *a, UnkHandle_0206cac0 h) {
     }
 }
 
-extern "C" void ScriptArrayType_Release(void *self, ScriptVariant v) {
-    UnkTab_0206cad8 *t = (UnkTab_0206cad8 *)v.value;
+extern "C" void ScriptArrayType_Release(void *self, UnkVal_0206cb24 v) {
+    UnkTab_0206cad8 *t = (UnkTab_0206cad8 *)v.a;
     s32 i;
     if (t->ref != 0xffff) {
         t->ref--;
@@ -579,7 +582,7 @@ BOOL ScriptArrayType_Convert(void *self, UnkVal_0206cb7c v, s32 type, void *out)
         ScriptVariant_SetInt((u8 *)out, *p);
         return TRUE;
     case 1:
-        ((void (*)(void *, float))ScriptVariant_SetFloat)(out, (float)*p);
+        ScriptVariant_SetFloat((u8 *)out, (float)*p);
         return TRUE;
     }
     return FALSE;
@@ -755,14 +758,14 @@ extern "C" BOOL ScriptArrayType_Create(ScriptArrayType *self, UnkSrc_0206cdf4_Sc
     UnkTab_0206cdf4_ScriptArrayType_Create *t;
     s32 i = 0;
     UnkVar_0206cdf4 *p;
-    t = (UnkTab_0206cdf4_ScriptArrayType_Create *)((void * (*)(u32, u32))ScriptHeap_Alloc)(0x10, 0);
+    t = (UnkTab_0206cdf4_ScriptArrayType_Create *)ScriptHeap_Alloc(0x10);
     t->n = src->n;
     t->cap = src->n;
     t->ref = 0;
     if (t->n == 0) {
         t->e = 0;
     } else {
-        t->e = (UnkVar_0206cdf4 *)((void * (*)(u32, u32))ScriptHeap_Alloc)(t->n * 8, 0);
+        t->e = (UnkVar_0206cdf4 *)ScriptHeap_Alloc(t->n * 8);
         if (src->vals == 0 || src->types == 0) {
             for (i = 0; i < src->n; i++) {
                 p = (UnkVar_0206cdf4 *)_ZnwmPv(8, &t->e[i]);
@@ -838,19 +841,11 @@ ScriptVariant *ScriptArrayType_GetAt(void *a, UnkTab_0206cf10 **h, s32 i) {
     return &kScriptNil;
 }
 
-s32 ScriptArrayType_SetAt(s32 p0, u8 *p1, s32 p2, s32 p3) {
+void ScriptArrayType_SetAt(s32 p0, u8 *p1, s32 p2, s32 p3) {
     s32 t0 = *(u32 *)p1;
-    s32 v1 = (s32)p0;
-    if ((s32)p2 >= 0) {
-        s32 t2 = *(u32 *)t0;
-        s32 v3 = t2;
-        if ((s32)p2 < t2) {
-            s32 t4 = ((s32 (*)(...))ScriptVariant_Assign)((*(u32 *)((u8 *)t0 + 0x8) + ((s32)p2 << 3)), p3);
-            v3 = t4;
-        }
-        v1 = v3;
+    if ((s32)p2 >= 0 && (s32)p2 < *(s32 *)t0) {
+        ScriptVariant_Assign((u8 *)(*(u32 *)((u8 *)t0 + 0x8) + ((s32)p2 << 3)), (u8 *)p3);
     }
-    return v1;
 }
 
 void ScriptArrayType_Append(s32 p0, u8 *p1, s32 p2) {
@@ -880,7 +875,7 @@ void ScriptArray_Grow(ScriptArray *t, s32 n) {
     void *p;
     ScriptVariant *q;
     if (n > t->capacity) {
-        ne = (ScriptVariant *)((void * (*)(u32, u32))ScriptHeap_Alloc)(n * 8, 0);
+        ne = (ScriptVariant *)ScriptHeap_Alloc(n * 8);
         for (i = 0; i < t->count; i++) {
             p = _ZnwmPv(8, &ne[i]);
             if (p != NULL) {
@@ -1003,7 +998,7 @@ BOOL ScriptMapType_Convert(void *self, UnkVal_0206d1ac v, s32 type, void *out) {
         ScriptVariant_SetInt((u8 *)out, *p);
         return TRUE;
     case 1:
-        ((void (*)(void *, float))ScriptVariant_SetFloat)(out, (float)*p);
+        ScriptVariant_SetFloat((u8 *)out, (float)*p);
         return TRUE;
     }
     return FALSE;
@@ -1047,64 +1042,26 @@ BOOL ScriptMapType_GetCount(void *a, UnkHandle_0206d248 h, u32 *out) {
 }
 #pragma thumb reset
 
-// asm: thumb varargs walker; loop counter seeded from a link-time constant pool word (0, no reloc)
-
 #pragma thumb on
 
-asm int ScriptMapType_GetKeys(void *a, void *b, void *c, ...) {
-    push {r0, r1, r2, r3}
-    push {r3, r4, r5, r6, r7, lr}
-    ldr r5, [sp, #0x1c]
-    add r6, r2, #0
-    ldr r0, =gScriptArrayType
-    ldr r2, [r5]
-    add r1, r6, #0
-    bl ScriptArrayType_CreateArray
-    ldrh r1, [r5, #0xc]
-    ldr r0, =0xffff
-    cmp r1, r0
-    beq @arr
-    add r0, r5, #4
-    bl ScriptMapTree_GetFirst
-    add r4, r0, #0
-    ldr r5, =0x0
-    beq @done
-@list:
-    add r3, r4, #0
-    ldr r0, =gScriptArrayType
-    add r1, r6, #0
-    add r2, r5, #0
-    add r3, #0x10
-    bl ScriptArrayType_SetAt
-    add r0, r4, #0
-    add r5, r5, #1
-    bl ScriptMapTree_GetNext
-    add r4, r0, #0
-    bne @list
-    b @done
-@arr:
-    ldr r0, [r5]
-    mov r4, #0
-    ldr r7, [r5, #8]
-    cmp r0, #0
-    ble @done
-@loop:
-    lsl r3, r4, #4
-    ldr r0, =gScriptArrayType
-    add r1, r6, #0
-    add r2, r4, #0
-    add r3, r7, r3
-    bl ScriptArrayType_SetAt
-    ldr r0, [r5]
-    add r4, r4, #1
-    cmp r4, r0
-    blt @loop
-@done:
-    mov r0, #1
-    pop {r3, r4, r5, r6, r7}
-    pop {r3}
-    add sp, #0x10
-    bx r3
+BOOL ScriptMapType_GetKeys(void *self, UnkVal_0206d2d0 v, void *out) {
+    ScriptMap *t = (ScriptMap *)v.a;
+    s32 i = 0;
+    ScriptArrayType_CreateArray((UnkObj_0206ceb4 *)&gScriptArrayType, (ScriptVariant *)out, t->count);
+    if (t->refCount != 0xffff) {
+        ScriptMapNode *n = (ScriptMapNode *)ScriptMapTree_GetFirst((UnkNode_0206d7b4 **)&t->tree);
+        while (n != NULL) {
+            ScriptArrayType_SetAt((s32)&gScriptArrayType, (u8 *)out, i, (s32)&n->key);
+            i++;
+            n = ScriptMapTree_GetNext(n);
+        }
+    } else {
+        ScriptMapPair *pairs = t->pairs;
+        for (; i < t->count; i++) {
+            ScriptArrayType_SetAt((s32)&gScriptArrayType, (u8 *)out, i, (s32)&pairs[i].key);
+        }
+    }
+    return TRUE;
 }
 
 void *ScriptMapType_IterBegin(void *self, UnkVal_0206d2d0 v) {
@@ -1181,7 +1138,7 @@ BOOL ScriptMapType_SetElement(void *self, UnkVal_0206d448 v, ScriptVariant *key,
     }
     n = (ScriptMapNode *)ScriptMapTree_Find((UnkNode_0206d804 **)&t->root, key);
     if (n == NULL) {
-        n = (ScriptMapNode *)((void * (*)(u32, u32))ScriptHeap_Alloc)(0x20, 0);
+        n = (ScriptMapNode *)ScriptHeap_Alloc(0x20);
         p = (ScriptMapNode *)_ZnwmPv(0x20, n);
         if (p != NULL) {
             p->height = 0;
@@ -1256,7 +1213,7 @@ extern "C" BOOL ScriptMapType_Create(ScriptMapType *self, UnkArray_0206d568 *src
         return FALSE;
     }
     i = 0;
-    t = (UnkTable_0206d568 *)((void * (*)(u32, u32))ScriptHeap_Alloc)(0x10, 0);
+    t = (UnkTable_0206d568 *)ScriptHeap_Alloc(0x10);
     {
         u32 *q = (u32 *)_ZnwmPv(0x10, t);
         if (q != 0) {
@@ -1271,7 +1228,7 @@ extern "C" BOOL ScriptMapType_Create(ScriptMapType *self, UnkArray_0206d568 *src
         ValInitC_0206d568(&v, src->vals[i + 1], src->types[i + 1]);
         n = (UnkNode_0206d568 *)ScriptMapTree_Find((UnkNode_0206d804 **)t->f4, (ScriptVariant *)&k);
         if (n == 0) {
-            UnkNode_0206d568 *nn = (UnkNode_0206d568 *)((void * (*)(u32, u32))ScriptHeap_Alloc)(0x20, 0);
+            UnkNode_0206d568 *nn = (UnkNode_0206d568 *)ScriptHeap_Alloc(0x20);
             u32 *q = (u32 *)_ZnwmPv(0x20, nn);
             if (q != 0) {
                 q[0] = 0;
@@ -1304,7 +1261,7 @@ void ScriptMapTree_Insert(s32 p0, u8 *p1) {
     *(u32 *)((u8 *)p1 + 0x8) = 0;
     *(u32 *)((u8 *)p1 + 0xc) = 0;
     *(u32 *)p1 = 0;
-    ((s32 (*)(...))ScriptMapTree_InsertNode)(p0, p1, 0);
+    ScriptMapTree_InsertNode((UnkNode_0206d678 **)p0, (UnkNode_0206d678 *)p1);
 }
 
 BOOL ScriptMapTree_InsertNode(UnkNode_0206d678 **root, UnkNode_0206d678 *node) {

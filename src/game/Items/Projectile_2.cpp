@@ -250,7 +250,8 @@ struct W121Item {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual W121Key GetKey();
+    virtual void GetTypeHash();
+    W121Key GetKey() { W121Key r; ((void (*)(W121Key *, void *))(*(void ***)this)[4])(&r, this); return r; }
     VecFx32 f4;
     W121Mtx f10;
     u8 pad34[0xd8 - 0x34];
@@ -739,7 +740,8 @@ struct Owner_0201eed4 {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual Key_0201eed4 GetKey();
+    virtual void GetTypeHash();
+    Key_0201eed4 GetKey() { Key_0201eed4 r; ((void (*)(Key_0201eed4 *, void *))(*(void ***)this)[4])(&r, this); return r; }
 };
 
 struct Hit_0201eed4 {
@@ -921,7 +923,8 @@ struct Item_0201f070 {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual Key_0201f070 GetKey();
+    virtual void GetTypeHash();
+    Key_0201f070 GetKey() { Key_0201f070 r; ((void (*)(Key_0201f070 *, void *))(*(void ***)this)[4])(&r, this); return r; }
     VecFx32 f4;
     u8 pad10[0xc8 - 0x10];
     s32 fc8;

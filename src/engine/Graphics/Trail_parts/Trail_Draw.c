@@ -38,13 +38,13 @@ static inline void CopyV(VecFx32 *d, const VecFx32 *s)
 
 static inline void TexCoord(fx32 s, fx32 t)
 {
-    *(vu32 *)0x04000488 = (u16)(s16)(s >> 8) | ((u32)(u16)(s16)(t >> 8) << 16);
+    DSGE(0x04000488, (u16)(s16)(s >> 8) | ((u32)(u16)(s16)(t >> 8) << 16));
 }
 
 static inline void Vtx(s16 x, s16 y, s16 z)
 {
-    *(vu32 *)0x0400048c = (u16)x | ((u32)(u16)y << 16);
-    *(vu32 *)0x0400048c = (u16)z;
+    DSGE(0x0400048c, (u16)x | ((u32)(u16)y << 16));
+    DSGE(0x0400048c, (u16)z);
 }
 
 /* Ribbon trail behind a moving object: record n new points in a 32-entry ring,
@@ -115,12 +115,12 @@ void Trail_Draw(UnkStruct_01fff480 *p, s32 n)
     (*(Glb_01fff480 *)&gG3dState).trans.z = trans.z >> 3;
     G3dState_Flush();
     NNS_G3dGeFlushBuffer();
-    *(vu32 *)0x040004a8 = 0x58920000 | (p->tex->f18 >> 3);
-    *(vu32 *)0x040004ac = p->tex->f1c >> 4;
-    *(vu32 *)0x040004c0 = 0x8000 | p->f1ac;
-    *(vu32 *)0x040004c4 = 0;
-    *(vu32 *)0x040004a4 = 0x010f00c0;
-    *(vu32 *)0x04000500 = 3;
+    DSGE(0x040004a8, 0x58920000 | (p->tex->f18 >> 3));
+    DSGE(0x040004ac, p->tex->f1c >> 4);
+    DSGE(0x040004c0, 0x8000 | p->f1ac);
+    DSGE(0x040004c4, 0);
+    DSGE(0x040004a4, 0x010f00c0);
+    DSGE(0x04000500, 3);
     {
         VecFx32 *q = &gRace->cameras->view.eye;
         cz = q->z >> 10;
@@ -162,5 +162,5 @@ void Trail_Draw(UnkStruct_01fff480 *p, s32 n)
             idx = 0;
         }
     }
-    *(vu32 *)0x04000504 = 0;
+    DSGE(0x04000504, 0);
 }

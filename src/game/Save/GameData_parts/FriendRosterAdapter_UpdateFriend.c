@@ -52,7 +52,11 @@ typedef struct {
 } UnkStruct_0201657c_o;
 typedef struct { u32 pad0; UnkStruct_0201657c_o *obj; } UnkStruct_0201657c;
 extern "C" void FriendRoster_SetFriendName(UnkStruct_0201657c_o *o, u32 idx, BOOL f, int z);
+#ifdef PLATFORM_DC
+static inline u64 DWC_GetFriendKey(void *e) { return 0; } /* no WFC library, no friend keys */
+#else
 extern "C" u64 DWC_GetFriendKey(void *e);
+#endif
 
 #pragma thumb on
 extern "C" void FriendRosterAdapter_UpdateFriend(UnkStruct_0201657c *p, u32 idx, BOOL f) {

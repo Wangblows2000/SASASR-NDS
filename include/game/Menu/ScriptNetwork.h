@@ -586,7 +586,7 @@ void Leaderboards_SetEntry(u8 *o, s32 idx, DWCRnkData *p, u32 val);
 BOOL Leaderboards_RequestTable(UnkStruct_0204f168 *o, s32 idx, s32 force);
 s32 Leaderboards_GetOwnRow(Leaderboards *o);
 s8 Text_ToPrintableChar(u32 c, BOOL flag);
-s8 *Text_ToPrintableAscii(const u16 *s);
+s8 *Text_ToPrintableAscii(const u16 *s, u32 fontKey);
 s8 *Text_NarrowUtf16(const u16 *s);
 u32 Text_ExpandUtf8(const u8 *src, u16 *dst, u32 n);
 void ScriptNet_StartWirelessGuest(s32 p0, s32 p1);

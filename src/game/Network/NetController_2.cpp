@@ -91,7 +91,7 @@ void NetController_Update(NetController *o)
     if (o->predictTimer != 0) {
         o->predictTimer--;
     }
-    now = *(vu32 *)0x02fffc3c;
+    now = *(vu32 *)DSSHARED(0x02fffc3c);
     if (now >= NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)))) {
         if (Racer_IsDisconnected((s32)o->racer)) {
             st.drifting = st.accelerate = st.brake = st.reversing = st.fireBackwards = st.boosting = st.initialBoost = 0;
@@ -127,7 +127,7 @@ void NetInterpolator_Update(Sub_0201ba44 *p)
     u32 now;
     float f;
 
-    now = *(vu32 *)0x02fffc3c;
+    now = *(vu32 *)DSSHARED(0x02fffc3c);
     t = now - NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c)));
     if (t == p->lastT) {
         t += p->cnt++;
@@ -246,7 +246,7 @@ void NetInterpolator_Update(Sub_0201ba44 *p)
             }
         }
     }
-    now = *(vu32 *)0x02fffc3c;
+    now = *(vu32 *)DSSHARED(0x02fffc3c);
     d = now - NetSession_GetStartTime(NetManager_GetSession((u8 *)(*(void * *)data_027e018c))) - e->time;
     if (p->f154) {
         Racer_SetTransform(p->h->racer, (VecFx32 *)&(*(State_0201ba44 *)&e->state), (Mtx_0202c9cc *)&mtx);

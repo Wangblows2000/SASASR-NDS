@@ -33,6 +33,9 @@
 #include "libs/NitroSDK/fx/fx_cp.h"
 #include "libs/NitroSDK/fx/fx_mtx33.h"
 #include "libs/NitroSDK/fx/fx_vec.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 typedef struct G114_0202688c G114_0202688c;
 typedef struct G6c_0202688c G6c_0202688c;
@@ -171,8 +174,13 @@ void Racer_InitSounds(Racer *p) {
     if (p->controllerType != 0) {
         return;
     }
-    STAudio_LoadXml(data_02106484);
-    STAudio_LoadXml(data_0210648c);
+#ifdef PLATFORM_DC
+    if (!LocalSession_IsRace())     /* the common sounds are loaded once, for player 1 */
+#endif
+    {
+        STAudio_LoadXml(data_02106484);
+        STAudio_LoadXml(data_0210648c);
+    }
     AudioUtil_SPrintf(buf, data_0210649c, ((UnkTab_020260b4 *)data_02106140)[p->character].f0);
     STAudio_LoadXml(buf);
     AudioUtil_SPrintf(buf, data_021064a8, ((UnkTab_020260b4 *)data_02106140)[p->character].f0);

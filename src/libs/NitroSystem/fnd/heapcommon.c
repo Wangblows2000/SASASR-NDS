@@ -51,7 +51,7 @@ void NNSi_FndInitHeapHead(W42HeapHead_NNSi_FndInitHeapHead *h, u32 sig, u32 star
 }
 
 void NNSi_FndFinalizeHeap(s32 p0) {
-    s32 t0 = ((s32 (*)())FindListContainHeap)();
+    s32 t0 = FindListContainHeap(p0);
     NNS_FndRemoveListObject((W42List *)t0, (void *)p0);
 }
 

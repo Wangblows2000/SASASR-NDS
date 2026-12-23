@@ -25,8 +25,8 @@ s32 GetUnpackedAnimBankImpl_(s32 p0, u8 *p1) {
     return 0;
 }
 
-void NNS_G2dGetUnpackedAnimBank(void) {
-    ((s32 (*)())GetUnpackedAnimBankImpl_)();
+s32 NNS_G2dGetUnpackedAnimBank(s32 p0, u8 *p1) {
+    return GetUnpackedAnimBankImpl_(p0, p1);
 }
 
 #pragma opt_dead_assignments off

@@ -12,7 +12,7 @@ void ScriptVariant_AddRef(u8 *p0) {
         VMRefString_AddRef((u8 *)(*(u32 *)p0 - 0x2));
         return;
     }
-    s32 t0 = ((s32 (*)(...))ScriptTypeHandler_Find)();
+    s32 t0 = ScriptTypeHandler_Find(*(u32 *)((u8 *)p0 + 0x4));
     if (t0 != 0) {
         ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)t0 + 0x10))(t0, *(u32 *)p0);
     }
@@ -23,7 +23,7 @@ void ScriptVariant_Release(u8 *p0) {
         VMRefString_Release((u8 *)(*(u32 *)p0 - 0x2));
         return;
     }
-    s32 t0 = ((s32 (*)(...))ScriptTypeHandler_Find)();
+    s32 t0 = ScriptTypeHandler_Find(*(u32 *)((u8 *)p0 + 0x4));
     if (t0 != 0) {
         ((s32 (*)(...))*(u32 *)((u8 *)*(u32 *)t0 + 0x14))(t0, *(u32 *)p0);
     }
@@ -106,12 +106,10 @@ s32 ScriptVm_ContinueExecution(ScriptVm *vm, void *out, s32 a) {
 }
 #pragma thumb reset
 
-typedef void (ScriptVm::*UnkPmf_0206c2a0)(s32, s32);
-extern "C" UnkPmf_0206c2a0 data_0210bf74;
 #pragma thumb on
-extern "C" void ScriptVm_Resume(ScriptVm *o, s32 a, s32 b) {
-    UnkPmf_0206c2a0 f = data_0210bf74;
-    (o->*f)(a, b);
+/* the original goes through the member pointer data_0210bf74 */
+extern "C" s32 ScriptVm_Resume(ScriptVm *o, s32 a, s32 b) {
+    return ScriptVm_ContinueExecution(o, (void *)a, b);
 }
 #pragma thumb reset
 

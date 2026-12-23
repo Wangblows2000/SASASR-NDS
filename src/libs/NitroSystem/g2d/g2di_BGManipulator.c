@@ -7,8 +7,8 @@
 void NNSi_G2dBGGetCharSize(u32 *w, u32 *h, int bg) {
     int size;
     int no = bg & 3;
-    size = (*kBGnCntAddr_g2di_BGManipulator[bg] & 0xc000) >> 14;
-    int mode = *(vu32 *)(bg <= 3 ? 0x04000000 : 0x04001000) & 7;
+    size = (*(vu16 *)DSREG((u32)kBGnCntAddr_g2di_BGManipulator[bg]) & 0xc000) >> 14;
+    int mode = *(vu32 *)(bg <= 3 ? DSREG(0x04000000) : DSREG(0x04001000)) & 7;
     if ((no == 2 && (mode == 2 || mode >= 4)) || (no == 3 && mode >= 1)) {
         *h = *w = 16 << size;
     } else {

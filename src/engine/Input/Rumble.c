@@ -18,8 +18,8 @@ struct UnkStruct_02114f1c_02037304 {
 #pragma thumb on
 
 s32 Rumble_IsPakPresent(void) {
-    s32 v0 = *(u16 *)0x2fffc40;
-    if (*(u16 *)0x2fffc40 == 2) {
+    s32 v0 = *(u16 *)DSSHARED(0x2fffc40);
+    if (*(u16 *)DSSHARED(0x2fffc40) == 2) {
         v0 = 1;
     } else {
         v0 = 0;
@@ -35,7 +35,7 @@ s32 Rumble_IsPakPresent(void) {
 
 static inline BOOL check_02037304(void)
 {
-    return *(vu16 *)0x02fffc40 == 2 ? TRUE : FALSE;
+    return *(vu16 *)DSSHARED(0x02fffc40) == 2 ? TRUE : FALSE;
 }
 
 void Rumble_Start(s32 n, s32 v, s32 a2, s32 a3)
@@ -72,8 +72,8 @@ void Rumble_PlayDriftStart(void) {
 }
 
 void Rumble_Stop(void) {
-    s32 v0 = *(u16 *)0x2fffc40;
-    if (*(u16 *)0x2fffc40 == 2) {
+    s32 v0 = *(u16 *)DSSHARED(0x2fffc40);
+    if (*(u16 *)DSSHARED(0x2fffc40) == 2) {
         v0 = 1;
     } else {
         v0 = 0;
@@ -90,8 +90,8 @@ void Rumble_Stop(void) {
 void Rumble_SetPaused(s32 p0) {
     if ((s32)p0 != *(u8 *)sRumblePaused) {
         if ((s32)p0 != 0) {
-            s32 v0 = *(u16 *)0x2fffc40;
-            if (*(u16 *)0x2fffc40 == 2) {
+            s32 v0 = *(u16 *)DSSHARED(0x2fffc40);
+            if (*(u16 *)DSSHARED(0x2fffc40) == 2) {
                 v0 = 1;
             } else {
                 v0 = 0;

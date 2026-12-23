@@ -15,7 +15,7 @@ struct RequestLimiter {
 extern "C" {
 #endif
 
-void RequestLimiter_ctor(RequestLimiter *p);
+RequestLimiter *RequestLimiter_ctor(RequestLimiter *p);
 BOOL RequestLimiter_TryAdd(RequestLimiter *o);
 void RequestLimiter_RemoveExpired(RequestLimiter *o);
 

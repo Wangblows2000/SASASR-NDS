@@ -6,8 +6,8 @@
 
 #pragma thumb on
 
-void Audio_HashString(void) {
-    ((s32 (*)())Audio_HashStringHook)();
+s32 Audio_HashString(const char *name) {
+    return Audio_HashStringHook((s32)name);
 }
 
 #pragma thumb reset

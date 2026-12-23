@@ -218,7 +218,7 @@ s32 GateList_Update(GateList *p, void *arg) {
     return idx;
 }
 
-void MissionMode_ctor(u8 *p0) {
+s32 MissionMode_ctor(u8 *p0) {
     *(u32 *)p0 = (u32)MissionMode_vtable;
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)((u8 *)p0 + 0x208) = 0;
@@ -226,6 +226,7 @@ void MissionMode_ctor(u8 *p0) {
     *(u32 *)((u8 *)p0 + 0x20c) = 0;
     *(u8 *)((u8 *)p0 + 0x211) = 0;
     *(u8 *)((u8 *)p0 + 0x212) = 0;
+    return (s32)p0;
 }
 
 #pragma thumb reset
@@ -268,7 +269,7 @@ static inline NameHash GetHash_02021298(void) {
 void MissionMode_Start(void) {
     u8 *r;
     NameHash h = GetHash_02021298();
-    r = ((u8 * (*)(void *, u32))EntityManager_FindFirstByType)(data_027e0060, h.hash);
+    r = ((u8 * (*)(void *, NameHash))EntityManager_FindFirstByType)(data_027e0060, h);
     if (r != NULL) {
         *(u32 *)((*(u8 * *)&gGameData) + 0xbe4) = *(u32 *)(r + 0x68);
     }
@@ -482,7 +483,7 @@ void MissionMode_DrawFinishedDebugText(s32 p0) {
 }
 
 void MissionMode_OnQuit(s32 p0) {
-    ((s32 (*)(...))MissionMode_ResetScore)();
+    MissionMode_ResetScore((u8 *)p0);
     MissionMode_StoreResult((UnkStruct_0202156c *)p0);
     MissionResult_SetWasQuit((u8 *)*(u32 *)((u8 *)&gMissionResult), 1);
 }
@@ -503,8 +504,8 @@ UnkStruct_020216f4 *MissionRaceMode_ctor(UnkStruct_020216f4 *p) {
     return p;
 }
 
-void MissionRaceMode_Init(void) {
-    ((s32 (*)(...))MissionMode_Init)();
+void MissionRaceMode_Init(s32 p0) {
+    MissionMode_Init((MissionMode *)p0);
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 2);
 }
 
@@ -627,7 +628,7 @@ UnkStruct_020218c4 *MissionEliminatorMode_ctor(UnkStruct_020218c4 *p) {
 }
 
 void MissionEliminatorMode_Init(s32 p0) {
-    ((s32 (*)(...))MissionMode_Init)();
+    MissionMode_Init((MissionMode *)p0);
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 3);
     Race_SetTimer(*(u32 *)((u8 *)&gRace), *(u32 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xb20), 1);
     *(u32 *)((u8 *)p0 + 0x214) = 0;
@@ -761,7 +762,7 @@ UnkStruct_02021b24 *MissionTimedGatesMode_ctor(UnkStruct_02021b24 *p) {
 }
 
 void MissionTimedGatesMode_Init(s32 p0) {
-    ((s32 (*)(...))MissionMode_Init)();
+    MissionMode_Init((MissionMode *)p0);
     *(u32 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xb10) = 1;
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 4);
     Race_SetTimer(*(u32 *)((u8 *)&gRace), *(u32 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xb20), 1);
@@ -788,7 +789,7 @@ extern "C" {
 void MissionTimedGatesMode_Update(UnkObj_02021b98 *o)
 {
     if (o->f8[0xacc] == 0) {
-        s32 k = ((s32 (*)(void *))GateList_Update)(&o->fc);
+        s32 k = ((s32 (*)(void *, void *))GateList_Update)(&o->fc, o->f8);
         if (k != -1) {
             if (o->f14[k]->f64 > 0) {
                 ((void (*)(u8 *, s32, s32))RacerCounters_Add)(o->f8 + 0x7b4, 6, 10);
@@ -907,7 +908,7 @@ static inline NameHash GetHash_02021ddc(void) {
 static inline void Init_02021ddc(void) {
     u8 *r;
     NameHash h = GetHash_02021ddc();
-    r = ((u8 * (*)(void *, u32))EntityManager_FindFirstByType)(data_027e0060, h.hash);
+    r = ((u8 * (*)(void *, NameHash))EntityManager_FindFirstByType)(data_027e0060, h);
     if (r != NULL) {
         *(u32 *)((*(u8 * *)&gGameData) + 0xbe4) = *(u32 *)(r + 0x68);
     }
@@ -1226,7 +1227,7 @@ UnkStruct_020222d8 *MissionDriftMode_ctor(UnkStruct_020222d8 *p) {
 }
 
 void MissionDriftMode_Init(s32 p0) {
-    ((s32 (*)(...))MissionMode_Init)();
+    MissionMode_Init((MissionMode *)p0);
     Hud_AddMissionElements((void *)*(u32 *)((u8 *)*(u32 *)((u8 *)&gRace) + 0x4c), 6);
     Race_SetTimer(*(u32 *)((u8 *)&gRace), *(u32 *)((u8 *)*(u32 *)((u8 *)&gGameData) + 0xb20), 1);
     *(u8 *)((u8 *)p0 + 0x213) = 0;
@@ -1325,7 +1326,7 @@ void MissionDriftMode_Update(Game_02022344 *o)
         o->f20c = -1;
     }
     if (!o->f8[0xacc]) {
-        ((void (*)(List_02022344 *))GateList_Update)(&o->fc);
+        ((void (*)(List_02022344 *, void *))GateList_Update)(&o->fc, o->f8);
     }
     MissionMode_UpdateStars((UnkStruct_020215d0 *)o, 1);
     if (o->f8[0xacc]) {

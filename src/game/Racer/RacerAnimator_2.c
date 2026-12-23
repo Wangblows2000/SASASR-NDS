@@ -464,7 +464,7 @@ void RacerAnimator_Reset(s32 p0) {
         } else {
             v1 = *(u32 *)((u8 *)t0 + 0x40);
         }
-        ((s32 (*)())AnimPlayer_PlayDefault)(*(u32 *)((u8 *)v1 + 0x10), 0, t0);
+        AnimPlayer_PlayDefault(*(u32 *)((u8 *)v1 + 0x10), 0);
         *(u32 *)((u8 *)p0 + 0x104) = 0;
         *(u32 *)((u8 *)p0 + 0x108) = 0xf;
         *(u32 *)((u8 *)p0 + 0x10c) = 0xf;

@@ -32,14 +32,14 @@ struct Cfg_0200551c {
 void *_Znam(u32 size);
 
 static inline u16 EnableIrq(void) {
-    u16 prev = *(vu16 *)0x04000208;
-    *(vu16 *)0x04000208 = 1;
+    u16 prev = *(vu16 *)DSREG(0x04000208);
+    *(vu16 *)DSREG(0x04000208) = 1;
     return prev;
 }
 
 static inline BOOL IsMode2(void) {
     BOOL r = TRUE;
-    if (*(u16 *)0x02fffc40 != 2) {
+    if (*(u16 *)DSSHARED(0x02fffc40) != 2) {
         r = FALSE;
     }
     return r;
@@ -76,7 +76,7 @@ BOOL FileSystem_Exists(const char *path) {
     return TRUE;
 }
 
-void FileReader_ctor(u8 *p0) {
+void *FileReader_ctor(u8 *p0) {
     *(u32 *)p0 = -1;
     *(u32 *)((u8 *)p0 + 0xc) = 0;
     *(u32 *)((u8 *)p0 + 0x4) = 0;
@@ -84,6 +84,7 @@ void FileReader_ctor(u8 *p0) {
     *(u8 *)((u8 *)p0 + 0xc) = 0;
     *(u32 *)((u8 *)p0 + 0x10) = 0;
     *(u32 *)((u8 *)p0 + 0x18) = 0;
+    return p0;
 }
 
 void _ZdaPv(void *p);

@@ -209,7 +209,7 @@ extern u8 data_027e0124[];
 
 BOOL Model_GetBounds(UnkStruct_01ffedd4 *o, VecFx32 *out, fx32 *outRadius, u32 *outF44);
 void *Model_Create(void *res, ...);
-void Model_CreateWithLods(s32 p0, s32 p1);
+void *Model_CreateWithLods(s32 p0, s32 p1);
 UnkStruct_020394b4 *Model_ctor(UnkStruct_020394b4 *self, ModelData **res, s32 n);
 void Model_CreateAnimPlayer(u8 *p0);
 void Model_UpdateAnims(Model *self);

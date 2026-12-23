@@ -6,7 +6,7 @@
 s32 _ZdlPv();
 
 s32 SaveBlock_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 

@@ -53,12 +53,12 @@ extern UnkStruct_027e011c_Display_UpdateProjection data_027e011c;
 
 u32 Display_AllocTexVram(u32 size);
 s32 Display_FreeTexVram(void);
-void Display_ctor(u8 *p0);
+u8 *Display_ctor(u8 *p0);
 void Display_OnVBlank(void);
 void Display_Init(s32 p0);
 void Display_Reset(Display *o);
 void Display_SetClearColor(s32 p0, s32 p1);
-void Display_SetFog(void *self, void *p, u32 color, s32 unused, s32 n);
+void Display_SetFog(void *self, void *p, u32 color, s32 offset, s32 n);
 void Display_ResetVramManagers(void);
 void Display_EnableDualScreen(void);
 void Display_OnVBlankDualScreen(void);

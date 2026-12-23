@@ -78,7 +78,7 @@ void UiScene_ReplaceFont(W20Scene_UiScene_ReplaceFont *p, s32 a, s32 b);
 void UiScene_SetVisible(W20Scene_UiScene_SetVisible *p, s32 a);
 void UiScene_DestroyObjects(W20Scene_UiScene_DestroyObjects *p);
 void UiScene_CalcObjectMemorySize(W20Scene_UiScene_CalcObjectMemorySize *p);
-void UiScene_GetString(u8 *p0, s32 p1);
+s32 UiScene_GetString(u8 *p0, s32 p1);
 BOOL UiScene_EnableObjects(W20Scene_UiScene_EnableObjects *p);
 BOOL UiScene_DisableObjects(W20Scene_UiScene_DisableObjects *p);
 

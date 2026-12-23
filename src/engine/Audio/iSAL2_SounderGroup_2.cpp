@@ -82,7 +82,7 @@ static inline W18_DATA_T *W18Iter_Get(W18_ITER_T *p) {
 
 extern "C" {
 
-void iSAL2_SounderGroup_Stop(UnkStruct_0205ccd8_iSAL2_SounderGroup_Stop *p) {
+s32 iSAL2_SounderGroup_Stop(UnkStruct_0205ccd8_iSAL2_SounderGroup_Stop *p) {
     W18Iter_Reset(p);
     while (W18Iter_Next(p)) {
         UnkData_0205ccd8_iSAL2_SounderGroup_Stop *d = W18Iter_Get(p);
@@ -95,7 +95,7 @@ void iSAL2_SounderGroup_Stop(UnkStruct_0205ccd8_iSAL2_SounderGroup_Stop *p) {
     } else if (p->fc8 == 2 && p->fc0 == 1) {
         p->fbc = 0;
     }
-    iSAL2_Noise_Stop((u8 *)p);
+    return iSAL2_Noise_Stop((u8 *)p);
 }
 
 }

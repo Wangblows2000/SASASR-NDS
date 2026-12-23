@@ -76,7 +76,8 @@ struct Obj {
     virtual void v1();
     virtual void v2();
     virtual void v3();
-    virtual F_ChaseCamera_Update v4();
+    virtual void GetTypeHash();
+    F_ChaseCamera_Update v4() { F_ChaseCamera_Update r; ((void (*)(F_ChaseCamera_Update *, Obj *))(*(void ***)this)[4])(&r, this); return r; }
 };
 
 extern "C" {
@@ -125,14 +126,14 @@ void Fx_SetRaw_Camera(F_ChaseCamera_Update *, s32);
 void Fx_ctor_Camera(F_ChaseCamera_Update *);
 s32 Racer_IsAllStarActive(void *);
 s32 Racer_GetTotalTurnRate(void *);
-F_ChaseCamera_Update Fx_MulConst_Camera(const F_ChaseCamera_Update &, const s32 &);
-F_ChaseCamera_Update Racer_GetSpeed(void *);
-F_ChaseCamera_Update Fx_Mul_Camera(const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
+void Fx_MulConst_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &, const s32 &);
+void Racer_GetSpeed(F_ChaseCamera_Update *, void *);
+void Fx_Mul_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
 void Fx_Assign_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &);
 VecFx32 *Vec_AsConstVecFx32_Camera(VecFx32 *);
-F_ChaseCamera_Update Fx_Sin_Camera(const F_ChaseCamera_Update &);
+void Fx_Sin_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &);
 s32 Fx_GetRaw_Camera(const F_ChaseCamera_Update &);
-F_ChaseCamera_Update Fx_Cos_Camera(const F_ChaseCamera_Update &);
+void Fx_Cos_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &);
 void MTX_RotAxis33(M *, VecFx32 *, s32, s32);
 VecFx32 *Vec_AsVecFx32_Camera(VecFx32 *);
 void MTX_MultVec33(VecFx32 *, M *, VecFx32 *);
@@ -144,17 +145,17 @@ s32 Fx_IsLess_Camera(F_ChaseCamera_Update *, F_ChaseCamera_Update *);
 void Fx_AddAngle_Camera(F_ChaseCamera_Update *, s32);
 s32 Fx_IsAngleGreater_Camera(F_ChaseCamera_Update *, F_ChaseCamera_Update *);
 void Fx_SubAngle_Camera(F_ChaseCamera_Update *, s32);
-F_ChaseCamera_Update Fx_Negate_Camera(const F_ChaseCamera_Update &);
+void Fx_Negate_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &);
 void Vec_AddAssign_Camera(VecFx32 *, const VecFx32 *);
 void SpringFx_Set(SpringFx *, const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
 s32 Racer_IsOnGround(void *);
 void SpringFx_Update(SpringFx *, const F_ChaseCamera_Update &, const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
 s32 Racer_IsSpunOut(void *);
 s32 Fx_IsGreater_Camera(F_ChaseCamera_Update *, F_ChaseCamera_Update *);
-F_ChaseCamera_Update Fx_Sub_Camera(const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
+void Fx_Sub_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
 void Fx_MulAssign_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &);
 void Fx_AddAssign_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &);
-F_ChaseCamera_Update SpringFx_GetValue(const SpringFx &);
+void SpringFx_GetValue(F_ChaseCamera_Update *, const SpringFx &);
 void Vec_ctor_Camera(VecFx32 *);
 s32 Racer_UsesSurfaceGravity(void *);
 s32 Racer_IsStartingAllStar(void *);
@@ -166,7 +167,6 @@ s32 Vec_IsNonZero_Camera(VecFx32 *);
 void Vec_GetNormalized_Camera(VecFx32 *, VecFx32 *);
 s32 Vec_Dot_Camera(VecFx32 *, VecFx32 *);
 u16 FX_AcosIdx(s32);
-u64 _ull_mul(u64, u64);
 void Fx_MulAssignRaw_Camera(F_ChaseCamera_Update *, s32);
 void Fx_SetValue_Camera(F_ChaseCamera_Update *, s32);
 s32 Racer_IsReversing(void *);
@@ -182,9 +182,20 @@ s32 Vec_GetLength_Camera(VecFx32 *);
 s32 Racer_IsInAllStarTransition(void *);
 s32 Racer_GetDriveState(void *);
 s32 Racer_GetInitialBoostTimer(void *);
-F_ChaseCamera_Update Fx_Add_Camera(const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
+void Fx_Add_Camera(F_ChaseCamera_Update *, const F_ChaseCamera_Update &, const F_ChaseCamera_Update &);
 
 }
+
+/* The helpers write their result through the first argument. */
+static inline F_ChaseCamera_Update Fx_MulConst_CameraRet(const F_ChaseCamera_Update &a, const s32 &b) { F_ChaseCamera_Update r; Fx_MulConst_Camera(&r, a, b); return r; }
+static inline F_ChaseCamera_Update Racer_GetSpeedRet(void *a) { F_ChaseCamera_Update r; Racer_GetSpeed(&r, a); return r; }
+static inline F_ChaseCamera_Update Fx_Mul_CameraRet(const F_ChaseCamera_Update &a, const F_ChaseCamera_Update &b) { F_ChaseCamera_Update r; Fx_Mul_Camera(&r, a, b); return r; }
+static inline F_ChaseCamera_Update Fx_Sin_CameraRet(const F_ChaseCamera_Update &a) { F_ChaseCamera_Update r; Fx_Sin_Camera(&r, a); return r; }
+static inline F_ChaseCamera_Update Fx_Cos_CameraRet(const F_ChaseCamera_Update &a) { F_ChaseCamera_Update r; Fx_Cos_Camera(&r, a); return r; }
+static inline F_ChaseCamera_Update Fx_Negate_CameraRet(const F_ChaseCamera_Update &a) { F_ChaseCamera_Update r; Fx_Negate_Camera(&r, a); return r; }
+static inline F_ChaseCamera_Update Fx_Sub_CameraRet(const F_ChaseCamera_Update &a, const F_ChaseCamera_Update &b) { F_ChaseCamera_Update r; Fx_Sub_Camera(&r, a, b); return r; }
+static inline F_ChaseCamera_Update SpringFx_GetValueRet(const SpringFx &a) { F_ChaseCamera_Update r; SpringFx_GetValue(&r, a); return r; }
+static inline F_ChaseCamera_Update Fx_Add_CameraRet(const F_ChaseCamera_Update &a, const F_ChaseCamera_Update &b) { F_ChaseCamera_Update r; Fx_Add_Camera(&r, a, b); return r; }
 
 static inline void Offset2(VecFx32 *out, const VecFx32 *pos, M *m, const s32 &y, const s32 &z,
                            VecFx32 *L2c8, VecFx32 *L2bc, VecFx32 *L2b0, VecFx32 *L2a4)
@@ -276,13 +287,13 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
         Vec_ctorCopy_Camera(&L460, Mtx33_GetUp_Camera(&L478));
         Fx_ctor_Camera(&L174);
         if (Racer_GetCharacter(p4) == 0xe && Racer_IsAllStarActive(p4)) {
-            Fx_Assign_Camera(&L174, Fx_MulConst_Camera(F_ChaseCamera_Update(Racer_GetTotalTurnRate(p4), 0), kAiAiAllStarLeanFactor));
+            Fx_Assign_Camera(&L174, Fx_MulConst_CameraRet(F_ChaseCamera_Update(Racer_GetTotalTurnRate(p4), 0), kAiAiAllStarLeanFactor));
         } else {
-            Fx_Assign_Camera(&L174, Fx_Mul_Camera(Fx_MulConst_Camera(F_ChaseCamera_Update(Racer_GetTotalTurnRate(p4), 0), kChaseLeanFactor), Racer_GetSpeed(p4)));
+            Fx_Assign_Camera(&L174, Fx_Mul_CameraRet(Fx_MulConst_CameraRet(F_ChaseCamera_Update(Racer_GetTotalTurnRate(p4), 0), kChaseLeanFactor), Racer_GetSpeedRet(p4)));
         }
         ax = Vec_AsConstVecFx32_Camera(Mtx33_GetForward_Camera(&L478));
-        s = Fx_GetRaw_Camera(Fx_Sin_Camera(L174));
-        c = Fx_GetRaw_Camera(Fx_Cos_Camera(L174));
+        s = Fx_GetRaw_Camera(Fx_Sin_CameraRet(L174));
+        c = Fx_GetRaw_Camera(Fx_Cos_CameraRet(L174));
         MTX_RotAxis33(&L43c, ax, s, c);
         MTX_MultVec33(Vec_AsConstVecFx32_Camera(&L460), &L43c, Vec_AsVecFx32_Camera(&L460));
         SpringVec_Update(&cam->body8, &L460, F_ChaseCamera_Update(-Racer_IsLookingBehind(p4) ? 0x23d : 0xa4, 0), F_ChaseCamera_Update(0x533, 0));
@@ -299,7 +310,7 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
     }
 
     if (Racer_IsLookingBehind(p4)) {
-        Vec_Scale_Camera(&L310, Mtx33_GetForward_Camera(pm), Fx_GetRaw_Camera(Fx_Negate_Camera(e->f[5])));
+        Vec_Scale_Camera(&L310, Mtx33_GetForward_Camera(pm), Fx_GetRaw_Camera(Fx_Negate_CameraRet(e->f[5])));
         Vec_Scale_Camera(&L31c, &L310, kLookBehindAtForwardScale);
         Vec_Add_Camera(&L328, &L46c, &L31c);
         Vec_Assign_Camera(a2, &L328);
@@ -330,16 +341,16 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
         } else if (!Racer_IsOnGround(p4)) {
             Fx_Assign_Camera(&L164, e->f[7]);
         } else {
-            Fx_Assign_Camera(&L164, Fx_MulConst_Camera(Racer_GetSpeed(p4), kChaseDistancePerSpeed));
+            Fx_Assign_Camera(&L164, Fx_MulConst_CameraRet(Racer_GetSpeedRet(p4), kChaseDistancePerSpeed));
             if (Fx_IsGreater_Camera(&L164, &kChaseDistanceFactorMax))
                 Fx_SetRaw_Camera(&L164, 0x1000);
-            Fx_MulAssign_Camera(&L164, Fx_Sub_Camera(e->f[7], e->f[6]));
+            Fx_MulAssign_Camera(&L164, Fx_Sub_CameraRet(e->f[7], e->f[6]));
             Fx_AddAssign_Camera(&L164, F_ChaseCamera_Update(e->f[6]));
         }
         SpringFx_Update(&cam->s48, L164, F_ChaseCamera_Update(0x400, 0), F_ChaseCamera_Update(0x800, 0));
     }
-    Fx_Assign_Camera(&L170, SpringFx_GetValue(cam->s40));
-    Fx_Assign_Camera(&L16c, SpringFx_GetValue(cam->s48));
+    Fx_Assign_Camera(&L170, SpringFx_GetValueRet(cam->s40));
+    Fx_Assign_Camera(&L16c, SpringFx_GetValueRet(cam->s48));
     Vec_ctor_Camera(&L430);
 
     flag = FALSE;
@@ -367,13 +378,13 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
             Vec_ctorCopy_Camera(&L424, Mtx33_GetRight_Camera(&L478));
             Vec_GetNormalized_Camera(&L22c, Racer_GetVelocity(p4));
             Fx_SetRaw_Camera(&sDriftAngle,
-                (s32)((_ull_mul(FX_AcosIdx(Vec_Dot_Camera(&L424, &L22c)), 0x6487fULL) + 0x80000ULL) >> 20) - 0x1922);
+                (s32)(((u64)FX_AcosIdx(Vec_Dot_Camera(&L424, &L22c)) * 0x6487fULL + 0x80000ULL) >> 20) - 0x1922);
             Fx_MulAssignRaw_Camera(&sDriftAngle, -0x1400);
             flag = FALSE;
         } else {
             Fx_SetValue_Camera(&sDriftAngle, 0);
             if (Racer_IsReversing(p4)) {
-                if (Fx_GetRaw_Camera(Racer_GetSpeed(p4)) != 0) {
+                if (Fx_GetRaw_Camera(Racer_GetSpeedRet(p4)) != 0) {
                     flag = TRUE;
                     goto join;
                 }
@@ -383,11 +394,11 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
     join:
         SpringFx_Update(&cam->s50, sDriftAngle, F_ChaseCamera_Update(kDriftAngleStiffness, 0), F_ChaseCamera_Update(kDriftAngleDamping, 0));
         Vec_Scale_Camera(&L418, (Vec_Negate_Camera(&L220, Mtx33_GetForward_Camera(&L478)), &L220), Fx_GetRaw_Camera(L16c));
-        if (Fx_IsNotEqual_Camera(SpringFx_GetValue(cam->s50), kDriftAngleZero)) {
+        if (Fx_IsNotEqual_Camera(SpringFx_GetValueRet(cam->s50), kDriftAngleZero)) {
             Vec_ctorCopy_Camera(&L40c, Mtx33_GetUp_Camera(&L478));
             ax = Vec_AsConstVecFx32_Camera(&L40c);
-            s = Fx_GetRaw_Camera(Fx_Sin_Camera(SpringFx_GetValue(cam->s50)));
-            c = Fx_GetRaw_Camera(Fx_Cos_Camera(SpringFx_GetValue(cam->s50)));
+            s = Fx_GetRaw_Camera(Fx_Sin_CameraRet(SpringFx_GetValueRet(cam->s50)));
+            c = Fx_GetRaw_Camera(Fx_Cos_CameraRet(SpringFx_GetValueRet(cam->s50)));
             MTX_RotAxis33(&L3e8, ax, s, c);
             MTX_MultVec33(Vec_AsConstVecFx32_Camera(&L418), &L3e8, Vec_AsVecFx32_Camera(&L418));
         }
@@ -420,8 +431,8 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
     } else {
         SpringFx_Update(&cam->s58, F_ChaseCamera_Update(0, 0), F_ChaseCamera_Update(0x100, 0), F_ChaseCamera_Update(0x800, 0));
     }
-    Fx_Assign_Camera(&L168, SpringFx_GetValue(cam->s58));
-    Vec_Scale_Camera(&L1d8, Mtx33_GetUp_Camera(&L478), Fx_GetRaw_Camera(Fx_Add_Camera(L168, L15c)));
+    Fx_Assign_Camera(&L168, SpringFx_GetValueRet(cam->s58));
+    Vec_Scale_Camera(&L1d8, Mtx33_GetUp_Camera(&L478), Fx_GetRaw_Camera(Fx_Add_CameraRet(L168, L15c)));
     Vec_AddAssign_Camera(&L430, &L1d8);
     Vec_Sub_Camera(&L1cc, &L430, a2);
     Vec_ctorCopy_Camera(&L3dc, Vec_Normalize_Camera(&L1cc));
@@ -480,7 +491,7 @@ extern "C" void ChaseCamera_Update(Cam_ChaseCamera_Update *cam, VecFx32 *a1, Vec
         }
         SpringFx_Update(&cam->s38, L13c, F_ChaseCamera_Update(L144), F_ChaseCamera_Update(L140));
     }
-    Fx_Assign_Camera(a4, SpringFx_GetValue(cam->s38));
+    Fx_Assign_Camera(a4, SpringFx_GetValueRet(cam->s38));
     cam->flagb0 = 0;
 }
 

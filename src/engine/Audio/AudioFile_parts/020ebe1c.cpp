@@ -10,9 +10,9 @@ struct Statics_020ebe1c {
 extern "C" {
 extern Statics_020ebe1c sAngleConstants_AudioFile;
 Statics_020ebe1c sAngleConstants_AudioFile = {
-    FX_Div(FX_Mul(sAngleConstants_AudioFile.pi = FxFromFloat(3.14159265f), sAngleConstants_AudioFile.two), sAngleConstants_AudioFile.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

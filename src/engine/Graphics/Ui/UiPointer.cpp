@@ -132,12 +132,12 @@ extern "C" UnkObj_02066f08 *UiPointer_ctor(UnkObj_02066f08 *o, UnkArg_02066f08 *
 #pragma thumb on
 
 s32 UiPointer_dtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     return (s32)p0;
 }
 
 s32 UiPointer_deletingDtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

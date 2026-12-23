@@ -922,4 +922,10 @@ u64 _ll_udiv(u64 a, u64 b);
 }
 #endif
 
+#ifdef PLATFORM_DC
+/* No network on the Dreamcast, see dwc_account.h. */
+static inline s32 DcNoWfc_DWC_GetMatchState(void) { return 0; }
+#define DWC_GetMatchState DcNoWfc_DWC_GetMatchState
+#endif
+
 #endif /* LIBS_DWC_MATCH_DWC_MATCH_H */

@@ -158,7 +158,7 @@ void MissionAirTargetMode_AdvanceTargets(UnkStruct_02022d3c_MissionAirTargetMode
     }
 }
 
-void MissionBattleMode_ctor(u8 *p0) {
+s32 MissionBattleMode_ctor(u8 *p0) {
     *(u32 *)p0 = (u32)MissionMode_vtable;
     *(u32 *)((u8 *)p0 + 0x8) = 0;
     *(u32 *)((u8 *)p0 + 0x208) = 0;
@@ -167,6 +167,7 @@ void MissionBattleMode_ctor(u8 *p0) {
     *(u8 *)((u8 *)p0 + 0x211) = 0;
     *(u8 *)((u8 *)p0 + 0x212) = 0;
     *(u32 *)p0 = (u32)MissionBattleMode_vtable;
+    return (s32)p0;
 }
 
 void MissionBattleMode_Init(UnkStruct_02022f50 *p) {

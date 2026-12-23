@@ -36,7 +36,7 @@ void NNSi_GfdDumpLnkVramManFreeListInfo(NNSiGfdLnkVramBlock *n, void (*cb)(u32, 
 void NNSi_GfdInitLnkVramMan(u8 *p0);
 W42VBlk *NNSi_GfdInitLnkVramBlockPool(W42VBlk *b, u32 n);
 s32 NNSi_GfdAddNewFreeBlock(u8 *p0, u8 *p1, s32 p2, s32 p3);
-void NNSi_GfdAllocLnkVram(s32 p0, s32 p1, s32 p2, s32 p3);
+BOOL NNSi_GfdAllocLnkVram(s32 p0, s32 p1, s32 p2, s32 p3);
 BOOL NNSi_GfdAllocLnkVramAligned(W42VBlk **list, W42VBlk **free, u32 *out, u32 size, u32 align);
 void NNSi_GfdMergeAllFreeBlocks(W42VBlk **list, W42VBlk **free);
 BOOL NNSi_GfdFreeLnkVram(W42VBlk **list, W42VBlk **free, u32 start, u32 size);

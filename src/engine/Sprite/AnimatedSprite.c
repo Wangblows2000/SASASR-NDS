@@ -53,16 +53,16 @@ void AnimatedSprite_DrawCell(u8 *p0) {
     NNS_G2dDrawCellAnimation((*(u32 *)((u8 *)p0 + 0x44) + 0x8));
 }
 
-void AnimatedSprite_LoadVram(void) {
-    ((s32 (*)())Sprite_LoadVram)();
+void AnimatedSprite_LoadVram(u8 *p0) {
+    Sprite_LoadVram(p0);
 }
 
-void AnimatedSprite_UnloadVram(void) {
-    ((s32 (*)())Sprite_UnloadVram)();
+void AnimatedSprite_UnloadVram(u8 *p0) {
+    Sprite_UnloadVram(p0);
 }
 
-void AnimatedSprite_Update(u8 *p0) {
-    NNS_G2dTickCellAnimation((*(u32 *)((u8 *)p0 + 0x44) + 0x8));
+void AnimatedSprite_Update(u8 *p0, s32 p1) {
+    NNS_G2dTickCellAnimation((*(u32 *)((u8 *)p0 + 0x44) + 0x8), p1);
 }
 
 void AnimatedSprite_SetAnimation(u8 *p0, s32 p1, s32 p2) {
@@ -71,14 +71,14 @@ void AnimatedSprite_SetAnimation(u8 *p0, s32 p1, s32 p2) {
         s32 t1 = (*(u32 *)((u8 *)p0 + 0x44) + 0x8);
         *(u32 *)((u8 *)p0 + 0x30) = p1;
         NNS_G2dSetCellAnimationSpeed((u8 *)t1, p2);
-        ((s32 (*)())NNS_G2dSetCellAnimationSequence)((*(u32 *)((u8 *)p0 + 0x44) + 0x8), t0);
+        NNS_G2dSetCellAnimationSequence((*(u32 *)((u8 *)p0 + 0x44) + 0x8), t0);
         NNS_G2dRestartCellAnimation((u8 *)(*(u32 *)((u8 *)p0 + 0x44) + 0x8));
     }
 }
 
 void AnimatedSprite_SetFrame(u8 *p0, s32 p1) {
     NNS_G2dSetCellAnimationSpeed((u8 *)(*(u32 *)((u8 *)p0 + 0x44) + 0x8), 0);
-    ((s32 (*)())NNS_G2dSetCellAnimationCurrentFrame)((*(u32 *)((u8 *)p0 + 0x44) + 0x8), ((u32)((s32)p1 << 0x10) >> 0x10));
+    NNS_G2dSetCellAnimationCurrentFrame((*(u32 *)((u8 *)p0 + 0x44) + 0x8), ((u32)((s32)p1 << 0x10) >> 0x10));
 }
 
 #pragma thumb reset

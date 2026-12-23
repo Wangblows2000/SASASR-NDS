@@ -6,7 +6,7 @@
 
 #pragma thumb on
 
-void NNSi_G2dTextCanvasDrawString(const NNSG2dTextCanvas *tc, s32 x, s32 y, u32 color, const void *str, const void **pPos, UnkDir_020c5490 dir) {
+void NNSi_G2dTextCanvasDrawString(const NNSG2dTextCanvas *tc, s32 x, s32 y, u32 color, const void *str, const void **pPos, NNSiG2dTextDirection dir) {
     const void *p;
     s32 hSpace;
     W43GetCharFn get;
@@ -65,7 +65,7 @@ void NNSi_G2dTextCanvasDrawTextAlign(const NNSG2dTextCanvas *tc, s32 x, s32 y, s
             px += off * dir.x;
             py += off * dir.y;
         }
-        ((void (*)(const NNSG2dTextCanvas *, s32, s32, u32, const void *, const void **, NNSiG2dTextDirection))NNSi_G2dTextCanvasDrawString)(tc, px, py, color, pos, &pos, dir);
+        NNSi_G2dTextCanvasDrawString(tc, px, py, color, pos, &pos, dir);
         line++;
     }
 }

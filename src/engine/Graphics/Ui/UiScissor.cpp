@@ -89,12 +89,12 @@ extern "C" UnkStruct_0206508c *UiScissor_ctor(UnkStruct_0206508c *p, UnkDef_0206
 #pragma thumb on
 
 s32 UiScissor_dtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     return (s32)p0;
 }
 
 s32 UiScissor_deletingDtor(s32 p0) {
-    ((s32 (*)(...))UiObject_dtorBase)();
+    UiObject_dtorBase((UiObject *)p0);
     _ZdlPv((void *)p0);
     return (s32)p0;
 }

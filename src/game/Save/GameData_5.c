@@ -40,8 +40,8 @@ s32 FriendRosterAdapter_GetUserData(u8 *p0) {
     return *(u32 *)((u8 *)p0 + 0x4);
 }
 
-s32 FriendRosterAdapter_AddFriend(u8 *p0) {
-    s32 t0 = ((s32 (*)())FriendRoster_AddFriend)(*(u32 *)((u8 *)p0 + 0x4));
+s32 FriendRosterAdapter_AddFriend(u8 *p0, s32 p1, s32 p2, s32 p3) {
+    s32 t0 = ((s32 (*)())FriendRoster_AddFriend)(*(u32 *)((u8 *)p0 + 0x4), p1, p2, p3);
     if (t0 != 0) {
         return 1;
     }
@@ -51,7 +51,7 @@ s32 FriendRosterAdapter_AddFriend(u8 *p0) {
 s32 _ZdlPv();
 
 s32 FriendRosterAdapter_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 

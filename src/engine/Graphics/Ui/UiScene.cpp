@@ -309,8 +309,8 @@ extern "C" void UiScene_CalcObjectMemorySize(W20Scene_UiScene_CalcObjectMemorySi
 
 #pragma thumb on
 
-void UiScene_GetString(u8 *p0, s32 p1) {
-    ((s32 (*)(...))UiStringTable_FindString)((*(u32 *)((u8 *)p0 + 0x30) + 0x2a4), p1, *(u32 *)((u8 *)p0 + 0x30));
+s32 UiScene_GetString(u8 *p0, s32 p1) {
+    return ((s32 (*)(...))UiStringTable_FindString)((*(u32 *)((u8 *)p0 + 0x30) + 0x2a4), p1, *(u32 *)((u8 *)p0 + 0x30));
 }
 
 #pragma thumb reset

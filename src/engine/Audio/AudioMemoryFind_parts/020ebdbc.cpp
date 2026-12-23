@@ -13,6 +13,6 @@ Statics_020ebdbc sAngleConstants_AudioMemoryFind = {
     FX_INT(360),
     FX_INT(2),
     FxFromFloat(3.14159265f),
-    FX_Div(FX_Mul(sAngleConstants_AudioMemoryFind.pi, sAngleConstants_AudioMemoryFind.two), sAngleConstants_AudioMemoryFind.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
 };
 }

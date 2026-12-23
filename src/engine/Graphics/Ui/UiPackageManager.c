@@ -9,12 +9,12 @@
 
 #pragma thumb on
 
-void UiFontHandler_Register(void) {
-    ((s32 (*)())UiFontList_AddBlock)(gUiFonts);
+void UiFontHandler_Register(s32 p0, s32 p1) {
+    UiFontList_AddBlock((u8 *)gUiFonts, (u8 *)p1);
 }
 
-void UiFontHandler_Unregister(void) {
-    ((s32 (*)())UiFontList_RemoveBlock)(gUiFonts);
+void UiFontHandler_Unregister(s32 p0, s32 p1) {
+    UiFontList_RemoveBlock((u8 *)gUiFonts, (u8 *)p1);
 }
 
 void UiFontHandler_dtor(void) {
@@ -23,7 +23,7 @@ void UiFontHandler_dtor(void) {
 s32 _ZdlPv();
 
 s32 UiFontHandler_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -39,7 +39,7 @@ void UiKeyframeHandler_dtor(void) {
 }
 
 s32 UiKeyframeHandler_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -55,23 +55,23 @@ void UiObjectDefHandler_dtor(void) {
 }
 
 s32 UiObjectDefHandler_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
-void UiSceneHandler_Register(void) {
-    ((s32 (*)())UiSceneManager_AddScenes)(((u8 *)&gUiSceneManager));
+void UiSceneHandler_Register(s32 p0, s32 p1) {
+    UiSceneManager_AddScenes((UnkTree_02064878 *)((u8 *)&gUiSceneManager), (u32 *)p1);
 }
 
-void UiSceneHandler_Unregister(void) {
-    ((s32 (*)())UiSceneManager_RemoveScenes)(((u8 *)&gUiSceneManager));
+void UiSceneHandler_Unregister(s32 p0, s32 p1) {
+    UiSceneManager_RemoveScenes((UiSceneManager *)((u8 *)&gUiSceneManager), (UnkEnt_020648f8 *)p1);
 }
 
 void UiSceneHandler_dtor(void) {
 }
 
 s32 UiSceneHandler_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 
@@ -87,7 +87,7 @@ void UiStringHandler_dtor(void) {
 }
 
 s32 UiStringHandler_deletingDtor(s32 p0) {
-    _ZdlPv();
+    _ZdlPv(p0);
     return (s32)p0;
 }
 

@@ -1,6 +1,9 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
 #include "base.h"
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 
 extern "C" {
 struct VCls {
@@ -92,8 +95,12 @@ extern "C" void NetBattleMode_UpdateFinished(UnkClass_02024568 *p) {
     NetBattleMode_SortRanking(p);
     p->v84();
     p->v80();
-    if (r == 0 || *(volatile u32 *)0x02fffc3c > p->f20 + 180) {
+    if (r == 0 || *(volatile u32 *)DSSHARED(0x02fffc3c) > p->f20 + 180) {
+#ifdef PLATFORM_DC
+        LocalMode_SendResults();
+#else
         Race_SendRacerResult(gRace, p->f8);
+#endif
     }
     ResultsPanel_Update(*(void **)(gRace + 0x58), (r > 0 || Race_HasAllRacerResults(gRace) == 0) ? 1 : 0);
 }

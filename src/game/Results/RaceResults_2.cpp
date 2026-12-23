@@ -86,7 +86,7 @@ void RaceResults_StoreRace(u8 *p, u8 arg) {
 
     idx = GetF18_0201fecc(s, 0);
     if (IsMode12_0201fecc()) {
-        u8 *e = ((u8 * (*)(u8 *))Race_FindRacerByNetPlayer)((*(u8 * *)&gRace));
+        u8 *e = ((u8 * (*)(u8 *, s32))Race_FindRacerByNetPlayer)((*(u8 * *)&gRace), idx);
         idx = e != 0 ? *(u32 *)(e + 0x69c) : 0;
     }
     SetVal_0201fecc(s, 0, *(s32 *)(((u8 * *)gRacers)[idx] + 0xaa8));

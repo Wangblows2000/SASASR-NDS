@@ -33,7 +33,7 @@ void ObjVramHeap_Init(ObjVramHeap *p, u32 size);
 u32 ObjVramHeap_Alloc(ObjVramHeap *p, u32 size);
 void ObjVramHeap_Free(ObjVramHeap *p, u32 addr);
 void ObjVram_Init(s32 p0, s32 p1);
-void ObjVram_Alloc(s32 p0, s32 p1);
+u32 ObjVram_Alloc(s32 p0, s32 p1);
 void ObjVram_Free(s32 p0, s32 p1);
 void ObjVram_unk_0203f56c(void);
 

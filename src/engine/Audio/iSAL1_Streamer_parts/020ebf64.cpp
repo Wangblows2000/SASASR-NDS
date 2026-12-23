@@ -10,9 +10,9 @@ struct Statics_020ebf64 {
 extern "C" {
 extern Statics_020ebf64 sAngleConstants_iSAL1_Streamer;
 Statics_020ebf64 sAngleConstants_iSAL1_Streamer = {
-    FX_Div(FX_Mul(sAngleConstants_iSAL1_Streamer.pi = FxFromFloat(3.14159265f), sAngleConstants_iSAL1_Streamer.two), sAngleConstants_iSAL1_Streamer.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

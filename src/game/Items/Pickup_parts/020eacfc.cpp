@@ -13,9 +13,9 @@ Statics_020eacfc sPickupTuning = {
     0xc00,
     FX_INT(5),
     FX_INT(20),
-    FX_Div(FX_Mul(sPickupTuning.pi = FxFromFloat(3.14159265f), sPickupTuning.two), sPickupTuning.full),
+    FX_Div(FX_Mul(FxFromFloat(3.14159265f), FX_INT(2)), FX_INT(360)),
     FX_INT(360),
     FX_INT(2),
-    0,
+    FxFromFloat(3.14159265f),
 };
 }

@@ -5,8 +5,8 @@
 #include <nitro/types.h>
 
 typedef volatile u64 vu64;
-typedef unsigned long size_t;
-typedef char *va_list;
+typedef __SIZE_TYPE__ size_t;
+typedef __builtin_va_list va_list;
 #ifndef __cplusplus
 typedef unsigned short wchar_t;
 typedef unsigned char bool;

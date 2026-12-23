@@ -21,10 +21,21 @@ RANGES = [
     ("main", ".rodata", 0x020EC25C, 0x02102FC8, "arm9.bin", 0x02000000),
     ("main", ".data", 0x021030E0, 0x021141C0, "arm9.bin", 0x02000000),
     ("main", ".bss", 0x021141C0, 0x0212CE60, None, 0),
+    ("itcm", ".rodata", 0x01FF90D8, 0x01FF90EC, "itcm.bin", 0x01FF8000),  # constants between functions
     ("itcm", ".bss", 0x01FFFF20, 0x01FFFFA0, None, 0),
     ("dtcm", ".data", 0x027E0000, 0x027E0060, "dtcm.bin", 0x027E0000),
     ("dtcm", ".bss", 0x027E0060, 0x027E01A0, None, 0),
 ]
+# Files that own data whose neighbours other code reaches through the first symbol. They only declare
+# it; the storage is written here, where the original order is kept.
+SHARED = (
+    "src/game/Entities/Gate_parts/Gate_PlaceOnTrack.c",
+    "src/game/Params/RaceParams_parts/RaceParams_Load.c",
+    "src/engine/Audio/STAudio_parts/STAudio_FindSounder.c",
+    "src/libs/NitroSystem/g2d/g2d_Renderer_parts/NNS_G2dScale.c",
+    "src/libs/NitroSystem/gfd/gfd_LinkedListTexVramMan_parts/NNS_GfdResetLnkTexVramState.c",
+    "src/libs/NitroSystem/gfd/gfd_LinkedListPlttVramMan_parts/NNS_GfdResetLnkPlttVramState.c",
+)
 
 
 def moddir(m):
@@ -47,7 +58,7 @@ def load():
                 relocs[int(r[1], 16)] = (int(r[2], 16), int(r[3], 0) if r[3] else 0)
         for tu, body in re.findall(r"^(src/\S+):\n((?:    .*\n?)*)", (d / "delinks.txt").read_text(), re.M):
             for s, a, b in re.findall(r"^    (\.\w+)\s+start:0x(\w+) end:0x(\w+)", body, re.M):
-                if s in (".data", ".bss", ".rodata"):
+                if s in (".data", ".bss", ".rodata") and tu not in SHARED:
                     owned.append((int(a, 16), int(b, 16), tu))
     return sorted(funcs), datas, relocs, sorted(owned)
 

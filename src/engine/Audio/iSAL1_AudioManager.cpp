@@ -1372,7 +1372,7 @@ extern "C" {
 BOOL iSAL1_AudioManager_UpdateChannels(UnkObj_0205863c *o, s32 a) {
     BOOL ret;
 
-    ((void (*)(UnkObj_0205863c *))iSAL1_Item_Update)(o);
+    iSAL1_Item_Update((u8 *)o, a);
     if (o->fc8 == 1) {
         BOOL r = o->v1e();
         if (r) {

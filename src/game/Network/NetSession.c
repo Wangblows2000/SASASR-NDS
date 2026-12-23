@@ -305,7 +305,7 @@ void NetSession_ProcessPackets(Grp_02041920 *o)
         case 0x3b: {
             u32 aid = msg->header.sender;
             if (msg->number == o->seq[aid]) {
-                u32 now = *(vu32 *)0x02fffc3c; s32 rtt = now - msg->sendTime;
+                u32 now = *(vu32 *)DSSHARED(0x02fffc3c); s32 rtt = now - msg->sendTime;
                 s32 ofs = msg->receiveTime - ((rtt + 1) >> 1) - msg->sendTime;
                 NetSampleStats *s1 = &o->st1[aid];
                 NetSampleStats *s2 = &o->st2[aid];
@@ -641,7 +641,7 @@ void NetSession_ReceivePacket(u8 *o, const void *m)
         out.header.destination = 1 << in.header.sender;
         out.number = in.number;
         out.sendTime = in.sendTime;
-        out.receiveTime = *(vu32 *)0x02fffc3c;
+        out.receiveTime = *(vu32 *)DSSHARED(0x02fffc3c);
         NetManager_SendPacket((UnkStruct_020431f4_NetManager_SendPacket *)(*(u32 *)data_027e018c), (s32)&out, 0, 5);
         break;
     }
