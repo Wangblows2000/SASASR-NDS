@@ -9,19 +9,44 @@
 
 GeState ge __attribute__((aligned(32)));
 
-/* Each stack level holds a position and a direction matrix. */
-static Mat4 sPosStack[32], sVecStack[32];
+/* Each stack level holds a position and a direction matrix, and what was last computed from them:
+ * models store the matrices of their joints and restore each of them several times. */
+typedef struct {
+    Mat4 clip;
+    float light[2][4];              /* the vectors of the only light */
+    u32 clip_serial, light_serial;  /* sViewSerial, sLight.serial of then; 0: out of date */
+    u32 fill[6];
+    Mat4 pos, vec;
+} Level;
+static Level sStack[32] __attribute__((aligned(32)));
+static u32 sViewSerial;
 static Mat4 sProjStack, sTexStack;
 
+/* What light_run (gfx3d_vtx.s) needs to know about one light. The vectors are in the space of the
+ * normals; the colours are material times light, 0..255. */
+typedef struct {
+    float obj[4], half[4];
+    float base[3], dif[3], spe[3];  /* base: emission and the ambient part of all lights, less 0.5,
+                                     * only in the first; dif: half of it */
+    u32 alpha;
+    const u8 *table;
+} LightRun;
+void light_run(u32 *out, const u32 *normals, u32 n, const LightRun *l);
+/* Rows of m times the vectors v and v + 4, to out and out + 4. */
+void light_vectors(float *out, const float *m, const float *v);
+
 static struct {
-    float dir[4][4];        /* view space light vectors */
-    float obj[4][4];        /* the same in the space of the normals */
-    float half[4][4];       /* half vectors for the highlight, space of the normals */
+    LightRun run[4];        /* the enabled lights in their order */
+    u32 count, enabled;
+    u32 serial;             /* changes with dir and enabled */
+    bool colors_dirty;
+    bool use_table, has_specular;
+    float dir[4][2][4];     /* view space: light vectors and half vectors for the highlight, scaled */
     float color[4][3];      /* 0..1 */
     float amb[4], dif[4], spe[4], emi[4];   /* 0..255 */
-    bool use_table, has_specular;
+    u32 dif_amb, spe_emi;   /* the last parameters */
     u8 shininess[128];
-} sLight;
+} sLight __attribute__((aligned(32)));
 
 #define FX (1.0f / 4096.0f)
 
@@ -37,7 +62,16 @@ const u8 ge_param_count[256] = {
 /* --- matrices ------------------------------------------------------------------------------------ */
 
 static inline void mtx_copy(Mat4 d, Mat4 s) {
-    memcpy(d, s, sizeof(Mat4));
+    float *to = d[0];
+    const float *from = s[0];
+    u32 n = 2;
+    __asm__ __volatile__("fschg\n"
+                         "1:\tfmov\t@%1+, dr0\n\tdt\t%2\n\tfmov\t@%1+, dr2\n\tadd\t#32, %0\n"
+                         "\tfmov\t@%1+, dr4\n\tfmov\t@%1+, dr6\n"
+                         "\tfmov\tdr6, @-%0\n\tfmov\tdr4, @-%0\n\tfmov\tdr2, @-%0\n\tfmov\tdr0, @-%0\n"
+                         "\tbf/s\t1b\n\tadd\t#32, %0\n\tfschg"
+                         : "+r"(to), "+r"(from), "+r"(n)
+                         : : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "t", "memory");
 }
 
 static void mtx_identity(Mat4 d) {
@@ -45,19 +79,23 @@ static void mtx_identity(Mat4 d) {
     d[0][0] = d[1][1] = d[2][2] = d[3][3] = 1.0f;
 }
 
-/* d = a * b: a is applied to a vector first. */
-static void mtx_mul(Mat4 d, Mat4 a, Mat4 b) {
-    mat_load((const matrix_t *)b);
-    mat_apply((const matrix_t *)a);
-    mat_store((matrix_t *)d);
-}
+/* gfx3d_vtx.s. All of them change XMTRX. */
+void mtx_mul(Mat4 d, Mat4 a, Mat4 b);           /* d = a * b: a is applied to a vector first */
+void clip_matrix(Mat4 d, Mat4 pos, Mat4 view);  /* the same for vertices in 1/4096 units; d is in XMTRX then */
+void mtx_use(Mat4 m);
 
 /* Reads a matrix parameter block with 4x4, 4x3 or 3x3 values. */
 static void mtx_read(Mat4 d, const u32 *p, u32 rows, u32 cols) {
     const s32 *s = (const s32 *)p;
-    mtx_identity(d);
-    for (u32 r = 0; r < rows; r++)
-        for (u32 c = 0; c < cols; c++) d[r][c] = (float)*s++ * FX;
+    float *o = d[0], *end = d[rows];
+    for (; o < end; o += 4) {
+        float a = (float)s[0], b = (float)s[1], c = (float)s[2];
+        o[0] = a * FX; o[1] = b * FX; o[2] = c * FX;
+        o[3] = cols == 4 ? (float)s[3] * FX : 0.0f;
+        s += cols;
+    }
+    if (rows == 3) o[0] = o[1] = o[2] = 0.0f;
+    if (rows == 3 || cols == 3) d[3][3] = 1.0f;
 }
 
 static void touch_pos(void) { ge.clip_dirty = true; }
@@ -72,11 +110,19 @@ static void mtx_changed(void) {
     }
 }
 
+/* RESTORE only notes the level (ge.level); this copies its matrices before something changes them. */
+static void own_matrices(void) {
+    if (ge.level < 0) return;
+    mtx_copy(ge.pos, sStack[ge.level].pos);
+    mtx_copy(ge.vec, sStack[ge.level].vec);
+    ge.level = -1;
+}
+
 static void mtx_load(Mat4 m) {
     switch (ge.mode) {
     case 0: mtx_copy(ge.proj, m); break;
-    case 1: mtx_copy(ge.pos, m); break;
-    case 2: mtx_copy(ge.pos, m); mtx_copy(ge.vec, m); break;
+    case 1: own_matrices(); mtx_copy(ge.pos, m); break;
+    case 2: ge.level = -1; mtx_copy(ge.pos, m); mtx_copy(ge.vec, m); break;
     case 3: mtx_copy(ge.tex, m); break;
     }
     mtx_changed();
@@ -85,8 +131,8 @@ static void mtx_load(Mat4 m) {
 static void mtx_mult(Mat4 m) {
     switch (ge.mode) {
     case 0: mtx_mul(ge.proj, m, ge.proj); break;
-    case 1: mtx_mul(ge.pos, m, ge.pos); break;
-    case 2: mtx_mul(ge.pos, m, ge.pos); mtx_mul(ge.vec, m, ge.vec); break;
+    case 1: own_matrices(); mtx_mul(ge.pos, m, ge.pos); break;
+    case 2: own_matrices(); mtx_mul(ge.pos, m, ge.pos); mtx_mul(ge.vec, m, ge.vec); break;
     case 3: mtx_mul(ge.tex, m, ge.tex); break;
     }
     mtx_changed();
@@ -94,8 +140,11 @@ static void mtx_mult(Mat4 m) {
 }
 
 static void row_scale(Mat4 m, const float s[3]) {
-    for (int r = 0; r < 3; r++)
-        for (int c = 0; c < 4; c++) m[r][c] *= s[r];
+    float *p = m[0];
+    for (int r = 0; r < 3; r++, p += 4) {
+        float k = s[r], a = p[0] * k, b = p[1] * k, c = p[2] * k, d = p[3] * k;
+        p[0] = a; p[1] = b; p[2] = c; p[3] = d;
+    }
 }
 
 static void row_translate(Mat4 m, const float t[3]) {
@@ -103,25 +152,27 @@ static void row_translate(Mat4 m, const float t[3]) {
 }
 
 static Mat4 *current_matrix(void) {
+    if (ge.mode == 1 || ge.mode == 2) own_matrices();
     return ge.mode == 0 ? &ge.proj : ge.mode == 3 ? &ge.tex : &ge.pos;
 }
 
 static void mtx_store(u32 i) {
     if (ge.mode == 0) mtx_copy(sProjStack, ge.proj);
     else if (ge.mode == 3) mtx_copy(sTexStack, ge.tex);
-    else {
-        mtx_copy(sPosStack[i], ge.pos);
-        mtx_copy(sVecStack[i], ge.vec);
+    else if (ge.level != (s32)i) {
+        Level *l = &sStack[i];
+        mtx_copy(l->pos, ge.level < 0 ? ge.pos : sStack[ge.level].pos);
+        mtx_copy(l->vec, ge.level < 0 ? ge.vec : sStack[ge.level].vec);
+        l->clip_serial = l->light_serial = 0;
     }
 }
 
-static void mtx_restore(u32 i) {
+void ge_restore(u32 i) {
     if (ge.mode == 0) mtx_copy(ge.proj, sProjStack);
     else if (ge.mode == 3) mtx_copy(ge.tex, sTexStack);
     else {
-        mtx_copy(ge.pos, sPosStack[i]);
-        mtx_copy(ge.vec, sVecStack[i]);
-        touch_vec();
+        ge.level = (s32)i;
+        ge.light_dirty = true;
     }
     mtx_changed();
 }
@@ -135,7 +186,7 @@ static void mtx_push(void) {
 static void mtx_pop(s32 n) {
     if (ge.mode == 1 || ge.mode == 2) ge.pos_sp = (ge.pos_sp - n) & 31;
     else if (ge.mode == 0) ge.proj_sp = 0;
-    mtx_restore(ge.pos_sp);
+    ge_restore(ge.pos_sp);
 }
 
 /* --- viewport ------------------------------------------------------------------------------------- */
@@ -165,16 +216,23 @@ static void update_view(void) {
     ge.cut[2] = t > 0.5f ? t : t - far;
     ge.cut[3] = b < 479.5f ? b : b + far;
     ge.view_dirty = false;
+    if (!++sViewSerial) sViewSerial = 1;
 }
 
 void ge_update_clip(void) {
-    static Mat4 m;
+    static Mat4 own;
+    Level *l = ge.level < 0 ? NULL : &sStack[ge.level];
     if (ge.view_dirty) update_view();
-    for (int r = 0; r < 3; r++)
-        for (int c = 0; c < 4; c++) m[r][c] = ge.pos[r][c] * FX;
-    for (int c = 0; c < 4; c++) m[3][c] = ge.pos[3][c];
-    mtx_mul(ge.clip, m, ge.view);
+    if (l && l->clip_serial == sViewSerial) {
+        ge.clip = l->clip;
+        mtx_use(l->clip);
+    } else {
+        ge.clip = l ? l->clip : own;
+        clip_matrix(ge.clip, l ? l->pos : ge.pos, ge.view);
+        if (l) l->clip_serial = sViewSerial;
+    }
     ge.clip_dirty = false;
+    ge.planes_dirty = true;
 }
 
 void gfx3d_set_viewport(float x, float y, float w, float h) {
@@ -198,49 +256,102 @@ static void split15(float *d, u32 c, float scale) {
     d[2] = (float)((c >> 10) & 31) * scale;
 }
 
-/* Turns a view space vector into the space of the normals: dot(n * V, l) == dot(n, l * Vt). */
-static void to_object(float d[4], const float l[3]) {
-    for (int i = 0; i < 3; i++) d[i] = ge.vec[i][0] * l[0] + ge.vec[i][1] * l[1] + ge.vec[i][2] * l[2];
-    d[3] = 0.0f;
+/* The sign and the scale let the functions below use the ten bits of each component of a NORMAL
+ * parameter at the top of a word, without shifting them down. */
+#define NORMAL_SCALE (-1.0f / 2147483648.0f)
+
+static void light_changed(void) {
+    ge.light_dirty = true;
+    if (!++sLight.serial) sLight.serial = 1;
 }
 
-static void update_lights(void) {
-    for (int i = 0; i < 4; i++) {
-        const float *l = sLight.dir[i];
-        float h[3] = { l[0] * 0.5f, l[1] * 0.5f, (l[2] - 1.0f) * 0.5f };
-        to_object(sLight.obj[i], l);
-        to_object(sLight.half[i], h);
-    }
-    ge.light_dirty = false;
-}
-
-u32 ge_light(u32 normal) {
-    float x = sext10(normal), y = sext10(normal >> 10), z = sext10(normal >> 20);
+static void __attribute__((noinline)) update_light_colors(void) {
+    u32 on = ge.attr & 15, n = 0;
     float r = sLight.emi[0], g = sLight.emi[1], b = sLight.emi[2];
-    if (ge.light_dirty) update_lights();
-    u32 on = ge.attr & 15;
     for (int i = 0; on; i++, on >>= 1) {
         if (!(on & 1)) continue;
-        const float *o = sLight.obj[i], *c = sLight.color[i];
-        float d = -fipr(x, y, z, 0.0f, o[0], o[1], o[2], 0.0f);
-        if (d < 0.0f) d = 0.0f; else if (d > 1.0f) d = 1.0f;
-        float lr = sLight.amb[0] + sLight.dif[0] * d;
-        float lg = sLight.amb[1] + sLight.dif[1] * d;
-        float lb = sLight.amb[2] + sLight.dif[2] * d;
-        if (sLight.has_specular) {
-            const float *h = sLight.half[i];
-            float s = -fipr(x, y, z, 0.0f, h[0], h[1], h[2], 0.0f);
-            s = s > 0.0f ? 2.0f * s * s - 1.0f : 0.0f;
-            if (s < 0.0f) s = 0.0f; else if (s > 1.0f) s = 1.0f;
-            if (sLight.use_table) s = sLight.shininess[(int)(s * 127.0f)] * (1.0f / 255.0f);
-            lr += sLight.spe[0] * s; lg += sLight.spe[1] * s; lb += sLight.spe[2] * s;
+        const float *c = sLight.color[i];
+        LightRun *l = &sLight.run[n++];
+        l->dif[0] = sLight.dif[0] * 0.5f * c[0]; l->dif[1] = sLight.dif[1] * 0.5f * c[1];
+        l->dif[2] = sLight.dif[2] * 0.5f * c[2];
+        l->spe[0] = sLight.spe[0] * c[0]; l->spe[1] = sLight.spe[1] * c[1]; l->spe[2] = sLight.spe[2] * c[2];
+        r += sLight.amb[0] * c[0]; g += sLight.amb[1] * c[1]; b += sLight.amb[2] * c[2];
+    }
+    sLight.run[0].base[0] = r - 0.5f; sLight.run[0].base[1] = g - 0.5f; sLight.run[0].base[2] = b - 0.5f;
+    sLight.run[0].table = sLight.use_table ? sLight.shininess : NULL;
+    sLight.count = n;
+    if (sLight.enabled != (ge.attr & 15)) light_changed();
+    sLight.enabled = ge.attr & 15;
+    sLight.colors_dirty = false;
+}
+
+/* dot(n * V, l) == dot(n, l * Vt) */
+static void __attribute__((noinline)) update_light_vectors(void) {
+    u32 on = sLight.enabled, n = 0;
+    Level *l = ge.level < 0 ? NULL : &sStack[ge.level];
+    ge.light_dirty = false;
+    if (l && sLight.count == 1) {
+        if (l->light_serial != sLight.serial) {
+            light_vectors(l->light[0], l->vec[0], sLight.dir[__builtin_ctz(on)][0]);
+            l->light_serial = sLight.serial;
         }
-        r += lr * c[0]; g += lg * c[1]; b += lb * c[2];
+        memcpy(sLight.run[0].obj, l->light, sizeof l->light);
+        return;
+    }
+    for (int i = 0; on; i++, on >>= 1)
+        if (on & 1) light_vectors(sLight.run[n++].obj, l ? l->vec[0] : ge.vec[0], sLight.dir[i][0]);
+}
+
+static inline void update_lights(void) {
+    if (sLight.colors_dirty || sLight.enabled != (ge.attr & 15)) update_light_colors();
+    if (ge.light_dirty) update_light_vectors();
+}
+
+/* The usual case: light_run does it. */
+static inline bool single_light(void) { return sLight.count == 1 && !(sLight.use_table && sLight.shininess[0]); }
+
+u32 ge_light(u32 normal) {
+    update_lights();
+    if (single_light()) {
+        u32 color;
+        sLight.run[0].alpha = 0;
+        light_run(&color, &normal, 1, &sLight.run[0]);
+        return color;
+    }
+    float x = (float)(s32)(normal << 22), y = (float)(s32)(normal << 12 & 0xffc00000);
+    float z = (float)(s32)(normal << 2 & 0xffc00000);
+    const LightRun *l = sLight.run;
+    float r = l->base[0] + 0.5f, g = l->base[1] + 0.5f, b = l->base[2] + 0.5f;
+    for (u32 n = sLight.count; n; n--, l++) {
+        float d = fipr(x, y, z, 0.0f, l->obj[0], l->obj[1], l->obj[2], 0.0f);
+        if (d > 0.0f) {
+            if (d > 1.0f) d = 1.0f;
+            d += d;
+            r += l->dif[0] * d; g += l->dif[1] * d; b += l->dif[2] * d;
+        }
+        if (sLight.has_specular) {
+            float s = fipr(x, y, z, 0.0f, l->half[0], l->half[1], l->half[2], 0.0f);
+            s = s > 0.0f ? 2.0f * s * s - 1.0f : 0.0f;
+            if (s <= 0.0f) { if (!sLight.use_table) continue; s = 0.0f; }
+            if (s > 1.0f) s = 1.0f;
+            if (sLight.use_table) s = sLight.shininess[(int)(s * 127.0f)] * (1.0f / 255.0f);
+            r += l->spe[0] * s; g += l->spe[1] * s; b += l->spe[2] * s;
+        }
     }
     if (r > 255.0f) r = 255.0f;
     if (g > 255.0f) g = 255.0f;
     if (b > 255.0f) b = 255.0f;
     return (u32)(int)r << 16 | (u32)(int)g << 8 | (u32)(int)b;
+}
+
+u32 ge_light_table(u32 *out, const u32 *normals, u32 n) {
+    u32 lit = 0;
+    update_lights();
+    if (!single_light()) return 0;
+    while (lit < n && normals[lit] & DLV_LIT) lit++;
+    sLight.run[0].alpha = ge.alpha;
+    if (lit) light_run(out, normals, lit, &sLight.run[0]);
+    return lit;
 }
 
 /* --- commands ------------------------------------------------------------------------------------- */
@@ -262,7 +373,7 @@ void ge_exec(u32 op, const u32 *p) {
     case 0x11: mtx_push(); break;
     case 0x12: mtx_pop((s32)(p[0] << 26) >> 26); break;
     case 0x13: mtx_store(p[0] & 31); break;
-    case 0x14: mtx_restore(p[0] & 31); break;
+    case 0x14: ge_restore(p[0] & 31); break;
     case 0x15: mtx_identity(m); mtx_load(m); break;
     case 0x16: mtx_read(m, p, 4, 4); mtx_load(m); break;
     case 0x17: mtx_read(m, p, 4, 3); mtx_load(m); break;
@@ -310,24 +421,37 @@ void ge_exec(u32 op, const u32 *p) {
         break;
 
     case 0x30:
+        if (p[0] & 0x8000) ge.color = rgb15(p[0]);
+        if (sLight.dif_amb == p[0]) break;
+        sLight.dif_amb = p[0];
+        sLight.colors_dirty = true;
         split15(sLight.dif, p[0], 255.0f / 31.0f);
         split15(sLight.amb, p[0] >> 16, 255.0f / 31.0f);
-        if (p[0] & 0x8000) ge.color = rgb15(p[0]);
         break;
     case 0x31:
+        if (sLight.spe_emi == p[0]) break;
+        sLight.spe_emi = p[0];
         split15(sLight.spe, p[0], 255.0f / 31.0f);
         split15(sLight.emi, p[0] >> 16, 255.0f / 31.0f);
         sLight.use_table = (p[0] & 0x8000) != 0;
         sLight.has_specular = (p[0] & 0x7fff) != 0;
+        sLight.colors_dirty = true;
         break;
     case 0x32: {
-        u32 i = p[0] >> 30;
+        float (*d)[4] = sLight.dir[p[0] >> 30], l[3];
         float x = sext10(p[0]), y = sext10(p[0] >> 10), z = sext10(p[0] >> 20);
-        for (int c = 0; c < 3; c++) sLight.dir[i][c] = x * ge.vec[0][c] + y * ge.vec[1][c] + z * ge.vec[2][c];
-        ge.light_dirty = true;
+        own_matrices();
+        for (int c = 0; c < 3; c++) l[c] = x * ge.vec[0][c] + y * ge.vec[1][c] + z * ge.vec[2][c];
+        d[0][0] = l[0] * NORMAL_SCALE; d[0][1] = l[1] * NORMAL_SCALE; d[0][2] = l[2] * NORMAL_SCALE;
+        d[1][0] = l[0] * 0.5f * NORMAL_SCALE; d[1][1] = l[1] * 0.5f * NORMAL_SCALE;
+        d[1][2] = (l[2] - 1.0f) * 0.5f * NORMAL_SCALE;
+        light_changed();
         break;
     }
-    case 0x33: split15(sLight.color[p[0] >> 30], p[0], 1.0f / 31.0f); break;
+    case 0x33:
+        split15(sLight.color[p[0] >> 30], p[0], 1.0f / 31.0f);
+        sLight.colors_dirty = true;
+        break;
     case 0x34: memcpy(sLight.shininess, p, sizeof sLight.shininess); break;
 
     case 0x40: gfx3d_imm_begin(p[0] & 3); break;
@@ -402,9 +526,12 @@ void gfx3d_init(void) {
     mtx_identity(ge.vec);
     mtx_identity(ge.proj);
     mtx_identity(ge.tex);
-    for (int i = 0; i < 32; i++) { mtx_identity(sPosStack[i]); mtx_identity(sVecStack[i]); }
+    for (int i = 0; i < 32; i++) { mtx_identity(sStack[i].pos); mtx_identity(sStack[i].vec); }
+    ge.level = -1;
+    sLight.serial = 1;
     mtx_identity(sProjStack);
     mtx_identity(sTexStack);
+    sLight.colors_dirty = true;
     ge.prim = -1;
     ge.vp[2] = 255;
     ge.vp[3] = 191;

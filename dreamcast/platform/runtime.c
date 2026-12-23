@@ -1,14 +1,13 @@
 /* Program entry, the order of the static initialisers, and the compiler helper functions that the
  * decompiled code calls by name. */
 #include <string.h>
-#include "dc_platform.h"
+#include "dc_notice.h"
 
 KOS_INIT_FLAGS(INIT_DEFAULT | INIT_CDROM | INIT_CONTROLLER | INIT_PURUPURU | INIT_VMU);
 
 void NitroStartUp(void);    /* heaps, src/engine/Memory/Heap.c */
 void NitroMain(void);
-void save_init(void);       /* save.c */
-void vmu_screen_init(void); /* vmu.c */
+void FS_Init(s32 dma);      /* fs.c */
 
 /* --- static initialisers --------------------------------------------------------------------------
  * Same functions in the same order as the initialiser table of the original program. They allocate
@@ -38,10 +37,14 @@ int main(int argc, char **argv)
     gfx3d_init();
     gfx2d_init();
     input_init();
-    save_init();
-    vmu_screen_init();
     NitroStartUp();
     snd_init_dc();
+    FS_Init(0);
+    vmu_screen_init();
+    save_init();
+    notice_init();
+    notice_at_start();
+    if (dc_was_restarted()) dc_skip_intro();
     for (size_t i = 0; i < sizeof kStaticInit / sizeof kStaticInit[0]; i++) {
         kStaticInit[i]();
     }

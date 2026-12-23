@@ -38,12 +38,15 @@ typedef struct {
 } GVert;
 
 typedef struct {
-    Mat4 pos, vec, proj, tex;
+    Mat4 pos, vec;      /* while level is negative */
+    Mat4 proj, tex;
     Mat4 view;          /* proj * viewport */
-    Mat4 clip;          /* pos * view for vertices in 1/4096 units */
+    float (*clip)[4];   /* pos * view for vertices in 1/4096 units */
+    s32 level;          /* the position and direction matrix are those of this level of the stack */
     u8 mode;
     u8 pos_sp, proj_sp;
     bool view_dirty, clip_dirty, light_dirty, uv_dirty;
+    bool planes_dirty;  /* ge.clip or ge.lim changed since the planes of gfx3d_draw.c were made */
     u8 vp[4];           /* VIEWPORT command: x1, y1, x2, y2 */
     float out_x, out_y, out_w, out_h;   /* output rectangle of the full DS screen */
     float lim[4];       /* left, right, top, bottom edge of the viewport, output pixels */
@@ -74,13 +77,17 @@ extern const u8 ge_param_count[256];
 void ge_exec(u32 op, const u32 *p);             /* one command */
 void ge_run(u32 first, const u32 *p, const u32 *end);   /* packed command words */
 void ge_update_clip(void);
+void ge_restore(u32 level);                     /* MTX_RESTORE */
 u32 ge_light(u32 normal);                       /* NORMAL parameter -> 0x00rrggbb */
+/* Colours with alpha for leading NORMAL words; returns how many were done (the rest needs ge_light).
+ * out may be the same as normals. */
+u32 ge_light_table(u32 *out, const u32 *normals, u32 n);
 void ge_update_counters(void);
 
-/* Loads ge.clip into XMTRX, bringing it up to date first. */
+/* Brings ge.clip up to date. While clip_dirty is not set XMTRX holds ge.clip: everything else that
+ * uses XMTRX sets clip_dirty. */
 static inline void ge_load_clip(void) {
     if (ge.clip_dirty) ge_update_clip();
-    mat_load((const matrix_t *)&ge.clip);
 }
 
 /* Transforms (x, y, z, w) by XMTRX. */
@@ -105,11 +112,26 @@ typedef struct {
 #define DLV_KEEP 0x40000000u    /* use the current vertex colour */
 
 void gfx3d_begin_prim(void);                    /* latch polygon attributes, write the header */
-void gfx3d_strip(const DlVert *v, u32 n);       /* a whole strip; ge.clip must be in XMTRX */
+/* Strips without state changes between them. DLV_END marks the last vertex of a strip. Below it is
+ * 0x00rrggbb, or with colors != 0 an index into the DlVert.col words that follow the DlBatch. */
+typedef struct {
+    u32 n, colors;
+    float center[3], extent[3];     /* box around all vertices */
+    float radius;                   /* sphere around the box */
+} DlBatch;
+#define DLV_END  0x10000000u
+#define DL_BATCH_COLORS 256         /* most colour words of a batch */
+void gfx3d_batch(const DlBatch *b, const DlVert *v);
+/* A whole primitive of at most DL_GATHER_MAX vertices with matrix changes between them. */
+#define DL_GATHER_MAX 192
+void gfx3d_mixed_begin(u32 type);
+void gfx3d_mixed_verts(const DlVert *v, u32 n);
+void gfx3d_mixed_end(void);
 void gfx3d_imm_begin(u32 type);
 void gfx3d_imm_vertex(void);                    /* ge.vx.. ; ge.clip must be in XMTRX */
 void gfx3d_imm_verts(const DlVert *v, u32 n);   /* part of a primitive with matrix changes */
 void gfx3d_imm_end(void);
+extern u32 gfx3d_hdr_serial;                    /* changes when finished headers become invalid */
 void gfx3d_draw_frame_begin(void);
 void gfx3d_apply_fog(void);
 void gfx3d_background(float *r, float *g, float *b);
@@ -129,7 +151,7 @@ typedef struct GfxTex {
     u32 lo[3], hi[3];   /* source ranges: texels, 4x4 index data, palette */
 } GfxTex;
 
-const GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt);    /* NULL: no texture memory left */
+GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt);    /* NULL: no texture memory left */
 void gfx3d_tex_init(void);
 void gfx3d_tex_frame_begin(void);
 void gfx3d_tex_keep(void);              /* the last picture is shown again: keep its textures */

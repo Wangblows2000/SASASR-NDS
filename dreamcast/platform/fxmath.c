@@ -59,7 +59,9 @@ static inline float approx_u32(u32 v)
 
 static inline float approx_u64(u64 v)
 {
-    return approx_u32((u32)(v >> 32)) * 4294967296.0f + approx_u32((u32)v);
+    s32 hi = (s32)(v >> 32);
+    /* small upper words must be exact: sqrt starts its corrections from this value */
+    return (hi >= 0 ? (float)hi : approx_u32((u32)hi)) * 4294967296.0f + approx_u32((u32)v);
 }
 
 static inline float root_f(float v)

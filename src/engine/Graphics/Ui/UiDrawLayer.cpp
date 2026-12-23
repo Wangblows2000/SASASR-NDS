@@ -4,6 +4,9 @@
 #include "engine/Graphics/Ui/UiObject.h"
 #include "engine/Graphics/Ui/UiRenderer.h"
 #include "engine/Graphics/Ui/UiResourceHandlers.h"
+#ifdef PLATFORM_DC
+#include "dc_vram.h"
+#endif
 
 typedef struct UnkCmp_02065e58 UnkCmp_02065e58;
 typedef struct UnkDef_02065fc4 UnkDef_02065fc4;
@@ -233,6 +236,9 @@ extern "C" void UiDrawLayer_Draw(UiDrawLayer *m, u32 idx) {
     UiRenderer_Begin();
     n = (UnkNode_02065e58_UiDrawLayer_Draw *)m->lists[idx].head;
     while (n != 0) {
+#ifdef PLATFORM_DC
+        dc_ui_object((const struct UiObject *)n->obj);
+#endif
         s32 r = n->obj->v13();
         UnkNode_02065e58_UiDrawLayer_Draw *cur = n;
         n = n->next;

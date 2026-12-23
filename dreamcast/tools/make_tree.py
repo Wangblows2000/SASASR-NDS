@@ -5,6 +5,8 @@ import os
 import shutil
 from pathlib import Path
 
+import vmu_art
+
 ROOT = Path(__file__).resolve().parents[2]
 SRC, DST = ROOT / "extract/eur/files", ROOT / "build/dc/disc/data"
 SKIP_DIRS = ("mb/", "dwc/", "Sprites/Multiboot/")
@@ -25,4 +27,6 @@ for d, _, files in os.walk(SRC):
         t.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(s, t)
         n += 1
+
+vmu_art.make((ROOT / "extract/baserom_sasr_eur.nds").read_bytes(), SRC / "Sprites/Items", DST)
 print(n, "files copied")
