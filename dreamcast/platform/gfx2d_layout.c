@@ -170,19 +170,30 @@ int dc_layout_select(void) {
 
 /* --- menus and messages -------------------------------------------------------------------------- */
 
-/* Scenes whose two halves are not a card and a list. */
+/* Scenes whose two halves are not a card and a list. The controls picture goes on from the upper to
+ * the lower screen, and the credits do too: they are shown on the lower one only. */
+#define SCENE_CONTROLS 0x9a2635b2
 #define SCENE_TITLE 0x44507c14
 #define SCENE_BOOT_LOGOS 0x64267861
 #define SCENE_CREDITS 0xca4fa5d0
 
-typedef enum Kind { KIND_COLUMNS, KIND_TITLE, KIND_BOOT, KIND_CREDITS } Kind;
+typedef enum Kind { KIND_COLUMNS, KIND_CONTROLS, KIND_TITLE, KIND_BOOT, KIND_CREDITS } Kind;
 
 /* Output rectangle of a whole DS screen: position and scale. */
-typedef struct Place { float x, y, scale; u8 clip; } Place;
+typedef struct Place {
+    float x, y, scale;
+    u8 clip;                            /* 1 at all edges of the screen */
+    float down;                         /* vertical scale when it differs, or 0 */
+} Place;
 
 static const Place kFull = { 0, 0, 2.5f, 0 };
-static const Place kCard = { 4, 120, 1.125f, 1 };       /* card (16..240, 36..182) at (22..274, 160..325) */
-static const Place kList = { 268, 127, 1.5f, 1 };       /* list (16..240, 4..166) at (292..628, 133..376) */
+static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..182) at (14..322, 131..332) */
+static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
+static const Place kTable = { -2, 79.3f, 1.3f, 1 };       /* results: leaves a gap between its markers and the list */
+static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
+static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half and the tabs below */
+static const Place kControlsHint = { 8, 172, 1.5f, 1 };         /* left of the tabs */
+static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
 static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
 static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the large logo */
@@ -192,12 +203,24 @@ static const Place kBootLogos = { 192, 325, 1.0f, 1 };  /* small, below the larg
 #define LAYER_BACKGROUND 240    /* from here on: full-screen backgrounds */
 #define LAYER_MESSAGE 100       /* below: message boxes */
 
+/* Groups that go somewhere else than their screen: keys of objects in the scene files. */
+static const struct { u32 group; const Place *place; } kGroups[] = {
+    { 0x14a14d8d, &kFull },     /* second row of button hints, above the bottom row */
+    { 0x7d54f558, &kCard },     /* SEGA miles in the shop: racers, courses, music */
+    { 0xdc374598, &kCard },
+    { 0xd59fdd99, &kCard },
+    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix */
+    { 0x03d5d701, NULL },       /* signal strength of the wireless link, upper and lower screen */
+    { 0xc2072951, NULL },
+};
+
 static u8 sList;                /* 0 lower screen, 1 upper screen */
 static u8 sMerged;
 static u8 sListsDrawn;
 static u8 sLowerBackground;     /* the lower screen has drawn a background in this frame */
 static Kind sKind;
 static const Place *sPlace;     /* current viewport */
+static int sGroup;              /* row of kGroups for the object that is drawn, or -1 */
 
 static BOOL scene_loaded(u32 key) {
     return UiSceneManager_IsSceneLoaded(&gUiSceneManager, key) != 0;
@@ -206,13 +229,14 @@ static BOOL scene_loaded(u32 key) {
 static void set_place(const Place *p) {
     if (p == sPlace) return;
     sPlace = p;
-    gfx3d_set_viewport(p->x, p->y, 256.0f * p->scale, 192.0f * p->scale);
+    gfx3d_set_viewport(p->x, p->y, 256.0f * p->scale, 192.0f * (p->down > 0.0f ? p->down : p->scale));
 }
 
 int dc_ui_first_list(void) {
     if (scene_loaded(SCENE_TITLE)) sKind = KIND_TITLE;
     else if (scene_loaded(SCENE_BOOT_LOGOS)) sKind = KIND_BOOT;
     else if (scene_loaded(SCENE_CREDITS)) sKind = KIND_CREDITS;
+    else if (scene_loaded(SCENE_CONTROLS)) sKind = KIND_CONTROLS;
     else sKind = KIND_COLUMNS;
     sListsDrawn = 0;
     sLowerBackground = 0;
@@ -223,7 +247,18 @@ void dc_ui_begin(int list, int merged) {
     sList = (u8)list;
     sMerged = (u8)merged;
     sPlace = NULL;
+    sGroup = -1;
     set_place(&kFull);
+}
+
+/* Called before an object is drawn. */
+void dc_ui_object(const struct UiObject *object) {
+    int i;
+    sGroup = -1;
+    if (!sMerged) return;
+    while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
+    for (i = 0; i < (int)(sizeof kGroups / sizeof kGroups[0]); i++)
+        if (kGroups[i].group == object->mapNode.key) sGroup = i;
 }
 
 int dc_ui_continue(void) {
@@ -261,6 +296,10 @@ static const Place *choose(const Box *b, s32 layer) {
     float w = b->x1 - b->x0, h = b->y1 - b->y0, cy = (b->y0 + b->y1) * 0.5f;
     BOOL whole = w >= 250.0f && h >= 180.0f;
     if (b->x1 <= 0.0f || b->x0 >= 256.0f || b->y1 <= 0.0f || b->y0 >= 192.0f) return NULL;
+    if (sGroup >= 0) {
+        const Place *p = kGroups[sGroup].place;
+        return sKind == KIND_CONTROLS && p == &kFull ? &kControlsHint : p;
+    }
     if (sList == 0) {
         if (layer >= LAYER_BACKGROUND || whole) {
             if (sKind == KIND_BOOT) return NULL;
@@ -269,16 +308,19 @@ static const Place *choose(const Box *b, s32 layer) {
         }
         if (layer < LAYER_MESSAGE) return w >= 250.0f ? &kFull : &kMessage;
         if (sKind == KIND_BOOT) return &kBootLogos;
-        if (sKind != KIND_COLUMNS) return &kFull;
-        return b->y0 >= FOOTER_TOP && h <= 24.0f ? &kFull : &kList;
+        if (sKind == KIND_TITLE || sKind == KIND_CREDITS) return &kFull;
+        if (b->y0 >= FOOTER_TOP && h <= 24.0f) return &kFull;
+        return sKind == KIND_CONTROLS ? &kControlsLower : &kList;
     }
     if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
-    if (whole) return &kFull;           /* also the shade below message boxes */
+    if (whole) return layer < LAYER_MESSAGE && sKind == KIND_COLUMNS ? &kShade : &kFull;
     if (sKind == KIND_TITLE) return cy < 170.0f ? &kTitleLogo : &kFull;
-    if (sKind != KIND_COLUMNS) return &kFull;
+    if (sKind == KIND_CREDITS) return layer < LAYER_MESSAGE ? &kFull : NULL;
+    if (sKind == KIND_BOOT) return &kFull;
     if (cy < HEADER_CENTRE && h <= 32.0f) return &kFull;
-    return layer < LAYER_MESSAGE ? &kMessage : &kCard;
+    if (layer < LAYER_MESSAGE) return &kMessage;
+    return sKind == KIND_CONTROLS ? &kControlsUpper : &kCard;
 }
 
 #define TO_PIXELS (1.0f / 16.0f)        /* vertices: 1.0 (0x1000) = 256 pixels */

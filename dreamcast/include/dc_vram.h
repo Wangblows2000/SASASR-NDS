@@ -51,10 +51,12 @@ const DcRegion *dc_layout_regions(int engine, int layer, int *count); /* count 0
 
 /* --- layout of the menus and messages, which the game draws with the 3D engine ---------------- */
 
+struct UiObject;
 struct UnkStruct_020691d8;              /* UI vertex, UiDevice.h */
 
 void dc_ui_begin(int list, int merged); /* list 0 lower, 1 upper screen; merged: both share the picture */
 int dc_ui_first_list(void);             /* the list to draw first (farther away) */
+void dc_ui_object(const struct UiObject *object); /* the object drawn next: some have a place of their own */
 int dc_ui_continue(void);               /* second list of a frame: keep counting layers */
 void dc_ui_end(void);
 s32 dc_ui_layer_scale(s32 layer, s32 scale);     /* projection scale (distance) of a layer */
