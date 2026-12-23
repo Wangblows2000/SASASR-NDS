@@ -12,7 +12,8 @@
 #include <kos/genwait.h>
 #include <string.h>
 
-/* Bytes per frame for each list, and the part of it that 3D may not use (left for gfx2d). */
+/* Bytes per frame for each list, and the part of it that 3D may not use (left for gfx2d). The
+ * two views of a race on the grid need about 500 KB of opaque polygons. */
 static const struct { pvr_list_t list; u32 size, reserve; } kLists[GL_COUNT] = {
     [GL_OP] = { PVR_LIST_OP_POLY, 640 * 1024, 16 * 1024 },
     [GL_PT] = { PVR_LIST_PT_POLY, 320 * 1024, 32 * 1024 },
@@ -133,6 +134,11 @@ void dc_frame_end(void) {
         gfx3d_frame_end();
     }
     R_SWAP = 0;
+    static u32 reported;
+    if (gfx3d_list_full & ~reported) {
+        reported |= gfx3d_list_full;
+        dbglog(DBG_WARNING, "3D: no room for polygons in lists %lx\n", gfx3d_list_full);
+    }
     for (int i = 0; i < GL_COUNT; i++) {
         sDrawn[sBuffer][i].size = gfx_out[i].p - sDrawn[sBuffer][i].start;
         check_list(i);

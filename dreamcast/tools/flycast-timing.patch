@@ -1,16 +1,16 @@
 diff --git a/core/emulator.cpp b/core/emulator.cpp
-index 67344ad..fd385d3 100644
+index 67344ad..c125f5b 100644
 --- a/core/emulator.cpp
 +++ b/core/emulator.cpp
-@@ -531,6 +531,8 @@ void Emulator::init()
- #if FEAT_SHREC != DYNAREC_NONE
- 	recompiler = Get_Sh4Recompiler();
- 	recompiler->Init();
+@@ -875,6 +875,8 @@ void loadGameSpecificSettings()
+ 
+ 	// Reload per-game settings
+ 	config::Settings::instance().load(true);
 +	if (getenv("PM_OUT"))		// the timing model works in the interpreter only
 +		config::DynarecEnabled.override(false);
- 	if(config::DynarecEnabled)
- 		INFO_LOG(DYNAREC, "Using Recompiler");
- 	else
+ 
+ 	if (config::GGPOEnable || settings.raHardcoreMode)
+ 		config::Sh4Clock.override(200);
 diff --git a/core/hw/pvr/CMakeLists.txt b/core/hw/pvr/CMakeLists.txt
 index 5b58e7c..f2d4f66 100644
 --- a/core/hw/pvr/CMakeLists.txt

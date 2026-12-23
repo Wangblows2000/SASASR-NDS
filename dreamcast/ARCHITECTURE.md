@@ -27,6 +27,7 @@ extracted ROM and converted for the disc by `dreamcast/tools/`.
 | `gfx3d*.c` | geometry commands, matrices, lighting, fog, display-list compiler, texture cache |
 | `gfx2d*.c` | background and sprite layers of both former screens as PVR quads, screen layout |
 | `snd*.c` | channels, sequencer/music streams, movie audio on the AICA |
+| `voices.c` | keeps the shouts of the racers in memory during a race |
 | `os.c`, `mi.c`, `fs.c`, `misc.c` | threads, time, memory, files, clock |
 | `input.c`, `vmu.c`, `save.c` | controllers, rumble, VMU screen, saves |
 | `notice.c`, `notice_text.c` | messages about VMU, controller and disc in the game's own box and font |
@@ -65,7 +66,6 @@ the PVR vblank, so it never races with the main thread.
 DS A and B are swapped, and X and Y are swapped, so that each button keeps its
 position: DS A (right) is Dreamcast B, DS B (bottom) is A, DS X (top) is Y,
 DS Y (left) is X. Prompt text and button graphics follow the same mapping.
-
 Select is L + R + Start. A + B + X + Y + Start returns to the title, and from
 the title to the console's own menu.
 
@@ -80,3 +80,23 @@ never replaced without a question. The first save found in any port is loaded.
 
 The language comes from the console's settings. The picture is always 60 Hz: VGA,
 or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
+
+## Speed
+
+- A display list of the game is translated once (`gfx3d_dl.c`): strips become batches in main memory with
+  one bounding sphere and box each, the skins of the characters units sorted by matrix. A batch that is
+  completely visible goes through one of the loops in `gfx3d_vtx.s`; clipping is only done for batches that
+  reach a plane of the view. The game changes lists in place, so each one is compared once per picture.
+- The three polygon lists are written to main memory and sent by DMA when the picture is complete. The
+  PowerVR draws during the next picture.
+- The instruction cache holds 8 KB and has one place for each address. `hot_functions.txt` gives the order
+  of the functions of a race, found with traces of `tools/perf.py`. Functions that it does not name are
+  linked behind them, so nothing breaks when it is out of date, but the order should be renewed after larger
+  changes.
+- `MainLoop_RunFrame` counts the work of the frame end, which the DS hardware did by itself, and changes to
+  two updates per picture when one update would take more than 16 ms.
+- Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
+  tick, up to 10 ms, and misses the vertical blank.
+- `disc_order.txt` is the order of the files on the disc. A seek takes longer than reading 100 KB.
+  During a race only the music is read: `voices.c` puts the shouts of the racers into main memory while the
+  camera flies over the track.
