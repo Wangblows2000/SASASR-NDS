@@ -11,6 +11,7 @@
 #include <string.h>
 #include <malloc.h>
 #include "dc_notice.h"
+#include "dc_vram.h"
 #include "gfx3d.h"
 
 #define PACKAGE "Resource/SumoToolResources/Assets/GlobalBG.dat"
@@ -22,7 +23,8 @@
 #define STRIP_BOTTOM 460.0f
 #define RACE_STRIP_SCALE 1.25f  /* in a race: at the left, above the times (gfx2d_layout.c), off the map */
 #define RACE_STRIP_LEFT 24.0f
-#define RACE_STRIP_BOTTOM 376.0f
+#define RACE_STRIP_RIGHT 616.0f /* beside the lap times after the race and the title of the pause menu */
+#define RACE_STRIP_TOP 22.0f
 #define DEPTH 50000.0f
 
 void MI_UncompressLZ8(const void *src, void *dest);
@@ -354,8 +356,10 @@ void notice_draw(void)
     float s = race ? RACE_STRIP_SCALE : sMade.small ? STRIP_SCALE : SCALE, w = sMade.w * s, h = sMade.h * s;
     float x = (float)(int)((640.0f - w) / 2), y = sMade.small ? STRIP_BOTTOM - h : (float)(int)((480.0f - h) / 2);
     if (race) {
-        x = RACE_STRIP_LEFT;
-        y = RACE_STRIP_BOTTOM - h;
+        int page = dc_layout_page();
+        static const float kBottom[] = { [DC_PAGE_HUD] = 376.0f, [DC_PAGE_SPLIT] = 389.0f, [DC_PAGE_TIMES] = 416.0f };
+        x = page <= DC_PAGE_SPLIT ? RACE_STRIP_LEFT : RACE_STRIP_RIGHT - w;
+        y = page == DC_PAGE_PAUSE ? RACE_STRIP_TOP : kBottom[page] - h;
     }
     y += GFX_TOP;
     float u = (float)sMade.w / TEX_W, v = (float)sMade.h / TEX_H;

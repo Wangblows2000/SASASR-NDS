@@ -24,6 +24,7 @@
 #include "engine/Graphics/Ui/UiRenderer.h"
 #include "engine/Graphics/Ui/UiScene.h"
 #include "engine/Graphics/Ui/UiSceneManager.h"
+#include "engine/Graphics/Ui/UiText.h"
 #include "engine/Graphics/Ui/types.h"
 #include "game/HUD/Hud.h"
 #include "game/Main/MainLoop.h"
@@ -289,6 +290,12 @@ int dc_layout_is_race(void) {
     return layout >= LAYOUT_RACE && layout != LAYOUT_RESULTS && layout != LAYOUT_PAUSED;
 }
 
+int dc_layout_page(void) {
+    s32 layout = sCurrent >> 16;
+    return layout == LAYOUT_RESULTS ? DC_PAGE_TIMES : layout == LAYOUT_PAUSED ? DC_PAGE_PAUSE
+         : layout == LAYOUT_SPLIT || layout == LAYOUT_SPLIT_ARENA ? DC_PAGE_SPLIT : DC_PAGE_HUD;
+}
+
 u32 dc_layout_kind(int engine, int x, int y, int w, int h) {
     float cx = x + w * 0.5f, cy = y + h * 0.5f;
     BOOL table = sCurrent >> 16 == LAYOUT_RESULTS;
@@ -418,7 +425,9 @@ static const Place kRaceSigns = { 0, -20, 2.5f, 0 };        /* cars and missiles
 static const Place kHalfSigns[2] = { { 160, -20, 1.25f, 0 }, { 160, 220, 1.25f, 0 } };
 static const Place kPauseTitle = { 9, 8, 2.5f, 0 };         /* as the titles of the menus */
 static const Place kPauseLine = { 7.1f, 8, 2.417f, 0, 2.5f };   /* 24..616 with its shadow */
-static const Place kPopupText[2] = { { 5, 5, 2.5f, 0 }, { 6, 0, 2.5f, 0 } };    /* question of the pause menu, its title: off the frame that they would touch */
+/* Texts of the pause menu that would touch their frame, some only with their accents. */
+enum { PAUSE_ROW = 1, PAUSE_QUESTION, PAUSE_QUESTION_TITLE };
+static const Place kPauseText[] = { [PAUSE_ROW] = { 0, 4, 2.5f, 0 }, [PAUSE_QUESTION] = { 5, 5, 2.5f, 0 }, [PAUSE_QUESTION_TITLE] = { 6, 2, 2.5f, 0 } };
 /* Black bars and flashes: a little past the edge, or a line of the scene remains there. */
 static const Place kRaceFull = { -1.5f, -1.5f, 2.516f, 0 };
 static const Place kHalfFull[2] = { { -1.5f, -1, 2.516f, 2, 1.2552f }, { -1.5f, 239, 2.516f, 2, 1.2604f } };
@@ -448,7 +457,7 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
 #define OBJECT_CLOCK 0xc60fe87a
 
 static u32 sObject;             /* key of the outermost object that is drawn */
-static u8 sPopupText;           /* the object is 1 the text, 2 the title of the question box */
+static u8 sPauseText;           /* row of kPauseText for the object, or 0 */
 static BOOL sSign;              /* it is a warning of a car or missile behind the player */
 static u8 sList;                /* 0 lower screen, 1 upper screen */
 static u8 sMerged;             /* 0 one screen, MERGED both, HALF or HALF + 1 the view of a player */
@@ -497,11 +506,15 @@ static BOOL in_race(void) {
 
 /* Called before an object is drawn. */
 void dc_ui_object(const struct UiObject *object) {
+    BOOL text = object->vtable == (void *)UiText_vtable;
+    u32 key = object->mapNode.key;
     int i;
     sGroup = -1;
-    sPopupText = object->mapNode.key == UI_POPUP_MESSAGE ? 1 : object->mapNode.key == UI_POPUP_TITLE ? 2 : 0;
     while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
     sObject = object->mapNode.key;
+    if (text) sPauseText = sObject == UI_PAUSE_PANEL_2 || sObject == UI_PAUSE_PANEL_3 ? PAUSE_ROW
+                         : key == UI_POPUP_MESSAGE ? PAUSE_QUESTION : key == UI_POPUP_TITLE ? PAUSE_QUESTION_TITLE : 0;
+    else sPauseText = 0;
     sSign = sObject == UI_REAR_WARNINGS && sMerged != MERGED && in_race();
     if (!sMerged) return;
     for (i = 0; i < (int)(sizeof kGroups / sizeof kGroups[0]); i++)
@@ -556,11 +569,11 @@ static const Place *choose(const Box *b, s32 layer) {
     if (!sMerged) {
         if (gRace->paused) {
             if (sSign) return NULL;
-            if (sPopupText) return &kPopupText[sPopupText - 1];
+            if (sPauseText) return &kPauseText[sPauseText];
             if (sObject != UI_PAUSE_HEADER) return &kFull;      /* the box of the tutorial has its portrait at this height */
             return h < 8.0f && w > 128.0f ? &kPauseLine : &kPauseTitle;
         }
-        if (sSign) return &kRaceSigns;
+        if (sSign) return sBar[0] < NO_BAR ? NULL : &kRaceSigns;     /* the black bar after the finish would cut them */
         if (sObject == OBJECT_CLOCK) return &kRaceClock;
         if (sObject == UI_MESSAGE_GROUP) return &kRaceMessage;
         if (sObject == OBJECT_CONTINUE) return sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
@@ -569,9 +582,9 @@ static const Place *choose(const Box *b, s32 layer) {
         return w >= 250.0f ? &kRaceFull : &kFull;
     }
     if (sMerged >= HALF) {
-        /* The black bar of a player who has finished would cut through the clock and "hurry up", which
-         * only the other one needs. */
-        if (w < 250.0f && (sObject == OBJECT_CLOCK || b->y0 < 20.0f) && LocalSession_GetHud(sMerged - HALF)->finished) return NULL;
+        /* The black bars of a player who has finished would cut through the clock and "hurry up", which
+         * only the other one needs, and through the warning signs. */
+        if (w < 250.0f && (sObject == OBJECT_CLOCK || sSign || b->y0 < 20.0f) && LocalSession_GetHud(sMerged - HALF)->finished) return NULL;
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
         if (sSign) return &kHalfSigns[sMerged - HALF];
         if (sObject == OBJECT_CLOCK) return &kHalfClock[sMerged - HALF];
