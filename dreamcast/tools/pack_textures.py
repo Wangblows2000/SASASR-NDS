@@ -8,7 +8,8 @@ reads the files of a race while it loads (platform/hires.c). make_disc.py --hire
 
 Each picture becomes a twiddled PowerVR texture. More than --raw-below texels (default 1024): VQ, 2 bits per texel and
 a code book of up to 256 blocks of 2x2 texels, cut to the entries in use. Smaller ones and those that VQ would change
-visibly (mean error over --max-error, 8-bit steps) stay at 16 bits per texel, so nothing is smudged here. Square 3D
+visibly (mean error over --max-error, 8-bit steps; twice that for 512x256, the
+pictures that change while one scrolls in a menu) stay at 16 bits per texel, so nothing is smudged here. Square 3D
 textures get mipmaps, made with a box filter. Results are kept in build/dc/hires/cache by the hash of the picture.
 
 File: "HRP1", u32 entries, u32 bytes of data, u32 0; the entries, sorted by key; zeros up to a multiple of 32; data.
@@ -21,6 +22,7 @@ import ctypes
 import hashlib
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -32,7 +34,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 B = ROOT / os.environ.get("DC_BUILD", "build/dc")
-VERSION = 1
+VERSION = 3
 P1555, P565, P4444, VQ, MIP = 0, 1, 2, 8, 16
 BITS = {P1555: (5, 5, 5, 1), P565: (5, 6, 5, 0), P4444: (4, 4, 4, 4)}
 LUMA = np.sqrt(np.array([0.299, 0.587, 0.114], np.float32) * 3)     # weight of an error in r, g, b
@@ -144,7 +146,7 @@ def encode(path, kind, fmt, opt):
         return mode | (MIP if mip else 0), 0, bytes(out), dequantise(quantise(lv[0], bits), bits), 0.0
 
     def vq():
-        blocks, weight, where = [], [], []
+        blocks, where = [], []
         for n, x in enumerate(reversed(lv)):
             if x.shape[0] == 1:                     # 1x1 uses one code whose texels are all the same
                 x = np.repeat(np.repeat(x, 2, 0), 2, 1)
@@ -152,15 +154,15 @@ def encode(path, kind, fmt, opt):
             b = np.stack([x[0::2, 0::2], x[1::2, 0::2], x[0::2, 1::2], x[1::2, 1::2]], 2)       # hh ww 4 rgba
             ty, tx = twiddle(ww, hh)
             blocks.append(b[ty, tx])
-            weight.append(np.full(hh * ww, 1.0, np.float32))
             where.append((ww, hh, ty, tx))
         p = np.concatenate(blocks).astype(np.float32)
-        wt = np.concatenate(weight)
         scale = np.concatenate([LUMA, [1.0 if soft else 1.5]]).astype(np.float32)
         seen = p.copy()                             # the colour of transparent texels hardly matters
         hidden = p[..., 3] == 0
         seen[..., :3] = np.where(hidden[..., None], np.rint(seen[..., :3] / 32) * 32, seen[..., :3])
         pts = np.ascontiguousarray((seen * scale).reshape(-1, 16))
+        # An error shows in smooth parts more than in lively ones.
+        wt = (1 + 7 * np.exp(-pts.reshape(-1, 4, 4).std(1).max(1) / 5)).astype(np.float32)
         flat = quantise(p, bits).reshape(len(p), -1)
         distinct, inverse = np.unique(flat, axis=0, return_inverse=True)
         if len(distinct) <= 256:
@@ -190,7 +192,7 @@ def encode(path, kind, fmt, opt):
         r = raw()
     else:
         r = vq()
-        if len(r[2]) >= raw_bytes or r[4] > opt["max_error"]:
+        if len(r[2]) >= raw_bytes or r[4] > opt["max_error"] * (2 if w * h == 512 * 256 else 1):
             err = r[4]
             r = (*raw()[:4], err)
     mode, skip, data, show, err = r
@@ -227,6 +229,34 @@ def shared(groups):
     return {p: sorted(race if p == "race" else set(ks) if p == "menu" else set(ks) - race) for p, ks in {"race": [], **groups}.items()}
 
 
+# Folder of a track's screens below BG -> its folder below Tracks, without the difficulty.
+SCREENS = {"BILLYH": "bh", "CP": "cp", "FINALF": "ff", "HOTD": "hotd", "JSRF": "jsrf", "SDA": "sda", "SMB": "smb",
+           "SSH": "ssh", "SMBA": "monkey_arena", "SSHA": "seasidehill_arena", "HOTDA": "hotd_arena"}
+
+
+def place_screens(groups, index):
+    """The maps of all tracks are large and a race shows one of them: move each from "race" to its track. The game
+    takes package 0, 1 or 2 for easy, medium or hard, and the packages name their pictures (not always in order).
+    The pictures of the loading screen are shown before a race has loaded its files: they belong to "menu"."""
+    used = {}
+    for f in sorted((B / "disc/data/BG").glob("*/MAP_BG*_[012].pkg")):
+        track = SCREENS.get(f.parent.name)
+        if track:
+            place = track if "arena" in track else track + ("_easy", "_medium", "_hard")[int(f.stem[-1])]
+            for m in re.findall(rb"BG/[\w/]+\.NSCR", f.read_bytes()):
+                used.setdefault(m.decode(), set()).add(place)
+    names = {p.lower(): p for p in groups}
+    for k in list(groups.get("race", [])):
+        n = index[k]["name"]
+        to = {"menu"} if n.startswith("BG/Loading/") else used.get(n)
+        if index[k]["kind"] == 2 and to:
+            groups["race"].remove(k)
+            for t in to:
+                ks = groups.setdefault(names.get(t, t), [])
+                if k not in ks:
+                    ks.append(k)
+
+
 def is_character(place):
     return any(p.name.lower() == place.lower() for p in (B / "disc/data/Characters").iterdir())
 
@@ -250,6 +280,7 @@ def main():
     for line in gfile.read_text().splitlines() if gfile.exists() else ["race " + " ".join(have)]:
         place, *keys = line.split()
         groups.setdefault(place, []).extend(k for k in keys if k in have)
+    place_screens(groups, index)
     groups = shared(groups)
     if a.place:
         groups = {k: v for k, v in groups.items() if k in a.place}
@@ -267,9 +298,10 @@ def main():
     for place, keys in sorted(groups.items()):
         if not keys:
             continue
-        # 2D pictures first: when texture memory runs out, the end of the file is left out.
+        # 2D pictures first: when texture memory runs out, the end of the file is left out. By name, what a menu
+        # shows together lies together.
         data, entries = bytearray(), []
-        for k in sorted(keys, key=lambda k: (index[k]["kind"] == 0, k)):
+        for k in sorted(keys, key=lambda k: (index[k]["kind"] == 0, index[k]["name"], k)):
             e, d = done[k]
             grow = e["w"] - (index[k]["width"].bit_length() - 1)
             if grow != e["h"] - (index[k]["height"].bit_length() - 1):
@@ -284,7 +316,7 @@ def main():
     e = [e for e, _ in done.values()]
     vq = [x["err"] for x in e if x["mode"] & VQ]
     print(f"{len(e)} textures: {len(vq)} VQ (mean error {np.mean(vq or [0]):.2f}, largest {max(vq or [0]):.2f} of 255), "
-          f"{sum(not x['mode'] & VQ for x in e)} with 16 bits, {sum(x['err'] > a.max_error for x in e)} of them because of the error")
+          f"{sum(not x['mode'] & VQ for x in e)} with 16 bits, {sum(x['err'] > 0 and not x['mode'] & VQ for x in e)} of them because of the error")
 
 
 if __name__ == "__main__":

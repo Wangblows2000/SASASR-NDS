@@ -6,7 +6,10 @@
  * has the effects, items and displays of all races, of which one race needs a part: it stays in main memory and
  * the texture caches copy what they use. The caches look up each picture that they make by a hash of its texels
  * and palette and take the enlarged one when there is one, so nothing in the game knows about them. Without the
- * files hires_on stays false and nothing else changes. */
+ * files hires_on stays false and nothing else changes.
+ *
+ * The menus have more pictures than fit, but may read from the disc as the game does there: only the table of
+ * "menu" is loaded, and a picture is read when it is first shown. What one menu shows lies together in the file. */
 #include "hires.h"
 #include "gfx3d.h"
 #include <malloc.h>
@@ -62,7 +65,7 @@ const HiresTex *hires_find(const HiresKey *k) {
         while (a < b) {
             u32 m = (a + b) / 2;
             const HiresTex *t = &f->table[m];
-            if (t->key[1] == k->hi && t->key[0] == k->lo) return t->at ? t : NULL;
+            if (t->key[1] == k->hi && t->key[0] == k->lo) return t->bytes ? t : NULL;
             if (t->key[1] < k->hi || (t->key[1] == k->hi && t->key[0] < k->lo)) a = m + 1;
             else b = m;
         }
@@ -136,16 +139,68 @@ static void load_file(const char *place, u8 *piece, bool in_main) {
     u32 lost = 0;
     for (u32 i = 0; i < f->count; i++) {
         HiresTex *t = &f->table[i];
-        t->copy = in_main;
+        t->copy = in_main ? HIRES_MAIN : HIRES_THERE;
         if (t->at + t->bytes <= done) t->at += (u32)(uintptr_t)(in_main ? (void *)f->data : f->vram);
-        else { t->at = 0; lost++; }
+        else { t->bytes = 0; lost++; }
     }
     sFileCount++;
     hires_on = true;
     if (lost) dbglog(DBG_INFO, "hires: no texture memory for %lu of %lu in %s\n", lost, f->count, path);
 }
 
-extern u8 *gRace, *gRacers[], *gGameData;
+/* --- menus --------------------------------------------------------------------------------------------------- */
+
+static DcFile sMenu;
+static u32 sMenuData;                   /* where the pictures begin in the file */
+static u8 *sWindow;                     /* a part of the file */
+static u32 sWindowAt, sWindowSize;
+
+static void open_menu(void) {
+    u32 head[4];
+    if (!dc_file_open(&sMenu, "hires/menu.hrp") || dc_file_read(&sMenu, head, sizeof head) != sizeof head
+        || memcmp(head, "HRP1", 4)) return;
+    File *f = &sFiles[0];
+    u32 bytes = head[1] * sizeof(HiresTex);
+    f->table = malloc(bytes);
+    sWindow = memalign(32, PIECE);
+    sWindowSize = 0;
+    if (!f->table || !sWindow || dc_file_read(&sMenu, f->table, bytes) != bytes) {
+        free(f->table);
+        free(sWindow);
+        f->table = NULL;
+        sWindow = NULL;
+        return;
+    }
+    f->count = head[1];
+    sMenuData = (sizeof head + bytes + 31) & ~31u;
+    for (u32 i = 0; i < f->count; i++) f->table[i].copy = HIRES_DISC;
+    sFileCount = 1;
+    hires_on = true;
+}
+
+void hires_upload(const HiresTex *t, pvr_ptr_t vram) {
+    if (t->copy == HIRES_MAIN) {
+        pvr_txr_load((const void *)(uintptr_t)t->at, vram, t->bytes);
+        return;
+    }
+    for (u32 done = 0; done < t->bytes;) {
+        u32 at = sMenuData + t->at + done, n;
+        if (at < sWindowAt || at >= sWindowAt + sWindowSize) {
+            sWindowAt = at & ~2047u;
+            sMenu.pos = sWindowAt;
+            sWindowSize = dc_file_read(&sMenu, sWindow, PIECE);
+            if (at >= sWindowAt + sWindowSize) { sWindowSize = 0; return; }
+        }
+        n = sWindowAt + sWindowSize - at;
+        if (n > t->bytes - done) n = t->bytes - done;
+        pvr_txr_load(sWindow + (at - sWindowAt), (u8 *)vram + done, n);
+        done += n;
+    }
+}
+
+/* --- races ---------------------------------------------------------------------------------------------------- */
+
+extern u8 *gRace, *gRacers[];
 /* TrackTable, and the entries that it points to: u32 key, then a TrackInfo, which begins with the folder name. */
 typedef struct { s32 current, count, capacity; const struct { u32 key; char name[0x14]; u8 rest[0x10]; } *entries; } TrackTable;
 extern const TrackTable *gTrackTable;
@@ -194,10 +249,16 @@ void hires_drop(void) {
         if (sFiles[i].vram) sOld[sOldCount++] = sFiles[i].vram;
         sFiles[i] = (File){ 0 };
     }
+    free(sWindow);
+    sWindow = NULL;
     sFileCount = 0;
     sOldFrame = dc_frame_number;
 }
 
 void hires_frame(void) {
+    static bool absent;
     if (sOldCount && dc_frame_number - sOldFrame >= 3) free_old();
+    if (hires_on || absent || gRace != NULL) return;
+    open_menu();
+    absent = !hires_on;
 }

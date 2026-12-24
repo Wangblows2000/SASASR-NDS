@@ -392,7 +392,7 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
             if (t->copy) {
                 while (!(e->vram = pvr_mem_malloc(t->bytes)))
                     if (!evict_one()) { free(e); return NULL; }
-                pvr_txr_load((const void *)(uintptr_t)t->at, e->vram, t->bytes);
+                hires_upload(t, e->vram);
             }
             e->mode3 = hires_mode3(t, e->vram);
             e->kind = t->kind;

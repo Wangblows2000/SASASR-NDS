@@ -541,7 +541,7 @@ static const HiresTex *enlarged_layer(Layer *l) {
 }
 
 static void enlarged_header(pvr_poly_hdr_t *hdr, const HiresTex *t, pvr_ptr_t vram, bool clamp) {
-    if (t->copy) pvr_txr_load((const void *)(uintptr_t)t->at, vram, t->bytes);
+    if (t->copy) hires_upload(t, vram);
     texture_header(hdr, (pvr_ptr_t)(uintptr_t)t->at, 1 << t->w, 1 << t->h, PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_TWIDDLED, clamp);
     hdr->mode3 = hires_mode3(t, t->copy ? vram : NULL);
 }
