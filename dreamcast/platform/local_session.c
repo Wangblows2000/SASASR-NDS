@@ -332,8 +332,12 @@ static void show_mark(int cell, BOOL marked)
     void *scenes = (void *)&gUiSceneManager;
     u32 frame = marked ? kMarked : cell_owned(cell) ? kOwned : kLockedOut;
 
-    if (marked)
-        UiSceneManager_SetTexture((s32)scenes, object_key("CHARSEL_BOT\\PLYRICON_BTN", cell), kPlayer2Icon);
+    if (marked) {
+        u32 icon = object_key("CHARSEL_BOT\\PLYRICON_BTN", cell);
+        /* Both, like the SetTexture of the scripts: the picture is loaded only when an object needs it. */
+        UiSceneManager_SwapTexture((s32)scenes, icon, kPlayer2Icon, FALSE);
+        UiSceneManager_SetTexture((s32)scenes, icon, kPlayer2Icon);
+    }
     UiSceneManager_SetAnimProgress(scenes, object_key("CHARSEL_BOT\\BTNSTATE_BTN", cell), frame, frame, 0);
 }
 

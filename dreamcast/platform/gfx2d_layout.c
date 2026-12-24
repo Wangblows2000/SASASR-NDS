@@ -343,7 +343,7 @@ static const Frame kFrames[] = {
     { 0xea32965c, 17.7f, 241.0f, 7.7f, LIST },
     { 0x67a354f9, 31.5f, 222.4f, 28.5f, LIST }, /* letters */
     { 0x21814883, 31.5f, 222.4f, 28.5f, LIST },
-    { 0x298517dd, 15.5f, 240.0f, 9.3f, LIST },  /* players in the lobby */
+    { 0x298517dd, 15.5f, 240.7f, 9.3f, LIST },  /* players in the lobby */
 };
 #define FRAME_COUNT ((int)(sizeof kFrames / sizeof kFrames[0]))
 /* All other groups: the card of the main menu, and lists of rows. */
@@ -456,7 +456,7 @@ static float inset(const UiObject *leaf, const UiObject *root) {
     float x = leaf->current.x / 16.0f, scale = root->current.scaleX / 4096.0f;
     if (sList != 1 || (const UiObject *)leaf->parent != root || root->mapNode.key == GROUP_TITLE || root->mapNode.key == GROUP_TITLE_2) return 0.0f;
     if (sText) return x >= 4.0f && x < TEXT_INSET ? (TEXT_INSET - x) * scale : 0.0f;
-    return leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f ? (-0.5f - x) * scale : 0.0f;
+    return leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f ? (0.3f - x) * scale : 0.0f;
 }
 
 /* Called before an object is drawn. */
