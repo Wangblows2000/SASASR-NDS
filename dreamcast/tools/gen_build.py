@@ -35,8 +35,11 @@ def write_order(path):
     parts = {".text": ["  *_kos_startup.o(.text)\n"], ".bss": []}
     for l in lines:
         if l:
-            kind, name = (".bss", l[1]) if l[0] == "var" else (".text", l[0])
-            parts[kind].append(f"  . = ALIGN(32);\n  *({kind}.{name} {kind}.{name}.*)\n")
+            kind = ".bss" if l[0] == "var" else ".text"
+            name, *room = l[1:] if l[0] == "var" else l
+            parts[kind].append(f"  . = ALIGN(32);\n  dc_hot_start = .;\n  *({kind}.{name} {kind}.{name}.*)\n")
+            if room:
+                parts[kind].append(f"  . = MAX(., dc_hot_start + {room[0]});\n")
     path.write_text("".join(f"{k} : {{\n{''.join(v)}}}\n" for k, v in parts.items() if v))
 
 
