@@ -78,6 +78,22 @@ static void wait_vblank(void) {
     irq_restore(old);
 }
 
+static u8 *sLists[GL_COUNT];            /* the vertex buffers, two for each list */
+
+/* Linked in place of dma_map_src, which writes the data cache back before a transfer. The vertices of a list were
+ * written from the first to the last, so the last 16 KB took the place of all others in the cache. */
+dma_addr_t __real_dma_map_src(const void *ptr, size_t len);
+dma_addr_t __wrap_dma_map_src(const void *ptr, size_t len) {
+    const u8 *p = ptr;
+    for (int i = 0; i < GL_COUNT; i++) {
+        if (p < sLists[i] || p >= sLists[i] + kLists[i].size * 2) continue;
+        const u8 *q = len > 16384 ? p + len - 16384 : p;
+        for (q = (const u8 *)((uintptr_t)q & ~31u); q < p + len; q += 32) arch_dcache_wback_line(q);
+        return hw_to_dma_addr((uintptr_t)p);
+    }
+    return __real_dma_map_src(ptr, len);
+}
+
 void dc_video_init(void) {
     if (sVideoReady) return;
     /* The generic mode picks VGA, or NTSC interlaced timing for RGB and composite cables. */
@@ -95,6 +111,7 @@ void dc_video_init(void) {
     for (int i = 0; i < GL_COUNT; i++) {
         void *buf = memalign(32, kLists[i].size * 2);
         if (!buf) arch_panic("no memory for vertex buffers");
+        sLists[i] = buf;
         pvr_set_vertbuf(kLists[i].list, buf, kLists[i].size * 2);
     }
     pvr_set_zclip(1e-10f);              /* the background plane lies behind everything */
