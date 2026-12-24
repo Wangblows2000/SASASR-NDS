@@ -618,7 +618,7 @@ const char *LocalSession_ComputerName(u32 index)
 {
     static const u32 texts[] = {        /* in the order of CharacterId, from the results of one player */
         0x61a9b14c, 0x780945c0, 0xdf66a323, 0x10f009ca, 0xf9bbfdff, 0xecbe5e87, 0x8fdf75be, 0xce265674, 0xb64569ab, 0x210a0887,
-        0xc2e666ee, 0x397024d8, 0xd7e6d1a2, 0x08d2d4bb, 0xfcabf530, 0xcd5f9500, 0xc676a897, 0x3b899a40, 0xe039fcc6, 0x28a87eb4
+        0xc2e666ee, 0x397024d8, 0xd7e6d1a2, 0x08d2d4bb, 0xfcabf530, 0xcd5f9500, 0x8b60abb8, 0x3b899a40, 0xe039fcc6, 0x28a87eb4
     };
     const u32 scene = 0x4b516f9d;       /* the lists of the package Results */
     const ResultList *list;
