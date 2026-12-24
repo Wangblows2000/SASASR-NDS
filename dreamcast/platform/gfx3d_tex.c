@@ -59,12 +59,14 @@ static inline u32 blend5(u32 a, u32 b, u32 ka, u32 kb, u32 shift) {
     return r;
 }
 
-static void row_4x4(const Source *s, u32 y, u16 *d) {
-    u32 blocks = s->w >> 2, first = (y >> 2) * blocks, info = block_info(s->addr);
-    for (u32 b = 0; b < blocks; b++) {
-        u32 bits = tex8(s->addr + (first + b) * 4 + (y & 3));
-        u32 k = *(const u16 *)&dc_vram_tex[(info + (first + b) * 2) & 0x7fffe];
-        u32 p = s->pltt + (k & 0x3fff) * 4;
+/* Four rows of 4x4 compressed blocks. Returns false when a texel is transparent. */
+static bool rows_4x4(const Source *s, u32 y, u16 *d) {
+    u32 w = s->w, blocks = w >> 2, first = (y >> 2) * blocks;
+    const u8 *texel = &dc_vram_tex[(s->addr + first * 4) & 0x7ffff];
+    const u16 *info = (const u16 *)&dc_vram_tex[(block_info(s->addr) + first * 2) & 0x7fffe];
+    bool opaque = true;
+    for (u32 b = 0; b < blocks; b++, d += 4) {
+        u32 k = *info++, p = s->pltt + (k & 0x3fff) * 4;
         u32 c0 = pal16(p), c1 = pal16(p + 2);
         u16 c[4] = { to1555(c0), to1555(c1), 0, 0 };
         switch (k >> 14) {
@@ -73,85 +75,152 @@ static void row_4x4(const Source *s, u32 y, u16 *d) {
         case 2: c[2] = to1555(pal16(p + 4)); c[3] = to1555(pal16(p + 6)); break;
         case 3: c[2] = to1555(blend5(c0, c1, 5, 3, 3)); c[3] = to1555(blend5(c0, c1, 3, 5, 3)); break;
         }
-        for (u32 i = 0; i < 4; i++, bits >>= 2) *d++ = c[bits & 3];
+        u16 *o = d;
+        for (u32 i = 0; i < 4; i++, o += w) {
+            u32 bits = *texel++;
+            o[0] = c[bits & 3]; o[1] = c[bits >> 2 & 3]; o[2] = c[bits >> 4 & 3]; o[3] = c[bits >> 6];
+            if (!(k >> 15) && (bits & bits >> 1 & 0x55)) opaque = false;    /* colour 3 of these kinds */
+        }
     }
+    return opaque;
 }
 
-static void decode_row(const Source *s, u32 y, u16 *d) {
-    u32 w = s->w, a = s->addr;
+/* Decodes the rows y to y + 3 one behind the other. Returns true when all texels are certainly opaque. */
+static bool decode_rows(const Source *s, u32 y, u16 *d) {
+    static const u8 kShift[8] = { 0, 0, 2, 1, 0, 0, 0, 0 };
+    u32 w = s->w, n = w * 4;
+    if (s->fmt == 5) return rows_4x4(s, y, d);
+    if (s->fmt == 7) {
+        const u16 *p = (const u16 *)&dc_vram_tex[(s->addr + y * w * 2) & 0x7fffe];
+        u32 all = 0x8000;
+        for (; n; n--) {
+            u32 c = *p++;
+            all &= c;
+            *d++ = c & 0x8000 ? to1555(c) : 0;
+        }
+        return all != 0;
+    }
+    const u8 *p = &dc_vram_tex[(s->addr + (y * w >> kShift[s->fmt])) & 0x7ffff];
+    const u16 *pal = s->pal;
+    u16 all = OPAQUE;
     switch (s->fmt) {
     case 1:
-        for (u32 x = 0; x < w; x++) {
-            u32 v = tex8(a + y * w + x), al = v >> 5;
-            d[x] = to4444(pal16(s->pltt + (v & 31) * 2), al << 2 | al >> 1);
+        for (; n; n--) {
+            u32 v = *p++, al = v >> 5;
+            *d++ = to4444(pal16(s->pltt + (v & 31) * 2), al << 2 | al >> 1);
         }
         break;
     case 2:
-        for (u32 x = 0; x < w; x++) d[x] = s->pal[tex8(a + (y * w + x) / 4) >> (x & 3) * 2 & 3];
-        break;
-    case 3:
-        for (u32 x = 0; x < w; x++) d[x] = s->pal[tex8(a + (y * w + x) / 2) >> (x & 1) * 4 & 15];
-        break;
-    case 4:
-        for (u32 x = 0; x < w; x++) d[x] = s->pal[tex8(a + y * w + x)];
-        break;
-    case 5:
-        row_4x4(s, y, d);
-        break;
-    case 6:
-        for (u32 x = 0; x < w; x++) {
-            u32 v = tex8(a + y * w + x);
-            d[x] = to4444(pal16(s->pltt + (v & 7) * 2), v >> 3);
+        for (; n; n -= 4, d += 4) {
+            u32 v = *p++;
+            u16 a = pal[v & 3], b = pal[v >> 2 & 3], c = pal[v >> 4 & 3], e = pal[v >> 6];
+            d[0] = a; d[1] = b; d[2] = c; d[3] = e;
+            all &= a & b & c & e;
         }
         break;
-    case 7:
-        for (u32 x = 0; x < w; x++) {
-            u32 c = *(const u16 *)&dc_vram_tex[(a + (y * w + x) * 2) & 0x7fffe];
-            d[x] = c & 0x8000 ? to1555(c) : 0;
+    case 3:
+        for (; n; n -= 2, d += 2) {
+            u32 v = *p++;
+            u16 a = pal[v & 15], b = pal[v >> 4];
+            d[0] = a; d[1] = b;
+            all &= a & b;
+        }
+        break;
+    case 4:
+        for (; n; n--) { u16 a = pal[*p++]; *d++ = a; all &= a; }
+        break;
+    case 6:
+        for (; n; n--) {
+            u32 v = *p++;
+            *d++ = to4444(pal16(s->pltt + (v & 7) * 2), v >> 3);
         }
         break;
     }
+    return all != 0;
 }
 
-/* Position of texel (x, y) in a twiddled image: Morton order with y in the low bits, in squares
- * along the longer side. */
+/* Position of the 4x4 block at texel (x, y) in a twiddled image: Morton order with y in the low bits, in
+ * squares along the longer side. */
 static inline u32 twiddle(u32 x, u32 y, u32 mask, u32 shift) {
     u32 t = sSpread[x & mask] << 1 | sSpread[y & mask];
     return t + ((x & ~mask) + (y & ~mask)) * (1u << shift);
 }
 
+/* Four rows to the twiddled image. A block of 4x4 texels is one cache line there. */
+static void put_blocks(const Source *s, u32 y, const u16 *const row[4], u16 *out) {
+    u32 side = s->w < s->h ? s->w : s->h, shift = __builtin_ctz(side);
+    const u32 *a = (const u32 *)row[0], *b = (const u32 *)row[1], *c = (const u32 *)row[2], *e = (const u32 *)row[3];
+    for (u32 x = 0; x < s->w; x += 4) {
+        u32 *d = (u32 *)(out + twiddle(x, y, side - 1, shift));
+        u32 p = *a++, q = *b++;
+        arch_dcache_alloc_line_with_value(d, (p & 0xffff) | q << 16);
+        d[1] = p >> 16 | (q & 0xffff0000);
+        p = *c++; q = *e++;
+        d[2] = (p & 0xffff) | q << 16; d[3] = p >> 16 | (q & 0xffff0000);
+        p = *a++; q = *b++;
+        d[4] = (p & 0xffff) | q << 16; d[5] = p >> 16 | (q & 0xffff0000);
+        p = *c++; q = *e++;
+        d[6] = (p & 0xffff) | q << 16; d[7] = p >> 16 | (q & 0xffff0000);
+    }
+}
+
+/* A row with the transparent texels coloured like the opaque one to the left, to the right or below, or else
+ * like the texel above, whose colour may come from its own neighbours. */
+static void fill_row(u16 *f, const u16 *cur, const u16 *next, const u16 *prev, u32 w) {
+    for (u32 x = 0; x < w; x += 2) {
+        u32 v = *(const u32 *)&cur[x], bits = v & 0x80008000;
+        if (bits == 0x80008000) {                                   /* both are opaque */
+            *(u32 *)&f[x] = v;
+            continue;
+        }
+        u32 left = x ? cur[x - 1] : 0, right = x + 2 < w ? cur[x + 2] : 0;
+        if (!(bits | (*(const u32 *)&next[x] & 0x80008000) | ((left | right) & OPAQUE))) {
+            *(u32 *)&f[x] = *(const u32 *)&prev[x] & 0x7fff7fff;    /* nothing opaque around them */
+            continue;
+        }
+        u32 a = v & 0xffff, b = v >> 16;
+        if (a & OPAQUE) f[x] = a;
+        else f[x] = (left & OPAQUE ? left : b & OPAQUE ? b : next[x] & OPAQUE ? next[x] : prev[x]) & ~OPAQUE;
+        if (b & OPAQUE) f[x + 1] = b;
+        else f[x + 1] = (a & OPAQUE ? a : right & OPAQUE ? right : next[x + 1] & OPAQUE ? next[x + 1] : prev[x + 1]) & ~OPAQUE;
+    }
+}
+
 /* Decodes to a twiddled image and returns the kind. Transparent texels take the colour of an opaque
  * neighbour, so that filtering does not bring in the unused palette colour. */
-static u8 decode(const Source *s, u16 *out) {
-    static u16 rows[3][1024];
-    u16 *prev = rows[0], *cur = rows[1], *next = rows[2];
+static u8 __attribute__((noinline)) decode(const Source *s, u16 *out) {
+    static u16 raw[2][4 * 1024] __attribute__((aligned(32))), filled[4][1024] __attribute__((aligned(32)));
+    static const u16 kNone[1024] __attribute__((aligned(4)));
+    const u16 *prev = kNone, *row[4];
     bool soft = s->fmt == 1 || s->fmt == 6, clear = false, partial = false;
-    u16 amask = soft ? 0xf000 : 0x8000;
-    u32 side = s->w < s->h ? s->w : s->h, shift = __builtin_ctz(side);
+    u32 w = s->w, now = 0;
 
-    decode_row(s, 0, cur);
-    memset(prev, 0, s->w * 2);
-    for (u32 y = 0; y < s->h; y++) {
-        bool last = y + 1 == s->h;
-        if (!last) decode_row(s, y + 1, next);
-        for (u32 x = 0; x < s->w; x++) {
-            u16 c = cur[x], a = c & amask;
-            if (a == 0 && !soft) {
-                u16 n = 0;
-                clear = true;
-                if (x && (cur[x - 1] & amask)) n = cur[x - 1];
-                else if (x + 1 < s->w && (cur[x + 1] & amask)) n = cur[x + 1];
-                else if (!last && (next[x] & amask)) n = next[x];
-                else n = prev[x];
-                prev[x] = c = n & ~amask;
-            } else {
+    bool opaque = decode_rows(s, 0, raw[0]);
+    for (u32 y = 0; y < s->h; y += 4) {
+        bool last = y + 4 == s->h, next_opaque = true, ahead = false;
+        for (u32 i = 0; i < 4; i++) row[i] = raw[now] + i * w;
+        if (soft) {
+            for (const u16 *p = row[0], *end = p + 4 * w; p < end && !partial; p++) {
+                u32 a = *p & 0xf000;
                 if (a == 0) clear = true;
-                else if (a != amask) partial = true;
-                prev[x] = c;
+                else if (a != 0xf000) partial = true;
             }
-            out[twiddle(x, y, side - 1, shift)] = c;
+        } else if (!opaque) {
+            clear = true;
+            for (u32 i = 0; i < 4; i++) {
+                const u16 *cur = row[i], *next = i < 3 ? row[i + 1] : raw[now ^ 1];
+                u16 *f = filled[i];
+                if (i == 3 && !last) { next_opaque = decode_rows(s, y + 4, raw[now ^ 1]); ahead = true; }
+                bool below = !(last && i == 3);
+                fill_row(f, cur, below ? next : kNone, prev, w);
+                prev = row[i] = f;
+            }
         }
-        u16 *t = cur; cur = next; next = t;
+        if (opaque || soft) prev = row[3];
+        put_blocks(s, y, row, out);
+        if (!last && !ahead) next_opaque = decode_rows(s, y + 4, raw[now ^ 1]);
+        now ^= 1;
+        opaque = next_opaque;
     }
     return partial ? TK_ALPHA : clear ? TK_CUTOUT : TK_OPAQUE;
 }
@@ -255,13 +324,7 @@ static void set_ranges(GfxTex *e, const Source *s) {
     }
 }
 
-GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
-    u32 key = teximage & KEY_BITS;
-    if ((key >> 26 & 7) == 7) pltt = 0;     /* direct colour */
-    GfxTex **head = &sTable[bucket(key, pltt)], *e;
-    for (e = *head; e; e = e->next)
-        if (e->key == key && e->pltt == pltt) goto found;
-
+static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32 pltt) {
     static Source s;
     s.fmt = key >> 26 & 7;
     s.addr = (key & 0xffff) << 3;
@@ -282,7 +345,7 @@ GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
         sStageSize = sStage ? bytes : 0;
         if (!sStage) return NULL;
     }
-    e = calloc(1, sizeof *e);
+    GfxTex *e = calloc(1, sizeof *e);
     if (!e) return NULL;
     while (!(e->vram = pvr_mem_malloc(bytes)))
         if (!evict_one()) { free(e); return NULL; }
@@ -299,6 +362,18 @@ GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
     set_ranges(e, &s);
     e->next = *head;
     *head = e;
+    return e;
+}
+
+GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt) {
+    u32 key = teximage & KEY_BITS;
+    if ((key >> 26 & 7) == 7) pltt = 0;     /* direct colour */
+    GfxTex **head = &sTable[bucket(key, pltt)], *e;
+    for (e = *head; e; e = e->next)
+        if (e->key == key && e->pltt == pltt) goto found;
+
+    e = new_texture(head, key, pltt);
+    if (!e) return NULL;
 found:
     e->last_used = dc_frame_number;
     return e;
