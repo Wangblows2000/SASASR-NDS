@@ -415,8 +415,9 @@ static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f,
 /* The button prompt of the all-star move in the lower left corner, where the race time is now. */
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
 static const Place kRacePrompt = { 9, -103, 2.5f, 0 };       /* the same with one view: above the times or mission stars */
-static const Place kRaceContinue = { -235, -9, 2.5f, 0 };   /* "continue" in the flight before the race: left of the map */
-static const Place kMissionContinue = { -235, -52, 2.5f, 0 };   /* the same above the mission stars */
+/* "Continue" is in the middle of the picture in all languages, see dc_ui_object: in the flight before a race
+ * beside the times, in that before a mission above the stars, after the finish inside the black bar. */
+static Place sRaceContinue = { -225, -16, 2.5f, 0 }, sMissionContinue = { -225, -52, 2.5f, 0 }, sBarContinue = { -225, -7, 2.5f, 0 };
 static const Place kRaceClock = { 0, 15, 2.5f, 0 };         /* inside the part of the picture that a television shows */
 static const Place kHalfClock[2] = { { 160, 17, 1.25f, 0 }, { 160, 257, 1.25f, 0 } };
 static const Place kRaceMessage = { -10, 6, 2.5f, 0 };      /* "hurry up" and "wrong way", in the middle between item and position */
@@ -424,10 +425,11 @@ static const Place kHalfMessage[2] = { { 160, 15, 1.25f, 0 }, { 160, 255, 1.25f,
 static const Place kRaceSigns = { 0, -20, 2.5f, 0 };        /* cars and missiles behind the player */
 static const Place kHalfSigns[2] = { { 160, -20, 1.25f, 0 }, { 160, 220, 1.25f, 0 } };
 static const Place kPauseTitle = { 9, 8, 2.5f, 0 };         /* as the titles of the menus */
+static const Place kPauseQuestion = { -15, -14, 2.5f, 0 };  /* the box is right of the middle in the original */
 static const Place kPauseLine = { 7.1f, 8, 2.417f, 0, 2.5f };   /* 24..616 with its shadow */
 /* Texts of the pause menu that would touch their frame, some only with their accents. */
 enum { PAUSE_ROW = 1, PAUSE_QUESTION, PAUSE_QUESTION_TITLE };
-static const Place kPauseText[] = { [PAUSE_ROW] = { 0, 4, 2.5f, 0 }, [PAUSE_QUESTION] = { 5, 5, 2.5f, 0 }, [PAUSE_QUESTION_TITLE] = { 6, 2, 2.5f, 0 } };
+static const Place kPauseText[] = { [PAUSE_ROW] = { 0, 4, 2.5f, 0 }, [PAUSE_QUESTION] = { -10, -9, 2.5f, 0 }, [PAUSE_QUESTION_TITLE] = { -9, -12, 2.5f, 0 } };
 /* Black bars and flashes: a little past the edge, or a line of the scene remains there. */
 static const Place kRaceFull = { -1.5f, -1.5f, 2.516f, 0 };
 static const Place kHalfFull[2] = { { -1.5f, -1, 2.516f, 2, 1.2552f }, { -1.5f, 239, 2.516f, 2, 1.2604f } };
@@ -508,6 +510,7 @@ static BOOL in_race(void) {
 void dc_ui_object(const struct UiObject *object) {
     BOOL text = object->vtable == (void *)UiText_vtable;
     u32 key = object->mapNode.key;
+    const struct UiObject *self = object;
     int i;
     sGroup = -1;
     while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
@@ -515,6 +518,11 @@ void dc_ui_object(const struct UiObject *object) {
     if (text) sPauseText = sObject == UI_PAUSE_PANEL_2 || sObject == UI_PAUSE_PANEL_3 ? PAUSE_ROW
                          : key == UI_POPUP_MESSAGE ? PAUSE_QUESTION : key == UI_POPUP_TITLE ? PAUSE_QUESTION_TITLE : 0;
     else sPauseText = 0;
+    if (text && sObject == OBJECT_CONTINUE && !sMerged) {
+        /* The text ends at 231 and the button at 249; its length depends on the language. */
+        sRaceContinue.x = sMissionContinue.x = sBarContinue.x = 1.25f * UiText_GetLineWidth((void *)self) - 280.0f;
+        sPlace = NULL;
+    }
     sSign = sObject == UI_REAR_WARNINGS && sMerged != MERGED && in_race();
     if (!sMerged) return;
     for (i = 0; i < (int)(sizeof kGroups / sizeof kGroups[0]); i++)
@@ -570,13 +578,14 @@ static const Place *choose(const Box *b, s32 layer) {
         if (gRace->paused) {
             if (sSign) return NULL;
             if (sPauseText) return &kPauseText[sPauseText];
+            if (sObject == UI_POPUP) return &kPauseQuestion;
             if (sObject != UI_PAUSE_HEADER) return &kFull;      /* the box of the tutorial has its portrait at this height */
             return h < 8.0f && w > 128.0f ? &kPauseLine : &kPauseTitle;
         }
         if (sSign) return sBar[0] < NO_BAR ? NULL : &kRaceSigns;     /* the black bar after the finish would cut them */
         if (sObject == OBJECT_CLOCK) return &kRaceClock;
         if (sObject == UI_MESSAGE_GROUP) return &kRaceMessage;
-        if (sObject == OBJECT_CONTINUE) return sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
+        if (sObject == OBJECT_CONTINUE) return sBar[0] < NO_BAR ? &sBarContinue : sCurrent & HUD_MISSION ? &sMissionContinue : &sRaceContinue;
         if ((sObject == OBJECT_STAR_PROMPT_1 || sObject == OBJECT_STAR_PROMPT_2) && b->x1 < 64.0f && b->y0 > 130.0f
             && (sCurrent & (HUD_RACE_TIMER | HUD_MISSION))) return &kRacePrompt;
         return w >= 250.0f ? &kRaceFull : &kFull;
