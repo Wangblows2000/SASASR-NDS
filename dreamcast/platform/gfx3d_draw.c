@@ -154,6 +154,25 @@ found:
     ge.uv_dirty = ge.teximage >> 30 == 1;
 }
 
+/* Tiles for the 3D polygons. Each list needs the command for the tiles once it has polygons. */
+static u32 sRows, sRowsOf[GL_COUNT];        /* first | last << 8 | 1 << 16, 0: no limit */
+
+void gfx3d_clip_rows(int first, int end) {
+    u32 rows = first > 0 || end < 16 ? (u32)first | (u32)(end - 1) << 8 | 1 << 16 : 0;
+    if (rows == sRows) return;
+    sRows = rows;
+    memset(sHdrLast, 0, sizeof sHdrLast);
+}
+
+static void __attribute__((noinline)) put_rows(u32 list) {
+    u32 *d = (u32 *)ge.out->p;
+    sRowsOf[list] = sRows;
+    memset(d, 0, 32);
+    d[0] = PVR_CMD_USERCLIP;
+    d[5] = sRows & 0xff; d[6] = 640 / 32 - 1; d[7] = sRows >> 8 & 0xff;
+    ge.out->p += 32;
+}
+
 void gfx3d_put_header(GfxHdr *e) {
     u32 info = e->info, list = HI_LIST(info);
     GfxHdr **last = &sHdrLast[list];
@@ -163,6 +182,7 @@ void gfx3d_put_header(GfxHdr *e) {
         e->info = (info & (HI_FRAME(1) - 1)) | HI_FRAME(dc_frame_number);
         if (e->tex) e->tex->last_used = dc_frame_number;
     }
+    if (sRows && sRowsOf[list] != sRows && !no_room(ge.out->p + 64)) put_rows(list);
     if (*last) {
         const u32 *a = (*last)->hdr, *b = e->hdr;
         if (a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]) return;
@@ -170,7 +190,7 @@ void gfx3d_put_header(GfxHdr *e) {
     if (no_room(ge.out->p + 32)) { ge.hidden = true; ge.hdr_dirty = true; return; }
     *last = e;
     u32 *d = (u32 *)ge.out->p;
-    arch_dcache_alloc_line_with_value(d, e->hdr[0]);
+    arch_dcache_alloc_line_with_value(d, e->hdr[0] | (sRows ? PVR_USERCLIP_INSIDE << 16 : 0));
     d[1] = e->hdr[1]; d[2] = e->hdr[2]; d[3] = e->hdr[3];
     d[4] = d[5] = d[6] = d[7] = 0;
     ge.out->p += 32;
@@ -259,34 +279,40 @@ static float plane_distance(const GVert *g, u32 plane) {
 /* Clips one triangle and writes what is left of it. */
 static void clip_triangle(const GVert *a, const GVert *b, const GVert *c, u32 codes) {
     static const u16 plane_code[7] = { OC_NEAR, OC_NEAR, OC_FAR, CC_L, CC_R, CC_T, CC_B };
-    GVert buf[2][12];
-    GVert *in = buf[0], *out = buf[1];
+    GVert made[14], *next = made;           /* two for each plane */
+    const GVert *list[2][12], **in = list[0], **out = list[1];
     u32 n = 3;
 
-    in[0] = *a; in[1] = *b; in[2] = *c;
-    /* A vertex behind the eye makes the codes of the side planes meaningless: test them all. */
-    if (codes & OC_NEAR) codes |= OC_CLIP;
+    in[0] = a; in[1] = b; in[2] = c;
     for (u32 i = 0; i < 7; i++) {
+        if (i == 2 && codes & OC_NEAR) {
+            /* A vertex behind the eye makes the codes of the side planes meaningless. Now all are in front. */
+            u32 all = OC_ALL;
+            codes = 0;
+            for (u32 k = 0; k < n; k++) { u32 x = outcode(in[k]); codes |= x; all &= x; }
+            if (all & ~OC_NEAR) return;
+        }
         if (!(codes & plane_code[i])) continue;
         u32 m = 0;
-        const GVert *p = &in[n - 1];
+        const GVert *p = in[n - 1];
         float dp = plane_distance(p, i);
         for (u32 k = 0; k < n; k++) {
-            const GVert *q = &in[k];
+            const GVert *q = in[k];
             float dq = plane_distance(q, i);
             if ((dp >= 0.0f) != (dq >= 0.0f)) {
                 float t = dp / (dp - dq);
-                GVert *o = &out[m++];
+                GVert *o = next++;
                 o->x = p->x + (q->x - p->x) * t; o->y = p->y + (q->y - p->y) * t;
                 o->w = p->w + (q->w - p->w) * t; o->z = p->z + (q->z - p->z) * t;
                 o->u = p->u + (q->u - p->u) * t; o->v = p->v + (q->v - p->v) * t;
-                o->argb = mix_color(p->argb, q->argb, t);
-                o->oargb = mix_color(p->oargb, q->oargb, t);
+                o->argb = p->argb == q->argb ? p->argb : mix_color(p->argb, q->argb, t);
+                o->oargb = p->oargb == q->oargb ? p->oargb : mix_color(p->oargb, q->oargb, t);
+                out[m++] = o;
             }
-            if (dq >= 0.0f) out[m++] = *q;
+            if (dq >= 0.0f) out[m++] = q;
             p = q; dp = dq;
         }
-        GVert *t = in; in = out; out = t;
+        const GVert **t = in; in = out; out = t;
         n = m;
         if (n < 3) return;
     }
@@ -295,9 +321,9 @@ static void clip_triangle(const GVert *a, const GVert *b, const GVert *c, u32 co
     if (no_room(d + n)) return;
     /* A convex polygon as a strip: 0, 1, n-1, 2, n-2, ... */
     u32 lo = 1, hi = n - 1;
-    project(d++, PVR_CMD_VERTEX, &in[0]);
+    project(d++, PVR_CMD_VERTEX, in[0]);
     for (u32 k = 1; k < n; k++) {
-        const GVert *g = k & 1 ? &in[lo++] : &in[hi--];
+        const GVert *g = k & 1 ? in[lo++] : in[hi--];
         project(d++, k == n - 1 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX, g);
     }
     ge.out->p = (u8 *)d;
@@ -938,6 +964,7 @@ void gfx3d_batch(const DlBatch *b, const DlVert *v) {
 /* --- frame ------------------------------------------------------------------------------------------------- */
 
 void gfx3d_draw_frame_begin(void) {
+    memset(sRowsOf, 0, sizeof sRowsOf);
     memset(sHdrLast, 0, sizeof sHdrLast);
     if (!(dc_frame_number & 0x7fff)) gfx3d_hdr_serial++;     /* the frame numbers of the entries start again */
 }

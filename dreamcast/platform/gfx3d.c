@@ -202,18 +202,19 @@ static void update_view(void) {
     port[1][1] = (t - b) * 0.5f;
     port[2][3] = 1.0f;
     port[3][0] = (l + r) * 0.5f;
-    port[3][1] = (t + b) * 0.5f;
+    port[3][1] = (t + b) * 0.5f + GFX_TOP;
     port[3][2] = 1.0f;
     port[3][3] = 1.0f;
     mtx_mul(ge.view, ge.proj, port);
 
+    t += GFX_TOP; b += GFX_TOP;
     ge.lim[0] = l; ge.lim[1] = r; ge.lim[2] = t; ge.lim[3] = b;
     memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* The hardware clips at the edge of the picture; only inner edges need geometric clipping. */
     ge.cut[0] = l > 0.5f ? l : l - far;
     ge.cut[1] = r < 639.5f ? r : r + far;
-    ge.cut[2] = t > 0.5f ? t : t - far;
-    ge.cut[3] = b < 479.5f ? b : b + far;
+    ge.cut[2] = t > ge.row[0] + 0.5f ? t : t - far;
+    ge.cut[3] = b < ge.row[1] - 0.5f ? b : b + far;
     /* Lengths of the normals of the six planes for vertices in 1/4096 units, as in gfx3d_draw.c. */
     for (int i = 0; i < 6; i++) {
         float n[3];
@@ -244,6 +245,13 @@ void ge_update_clip(void) {
 }
 
 void gfx3d_set_viewport(float x, float y, float w, float h) {
+    /* The PVR can leave out whole tiles: it does so at an edge between two tiles. */
+    int first = (int)y + GFX_TOP, end = (int)(y + h) + GFX_TOP;
+    first = first % 32 ? 0 : first / 32;
+    end = end % 32 ? 16 : end / 32;
+    gfx3d_clip_rows(first, end);
+    ge.row[0] = first ? first * 32.0f : GFX_TOP;
+    ge.row[1] = end < 16 ? end * 32.0f : GFX_TOP + 480;
     ge.out_x = x; ge.out_y = y; ge.out_w = w; ge.out_h = h;
     ge.view_dirty = ge.clip_dirty = true;
 }

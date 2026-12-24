@@ -214,7 +214,7 @@ static void draw(void) {
         for (int k = 0; k < 4; k++, p += 32) {
             pvr_vertex_t v = {
                 .flags = k == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX,
-                .x = (t % 2 + k / 2) * w, .y = (t / 2 + 1 - k % 2) * h, .z = 0.5f,
+                .x = (t % 2 + k / 2) * w, .y = GFX_TOP + (t / 2 + 1 - k % 2) * h, .z = 0.5f,
                 .u = k / 2, .v = 1 - k % 2, .argb = 0xffffffff,
             };
             memcpy(p, &v, 32);

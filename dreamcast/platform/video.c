@@ -4,7 +4,11 @@
  * submission (the game selects manual sorting in SWAP_BUFFERS). The PVR does the same when the
  * automatic sorting of the translucent list is off, so that is the mode used here: it keeps the
  * order the game chose and costs less than per-pixel sorting. All lists are collected in main
- * memory (KOS vertex DMA mode), so the order of submission between lists is free. */
+ * memory (KOS vertex DMA mode), so the order of submission between lists is free.
+ *
+ * The PVR works on tiles of 32 lines, and it can keep polygons out of whole tiles without cost. With the
+ * picture in the lines 16 to 495 of a frame buffer of 512 lines the edge between the two views of a split screen
+ * lies between two tiles, and nothing has to be clipped there. */
 #include "gfx3d.h"
 #include "dc_notice.h"
 #include <arch/timer.h>
@@ -63,6 +67,10 @@ static void on_render_done(uint32_t code, void *data) {
     thd_schedule(true);
 }
 
+/* Linked in place of vid_set_start, which pvr_init and KOS's page flip call: the first visible line. */
+void __real_vid_set_start(uint32_t base);
+void __wrap_vid_set_start(uint32_t base) { __real_vid_set_start(base + GFX_TOP * 640 * 2); }
+
 static void wait_vblank(void) {
     int old = irq_disable();
     u32 c = dc_vblank_count;
@@ -81,7 +89,9 @@ void dc_video_init(void) {
         .autosort_disabled = 1,
         .opb_overflow_count = 2,
     };
+    vid_mode->height = 480 + 2 * GFX_TOP;       /* KOS takes the size of its buffers from here */
     if (pvr_init(&params) < 0) arch_panic("pvr_init failed");
+    vid_mode->height = 480;
     for (int i = 0; i < GL_COUNT; i++) {
         void *buf = memalign(32, kLists[i].size * 2);
         if (!buf) arch_panic("no memory for vertex buffers");

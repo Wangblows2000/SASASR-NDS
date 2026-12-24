@@ -137,7 +137,7 @@ static void emit(const Style *s, const Corner *c, int n) {
     for (int i = 0; i < n; i++, v++) {
         const Corner *p = &c[i & 1 ? n - 1 - i / 2 : i / 2];
         arch_dcache_alloc_line_with_value(v, i == n - 1 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX);
-        v->x = p->x; v->y = p->y; v->z = z;
+        v->x = p->x; v->y = p->y + GFX_TOP; v->z = z;
         v->u = p->u; v->v = p->v;
         v->argb = s->argb; v->oargb = s->oargb;
     }

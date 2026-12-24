@@ -10,6 +10,9 @@
  * opaque, punch-through and translucent polygons can be mixed freely. */
 enum { GL_OP, GL_PT, GL_TR, GL_COUNT };
 
+/* The picture begins in this line of the frame buffer (see video.c). Add it to every y for the PVR. */
+#define GFX_TOP 16
+
 typedef struct {
     u8 *p;      /* next free byte, 32-byte aligned */
     u8 *end;    /* nothing may be written past this */
@@ -53,6 +56,7 @@ typedef struct {
     float out_x, out_y, out_w, out_h;   /* output rectangle of the full DS screen */
     float lim[4];       /* left, right, top, bottom edge of the viewport, output pixels */
     float cut[4];       /* the same, but far outside where the edge is the edge of the picture */
+    float row[2];       /* first and last line that the PVR draws 3D polygons in */
     float guard;
 
     u32 color;          /* current vertex colour, 0x00rrggbb */
@@ -218,6 +222,7 @@ void gfx3d_skin_end(const u32 *strips, u32 count, u32 n);
 extern u32 gfx3d_list_full;                     /* bit for each list that had no room for a polygon */
 extern u32 gfx3d_hdr_serial;                    /* changes when finished headers become invalid */
 void gfx3d_draw_frame_begin(void);
+void gfx3d_clip_rows(int first, int end);       /* rows of 32 lines that the PVR draws polygons in; 0, 16: no limit */
 void gfx3d_apply_fog(void);
 void gfx3d_background(float *r, float *g, float *b);
 

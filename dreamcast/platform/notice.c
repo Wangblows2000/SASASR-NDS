@@ -11,6 +11,7 @@
 #include <string.h>
 #include <malloc.h>
 #include "dc_notice.h"
+#include "gfx3d.h"
 
 #define PACKAGE "Resource/SumoToolResources/Assets/GlobalBG.dat"
 #define TEX_W 256
@@ -346,6 +347,7 @@ void notice_draw(void)
     }
     float s = sMade.small ? STRIP_SCALE : SCALE, w = sMade.w * s, h = sMade.h * s;
     float x = (float)(int)((640.0f - w) / 2), y = sMade.small ? STRIP_BOTTOM - h : (float)(int)((480.0f - h) / 2);
+    y += GFX_TOP;
     float u = (float)sMade.w / TEX_W, v = (float)sMade.h / TEX_H;
     pvr_vertex_t q[4];
     for (int i = 0; i < 4; i++) {
