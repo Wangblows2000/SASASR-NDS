@@ -78,7 +78,7 @@ void MainLoop_RunFrame(void) {
     }
 #ifdef PLATFORM_DC
     /* Display_EndFrame has work here (2D, end of the scene), which the DS hardware did by itself. */
-    if (d + dc_frame_end_us > 16000) {
+    if (d + dc_frame_end_us > 16300) {
 #else
     if (d > 15000) {
 #endif

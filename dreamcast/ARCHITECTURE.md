@@ -108,7 +108,7 @@ or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
 - A texture is decoded when it is first drawn. A new part of a track brings many at once, so `gfx3d_tex.c`
   works in blocks of 4x4 texels: one cache line of the twiddled image.
 - `MainLoop_RunFrame` counts the work of the frame end, which the DS hardware did by itself, and changes to
-  two updates per picture when one update would take more than 16 ms.
+  two updates per picture when one update would take more than 16.3 ms.
 - Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
   tick, up to 10 ms, and misses the vertical blank.
 - `disc_order.txt` is the order of the files on the disc. A seek takes longer than reading 100 KB.
