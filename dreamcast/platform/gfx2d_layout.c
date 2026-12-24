@@ -405,7 +405,9 @@ static const Place kRaceSigns = { 0, -20, 2.5f, 0 };        /* cars and missiles
 static const Place kHalfSigns[2] = { { 160, -20, 1.25f, 0 }, { 160, 220, 1.25f, 0 } };
 static const Place kPauseTitle = { 9, 8, 2.5f, 0 };         /* as the titles of the menus */
 static const Place kPauseLine = { 5.8f, 8, 2.426f, 0, 2.5f };
-static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
+/* Black bars and flashes: a little past the edge, or a line of the scene remains there. */
+static const Place kRaceFull = { -1.5f, -1.5f, 2.516f, 0 };
+static const Place kHalfFull[2] = { { -1.5f, -1, 2.516f, 2, 1.2552f }, { -1.5f, 239, 2.516f, 2, 1.2604f } };
 
 #define CONTROLS_TABS_TOP 116.0f
 #define FOOTER_TOP 168.0f       /* button hints on the lower screen */
@@ -547,7 +549,7 @@ static const Place *choose(const Box *b, s32 layer) {
         if (sObject == OBJECT_CONTINUE) return sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
         if ((sObject == OBJECT_STAR_PROMPT_1 || sObject == OBJECT_STAR_PROMPT_2) && b->x1 < 64.0f && b->y0 > 130.0f
             && (sCurrent & (HUD_RACE_TIMER | HUD_MISSION))) return &kRacePrompt;
-        return &kFull;
+        return w >= 250.0f ? &kRaceFull : &kFull;
     }
     if (sMerged >= HALF) {
         /* The black bar of a player who has finished would cut through the clock and "hurry up", which

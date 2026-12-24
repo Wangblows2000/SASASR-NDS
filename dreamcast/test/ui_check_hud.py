@@ -13,6 +13,7 @@ It decodes all sprites, puts them through the regions of gfx2d_layout.c as gfx2d
   overlap  two groups of elements that cover each other (item, position, panels, map with its icons)
   margin   opaque pixels outside the part of the picture that a television shows, 24 at the sides, 20 above and
            below; with two views also at the line between them
+  stray    in the photograph NAME.png, a line at an edge of the picture that a black bar leaves open
 The return value is the number of reports."""
 import re
 import struct
@@ -223,6 +224,23 @@ def check(p, verbose):
     return out
 
 
+def strays(path):
+    """lines beside black bars: black from the third pixel on, not black before it"""
+    im = Image.open(path).convert("L")
+    w, h = im.size
+    px, out = im.load(), []
+    def dark(points):
+        points = list(points)
+        return sum(px[q] < 10 for q in points) > 0.97 * len(points)
+    for name, line in (("top", lambda k: ((x, k) for x in range(8, w - 8))), ("bottom", lambda k: ((x, h - 1 - k) for x in range(8, w - 8))),
+                       ("left", lambda k: ((k, y) for y in range(5, 18))), ("right", lambda k: ((w - 1 - k, y) for y in range(5, 18)))):
+        if all(dark(line(k)) for k in range(3, 7)):
+            open_lines = [k for k in range(3) if not dark(line(k))]
+            if open_lines:
+                out.append(f"stray: {len(open_lines)} open line(s) beside the black bar at the {name} edge")
+    return out
+
+
 def main():
     a = sys.argv[1:]
     if a[0] in ("--steps", "--steps-split"):
@@ -240,6 +258,9 @@ def main():
         if verbose:
             print(n)
         found = check(Picture(Path(a[0]) / n), verbose)
+        photo = Path(a[0]) / f"{n}.png"
+        if photo.exists():
+            found += strays(photo)
         total += len(found)
         for r in found:
             print(f"{n}: {r}")
