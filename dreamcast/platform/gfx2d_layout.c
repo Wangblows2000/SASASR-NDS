@@ -253,6 +253,7 @@ static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f,
 /* The button prompt of the all-star move in the lower left corner, where the race time is now. */
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
 static const Place kRacePrompt = { 0, -84, 2.5f, 0 };       /* the same with one view: above the times */
+static const Place kRaceContinue = { -215, 0, 2.5f, 0 };    /* "continue" in the flight before the race: left of the map */
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
 #define CONTROLS_TABS_TOP 116.0f
@@ -370,7 +371,10 @@ static const Place *choose(const Box *b, s32 layer) {
         const Place *p = kGroups[sGroup].place;
         return sKind == KIND_CONTROLS && p == &kFull ? &kControlsHint : p;
     }
-    if (!sMerged) return b->x1 < 64.0f && b->y0 > 130.0f ? &kRacePrompt : &kFull;
+    if (!sMerged) {
+        if (b->y0 <= 130.0f) return &kFull;
+        return b->x1 < 64.0f ? &kRacePrompt : b->x0 > 176.0f && b->y0 > 160.0f ? &kRaceContinue : &kFull;
+    }
     if (sMerged >= HALF) {
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
         return b->x1 < 64.0f && b->y0 > 130.0f ? &kHalfPrompt[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
