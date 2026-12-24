@@ -14,6 +14,7 @@
 #include "dc_platform.h"
 #include "dc_vram.h"
 #include "gfx3d.h"
+#include "hires.h"
 #include <dc/sq.h>
 #include <string.h>
 
@@ -507,12 +508,6 @@ static void decode_row(Layer *l, int ty, u16 *out) {
     l->rows = rows;
 }
 
-static void free_layer_slot(Layer *l, int i) {
-    if (l->vram[i]) pvr_mem_free(l->vram[i]);
-    l->vram[i] = NULL;
-    l->bytes[i] = 0;
-}
-
 /* Adds 8 decoded lines to the box of visible pixels. */
 static void grow_box(Layer *l, const u16 *line, int y) {
     for (int i = 0; i < 8; i++, y++, line += l->w) {
@@ -527,6 +522,36 @@ static void grow_box(Layer *l, const u16 *line, int y) {
     }
 }
 
+/* The enlarged picture of a layer. The first one is found by the layer as a whole, so it is composed twice. */
+static const HiresTex *enlarged_layer(Layer *l) {
+    static u32 missed[2][4];            /* picture in which a layer was not found: a changing text costs this once */
+    u32 *last = &missed[l->engine][l->bg];
+    HiresKey k;
+    if (sFrame - *last < 60) { *last = sFrame; return NULL; }
+    hires_begin(&k, 2, 7, l->w, l->h, 0);
+    for (int ty = 0; ty < l->h / 8; ty++) {
+        decode_row(l, ty, sRow[0]);
+        grow_box(l, sRow[0], ty * 8);
+        for (int i = 0; i < l->w * 8; i++) if (sRow[0][i]) sRow[0][i] = to_1555(sRow[0][i]) | OPAQUE;
+        hires_add(&k, sRow[0], l->w * 16);
+    }
+    const HiresTex *t = hires_find(&k);
+    if (!t) *last = sFrame;
+    return t;
+}
+
+static void enlarged_header(pvr_poly_hdr_t *hdr, const HiresTex *t, pvr_ptr_t vram, bool clamp) {
+    if (t->copy) pvr_txr_load((const void *)(uintptr_t)t->at, vram, t->bytes);
+    texture_header(hdr, (pvr_ptr_t)(uintptr_t)t->at, 1 << t->w, 1 << t->h, PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_TWIDDLED, clamp);
+    hdr->mode3 = hires_mode3(t, t->copy ? vram : NULL);
+}
+
+static void free_layer_slot(Layer *l, int i) {
+    if (l->vram[i]) pvr_mem_free(l->vram[i]);
+    l->vram[i] = NULL;
+    l->bytes[i] = 0;
+}
+
 int dc_background_bounds(int engine, int bg, int out[4]) {
     const Layer *l = &sLayers[engine][bg];
     if (!l->valid || l->box[3] == 0) return 0;
@@ -534,21 +559,35 @@ int dc_background_bounds(int engine, int bg, int out[4]) {
     return 1;
 }
 
+static void start_layer(Layer *l) {
+    l->rows = 0;
+    l->box[0] = l->w, l->box[1] = l->h, l->box[2] = l->box[3] = 0;
+}
+
 static bool build_layer(Layer *l) {
     u32 bytes = l->w * l->h * 2;
+    const HiresTex *t = NULL;
     /* Another slot than the one the PVR is reading, unless that one is no longer in use. */
     if (l->valid && sFrame - l->used_frame < IDLE_FRAMES) l->cur ^= 1;
     dc_wait_render();
+    for (int i = 0; i < 256; i++) sPal[i] = to_1555(dc_pal_bg[l->engine][i]) | OPAQUE;
+    if (hires_on) {
+        start_layer(l);
+        t = enlarged_layer(l);
+        if (t) bytes = t->copy ? t->bytes : 0;
+    }
     if (l->bytes[l->cur] != bytes) {
         free_layer_slot(l, l->cur);
-        l->vram[l->cur] = pvr_mem_malloc(bytes);
-        if (!l->vram[l->cur]) return false;
+        l->vram[l->cur] = bytes ? pvr_mem_malloc(bytes) : NULL;
+        if (bytes && !l->vram[l->cur]) return false;
         l->bytes[l->cur] = bytes;
     }
     pvr_ptr_t vram = l->vram[l->cur];
-    for (int i = 0; i < 256; i++) sPal[i] = to_1555(dc_pal_bg[l->engine][i]) | OPAQUE;
-    l->rows = 0;
-    l->box[0] = l->w, l->box[1] = l->h, l->box[2] = l->box[3] = 0;
+    if (t) {
+        enlarged_header(&l->hdr, t, vram, false);
+        goto built;
+    }
+    start_layer(l);
     int w = l->w, last = l->h / 8 - 1;
     u16 *prev = NULL, *cur = sRow[0], *next = sRow[1];
     decode_row(l, 0, cur);
@@ -565,6 +604,7 @@ static bool build_layer(Layer *l) {
         next = spare;
     }
     texture_header(&l->hdr, vram, w, l->h, PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_TWIDDLED, false);
+built:
     l->stamp = l->checked = dc_vram_stamp;
     l->built_frame = sFrame;
     l->valid = true;
@@ -674,13 +714,14 @@ static bool sprite_changed(const Sprite *s) {
         || rows_changed(dc_stamp_pal_obj[s->engine], s->rows, s->stamp);
 }
 
-/* An entry whose texture memory the PVR no longer reads, with room for the given size. */
+/* An entry whose texture memory the PVR no longer reads, with room for the given size (0: it has an enlarged
+ * picture, which lies elsewhere). */
 static Sprite *new_sprite(u32 bytes) {
     Sprite *empty = NULL, *oldest = NULL;
     dc_wait_render();
     for (int i = 0; i < SPRITE_TEXTURES; i++) {
         Sprite *s = &sSprites[i];
-        if (!s->vram) {
+        if (!s->vram && s->key == KEY_NONE) {
             empty = s;
         } else if (sFrame - s->used_frame >= IDLE_FRAMES) {
             if (s->key == KEY_NONE && s->bytes == bytes) return s;
@@ -690,11 +731,12 @@ static Sprite *new_sprite(u32 bytes) {
     if (!empty && oldest) {
         forget_sprite(oldest);
         if (oldest->bytes == bytes) return oldest;
-        pvr_mem_free(oldest->vram);
+        if (oldest->vram) pvr_mem_free(oldest->vram);
         oldest->vram = NULL;
         empty = oldest;
     }
     if (!empty) return NULL;
+    if (!bytes) { empty->bytes = 0; return empty; }
     empty->vram = pvr_mem_malloc(bytes);
     if (!empty->vram && oldest && oldest->vram) {   /* texture memory is full: give back all idle ones */
         for (int i = 0; i < SPRITE_TEXTURES; i++) {
@@ -766,6 +808,27 @@ static void build_sprite(Sprite *s, const ObjLayout *o, u32 pal) {
     texture_header(&s->hdr, s->vram, w, h, PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_TWIDDLED, true);
 }
 
+/* The enlarged picture of a sprite, or NULL. */
+static const HiresTex *__attribute__((noinline)) enlarged_sprite(int engine, const ObjLayout *o, u32 pal, int w, int h) {
+    const u8 *mem = dc_vram_obj[engine];
+    u32 mask = sizeof dc_vram_obj[0] - 1, line = o->bitmap ? w * 2 : w * (o->bpp8 ? 8 : 4), colors = 0;
+    u32 lines = o->bitmap ? h : h / 8, step = o->bitmap ? o->row / 8 : o->row;
+    HiresKey k;
+    hires_begin(&k, 1, o->bitmap ? 7 : o->bpp8 ? 4 : 3, w, h, !o->bitmap);
+    for (u32 y = 0; y < lines; y++) {
+        u32 at = (o->at + y * step) & mask;
+        if (at + line > sizeof dc_vram_obj[0]) return NULL;
+        hires_add(&k, mem + at, line);
+        for (u32 i = 0; i < line && !o->bitmap; i++) {
+            u32 v = mem[at + i];
+            if (!o->bpp8) v = (v & 15) > v >> 4 ? v & 15 : v >> 4;
+            if (v > colors) colors = v;
+        }
+    }
+    if (!o->bitmap) hires_add(&k, dc_pal_obj[engine] + (o->bpp8 ? 0 : pal * 16), (colors + 1) * 2);
+    return hires_find(&k);
+}
+
 static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
     u32 disp = REG32(engine, 0);
     u32 mode = (disp >> 4 & 7) | (disp >> 20 & 7) << 3;     /* mapping */
@@ -780,16 +843,20 @@ static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
         s = NULL;
     }
     if (!s) {
-        s = new_sprite(w * h * 2);
-        if (!s) return NULL;
         ObjLayout o = obj_layout(engine, a0, a2, w);
+        const HiresTex *t = hires_on ? enlarged_sprite(engine, &o, pal, w, h) : NULL;
+        s = new_sprite(!t ? w * h * 2 : t->copy ? t->bytes : 0);
+        if (!s) return NULL;
         s->engine = engine;
         s->w = w;
         s->h = h;
         s->at = o.at;
         s->size = o.row * (h / 8);
         s->stamp = dc_vram_stamp;
-        build_sprite(s, &o, pal);
+        if (t) {
+            enlarged_header(&s->hdr, t, s->vram, true);
+            s->rows = o.bitmap ? 0 : o.bpp8 ? 0xffff : 1u << pal;
+        } else build_sprite(s, &o, pal);
         s->key = key;
         s->next = sHash[hash_of(key)];
         sHash[hash_of(key)] = s;
@@ -1120,4 +1187,13 @@ void gfx2d_draw(void) {
     pvr_vertbuf_written(PVR_LIST_PT_POLY, sUsed[1]);
     collect_layers();
     collect_bitmap();
+}
+
+void gfx2d_forget(void) {
+    for (int i = 0; i < SPRITE_TEXTURES; i++) forget_sprite(&sSprites[i]);
+    for (int i = 0; i < 8; i++) {
+        Layer *l = &sLayers[i >> 2][i & 3];
+        if (l->valid && sFrame - l->used_frame < IDLE_FRAMES) l->cur ^= 1;
+        l->valid = false;
+    }
 }

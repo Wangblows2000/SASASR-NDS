@@ -254,6 +254,8 @@ typedef struct GfxTex {
     pvr_ptr_t vram;
     u32 mode3;          /* PVR header word */
     u8 kind;            /* TK_* */
+    u8 grow;            /* log2 of the enlargement (hires.c); vram may be NULL then */
+    bool mipmaps;
     u32 last_used;      /* frame number */
     u32 lo[3], hi[3];   /* source ranges: texels, 4x4 index data, palette */
 } GfxTex;
@@ -261,6 +263,7 @@ typedef struct GfxTex {
 GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt);    /* NULL: no texture memory left */
 void gfx3d_tex_init(void);
 void gfx3d_tex_frame_begin(void);
+void gfx3d_tex_forget(void);            /* makes all textures again at their next use */
 void gfx3d_tex_check(void);             /* drops what was made before the last writes to texture memory */
 void gfx3d_tex_keep(void);              /* the last picture is shown again: keep its textures */
 

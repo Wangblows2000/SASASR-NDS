@@ -5,6 +5,7 @@
  * source memory changes. Dropped textures stay in video memory for two more frames, because the
  * PVR may still be drawing a frame that uses them. */
 #include "gfx3d.h"
+#include "hires.h"
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
@@ -287,16 +288,21 @@ static void invalidate(u32 space, u32 lo, u32 hi) {
     ge.hdr_dirty = true;
 }
 
+void gfx3d_tex_forget(void) {
+    invalidate(0, 0, sizeof dc_vram_tex);
+    invalidate(1, 0, sizeof dc_vram_texpltt);
+}
+
 void gfx3d_tex_check(void) {
     if (sGeneration != dc_tex_generation) {     /* written without the GX_Load* functions */
         sGeneration = dc_tex_generation;
-        invalidate(0, 0, sizeof dc_vram_tex);
-        invalidate(1, 0, sizeof dc_vram_texpltt);
+        gfx3d_tex_forget();
     }
 }
 
 void gfx3d_tex_frame_begin(void) {
     free_retired(3);
+    hires_frame();
     gfx3d_tex_check();
 }
 
@@ -328,6 +334,39 @@ static void set_ranges(GfxTex *e, const Source *s) {
     }
 }
 
+/* The enlarged picture of a texture, or NULL. */
+static const HiresTex *__attribute__((noinline)) enlarged(const Source *s, const GfxTex *ranges) {
+    HiresKey k;
+    u32 size = ranges->hi[0] - ranges->lo[0], colors = 0;
+    hires_begin(&k, 0, s->fmt, s->w, s->h, s->clear0 && s->fmt >= 2 && s->fmt <= 4);
+    if (s->addr + size > sizeof dc_vram_tex) return NULL;
+    const u8 *p = &dc_vram_tex[s->addr], *end = p + size;
+    hires_add(&k, p, size);
+    if (s->fmt == 5) {
+        static const u8 used[4] = { 3, 2, 4, 2 };
+        const u16 *info = (const u16 *)&dc_vram_tex[block_info(s->addr)];
+        for (u32 i = 0; i < size / 4; i++) {
+            u32 n = (info[i] & 0x3fff) * 2 + used[info[i] >> 14];
+            if (n > colors) colors = n;
+        }
+        hires_add(&k, info, size / 2);
+    } else if (s->fmt != 7) {
+        for (; p < end; p++) {
+            u32 v = *p, n;
+            if (s->fmt == 2) {
+                n = v & 3;
+                for (u32 i = 2; i < 8; i += 2) if ((v >> i & 3) > n) n = v >> i & 3;
+            } else if (s->fmt == 3) n = (v & 15) > v >> 4 ? v & 15 : v >> 4;
+            else n = s->fmt == 1 ? v & 31 : s->fmt == 6 ? v & 7 : v;
+            if (n > colors) colors = n;
+        }
+        colors++;
+    }
+    if (s->pltt + colors * 2 > sizeof dc_vram_texpltt) return NULL;
+    hires_add(&k, &dc_vram_texpltt[s->pltt], colors * 2);
+    return hires_find(&k);
+}
+
 static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32 pltt) {
     static Source s;
     s.fmt = key >> 26 & 7;
@@ -342,15 +381,36 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
         if (s.clear0) s.pal[0] = 0;
     }
 
+    GfxTex *e = calloc(1, sizeof *e);
+    if (!e) return NULL;
+    e->key = key;
+    e->pltt = pltt;
+    set_ranges(e, &s);
+    if (hires_on) {
+        const HiresTex *t = enlarged(&s, e);
+        if (t) {
+            if (t->copy) {
+                while (!(e->vram = pvr_mem_malloc(t->bytes)))
+                    if (!evict_one()) { free(e); return NULL; }
+                pvr_txr_load((const void *)(uintptr_t)t->at, e->vram, t->bytes);
+            }
+            e->mode3 = hires_mode3(t, e->vram);
+            e->kind = t->kind;
+            e->grow = t->grow;
+            e->mipmaps = (t->mode & HM_MIPMAP) != 0;
+            e->next = *head;
+            *head = e;
+            return e;
+        }
+    }
+
     u32 bytes = s.w * s.h * 2;
     if (bytes > sStageSize) {
         free(sStage);
         sStage = memalign(32, bytes);
         sStageSize = sStage ? bytes : 0;
-        if (!sStage) return NULL;
+        if (!sStage) { free(e); return NULL; }
     }
-    GfxTex *e = calloc(1, sizeof *e);
-    if (!e) return NULL;
     while (!(e->vram = pvr_mem_malloc(bytes)))
         if (!evict_one()) { free(e); return NULL; }
     e->kind = decode(&s, (u16 *)sStage);
@@ -361,9 +421,6 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
         .pixel_mode = s.fmt == 1 || s.fmt == 6 ? PVR_PIXEL_MODE_ARGB4444 : PVR_PIXEL_MODE_ARGB1555,
     };
     memcpy(&e->mode3, &m, 4);
-    e->key = key;
-    e->pltt = pltt;
-    set_ranges(e, &s);
     e->next = *head;
     *head = e;
     return e;

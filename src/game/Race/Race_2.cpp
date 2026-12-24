@@ -40,6 +40,7 @@
 #include "libs/NitroSDK/os/os_reset.h"
 #ifdef PLATFORM_DC
 #include "local_session.h"
+extern "C" void hires_drop(void);           /* platform/hires.c */
 #endif
 
 typedef struct Ent94_020316f4 Ent94_020316f4;
@@ -199,6 +200,7 @@ void Race_Shutdown(UnkStruct_02030cd8_Race_Shutdown *o)
     void *p;
 #ifdef PLATFORM_DC
     LocalSplit_Shutdown();
+    hires_drop();
 #endif
     if ((*(UnkObj_02030cd8 * *)&sWeatherParticles) != NULL) {
         (*(UnkObj_02030cd8 * *)&sWeatherParticles)->v1();

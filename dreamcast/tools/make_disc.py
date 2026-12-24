@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Build the disc image build/dc/gdi/sasr.gdi, or with --cdi the burnable build/dc/sasr.cdi.
 
+--hires adds the enlarged textures that pack_textures.py has written to build/dc/hires/pack and writes
+build/dc/sasr-hires.cdi, with --gdi build/dc/gdi-hires/sasr.gdi for the emulator. The usual images never hold them.
+
 Input: build/dc/sasr.elf and the tree build/dc/disc/. Needs the KOS environment (dreamcast/env.sh)
 and genisoimage. The images contain game data from the user's ROM: they are git-ignored."""
 import os
@@ -82,8 +85,8 @@ def iso(out, boot, ip, lba):
     (tree / "1ST_READ.BIN").unlink()
 
 
-def gdi(boot, ip):
-    d = B / "gdi"
+def gdi(boot, ip, name="gdi"):
+    d = B / name
     d.mkdir(exist_ok=True)
     # Tracks 1 and 2 are the short low-density area; the game never reads them.
     (d / "track01.iso").write_bytes(bytes(2048 * 600))
@@ -93,9 +96,9 @@ def gdi(boot, ip):
     return d / "sasr.gdi"
 
 
-def make_cdi(raw, ip):
+def make_cdi(raw, ip, name="sasr.cdi"):
     """For CD-R. The start-up program of the console unscrambles the first file of a CD."""
-    boot, image, out = B / "1st_read.scrambled", B / "cdi.iso", B / "sasr.cdi"
+    boot, image, out = B / "1st_read.scrambled", B / "cdi.iso", B / name
     run(tool("scramble"), raw, boot)
     iso(image, boot, ip, cdi.START)
     sectors = cdi.write(image, out)
@@ -126,7 +129,24 @@ Game Title    : {TITLE}
 """)
     ip = B / "IP.BIN"
     run(tool("makeip"), "-f", cfg, ip) if not ip.exists() else None
-    if "--cdi" in sys.argv[1:]:
+    pack = B / "disc/data/hires"
+    shutil.rmtree(pack, ignore_errors=True)         # of a run that was stopped
+    if "--hires" in sys.argv[1:]:
+        files = sorted((B / "hires/pack").glob("*.hrp"))
+        if not files:
+            sys.exit("no enlarged textures: run upscale_textures.py and pack_textures.py first")
+        pack.mkdir()
+        try:
+            for f in files:
+                shutil.copy(f, pack)
+            print(f"{len(files)} files with enlarged textures, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB")
+            if "--gdi" in sys.argv[1:]:
+                print(gdi(raw, ip, "gdi-hires"))
+            else:
+                make_cdi(raw, ip, "sasr-hires.cdi")
+        finally:
+            shutil.rmtree(pack)
+    elif "--cdi" in sys.argv[1:]:
         make_cdi(raw, ip)
     else:
         print(gdi(raw, ip))

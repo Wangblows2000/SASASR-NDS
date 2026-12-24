@@ -44,6 +44,7 @@ void gfx3d_forget_range(const void *start, u32 size); /* memory with display lis
 
 /* --- 2D (gfx2d.c) ----------------------------------------------------------------------------- */
 void gfx2d_init(void);
+void gfx2d_forget(void);             /* makes all textures again at their next use */
 void gfx2d_draw(void);               /* called by dc_frame_end */
 
 /* --- sound (snd.c) ---------------------------------------------------------------------------- */

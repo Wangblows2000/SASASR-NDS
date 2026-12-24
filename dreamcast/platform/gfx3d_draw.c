@@ -83,6 +83,12 @@ static GfxTex *__attribute__((noinline)) update_header(void) {
         h.m2.u_flip = (ge.teximage & 0x50000) == 0x50000;
         h.m2.v_flip = (ge.teximage & 0xa0000) == 0xa0000;
         h.mode3 = tex->mode3;
+        if (tex->grow) {                /* the coordinates count whole textures, so only the size changes */
+            h.m2.u_size += tex->grow;
+            h.m2.v_size += tex->grow;
+            /* Half a step sharper than usual: far parts keep the detail that the original texture shows there. */
+            if (tex->mipmaps) h.m2.mip_bias = PVR_MIPBIAS_0_50;
+        }
     }
     sHdr[0] = h.cmd; sHdr[1] = h.mode1; sHdr[2] = h.mode2; sHdr[3] = h.mode3;
     return tex;
