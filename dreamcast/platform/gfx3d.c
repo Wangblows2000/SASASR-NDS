@@ -208,6 +208,7 @@ static void update_view(void) {
     mtx_mul(ge.view, ge.proj, port);
 
     ge.lim[0] = l; ge.lim[1] = r; ge.lim[2] = t; ge.lim[3] = b;
+    memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* The hardware clips at the edge of the picture; only inner edges need geometric clipping. */
     ge.cut[0] = l > 0.5f ? l : l - far;
     ge.cut[1] = r < 639.5f ? r : r + far;

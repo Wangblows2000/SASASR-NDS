@@ -191,7 +191,25 @@ enum { BOX_OUTSIDE, BOX_INSIDE, BOX_CLIP };     /* inside: or a bit over the edg
 typedef struct { float lim[4], size[6]; } GfxRange;         /* for batch_sphere */
 void gfx3d_set_range(GfxRange *r, float grow);  /* grow: how much the position matrix changes lengths */
 u32 gfx3d_classify(const float *box, const GfxRange *r);    /* center[3], extent[3], radius */
-void gfx3d_run_batch(const DlVert *v, u32 n, u32 kind, const u32 *colors);
+typedef struct { const DlVert *v, *end; } GfxPart;                      /* a list of them ends with v == NULL */
+/* A vertex for the PVR. */
+typedef struct { u32 flags; float x, y, z, u, v; u32 argb, oargb; } OutVert;
+
+/* Parameters of the loops in gfx3d_vtx.s. */
+typedef struct {
+    GfxPart *part;
+    const DlVert *v;
+    OutVert *d;
+    u32 color, mask;
+    float us, vs, zs;
+    float lim[4];                   /* ge.lim */
+    u32 any, all;
+    const DlVert *next;
+} VtxRun;
+extern VtxRun gfx3d_vtx;
+void vtx_run_all(VtxRun *r);
+void vtx_run_all_tab(VtxRun *r);
+void gfx3d_run_batch(GfxPart *part, u32 n, u32 kind, const u32 *colors);
 u32 *gfx3d_skin_begin(u32 n);                   /* returns the place for the colours of a group */
 void gfx3d_skin_group(const DlVert *v, u32 n);
 void gfx3d_skin_keep(const DlVert *v, const u32 *tags, u32 n);

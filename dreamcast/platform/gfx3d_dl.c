@@ -253,6 +253,49 @@ static void compile_mixed(Compiler *c, Reader *r, u32 type) {
     }
 }
 
+/* Brings strips that face the same way together, so that the ones that face away from the camera are left out
+ * in one piece (vtx_front). Only for polygons whose order does not matter. */
+static void sort_strips(DlVert *v, u32 *ops, u32 n) {
+    static float normal[BATCH_VERTS / 3 + 1][3];
+    static DlVert copy[BATCH_VERTS];
+    static u16 start[BATCH_VERTS / 3 + 1], length[BATCH_VERTS / 3 + 1];
+    u32 count = 0;
+    if (n < 3) return;
+    for (u32 s = 0; s < n; s++) {
+        float *m = normal[s];
+        start[s] = (u16)count;
+        length[s] = (u16)(ops[s] & 0x0fffffff);
+        m[0] = m[1] = m[2] = 0.0f;
+        for (u32 i = 2; i < length[s]; i++) {
+            const DlVert *a = &v[count + i - 2], *b = a + 1, *c = a + 2;
+            float e[3] = { b->x - a->x, b->y - a->y, b->z - a->z }, f[3] = { c->x - a->x, c->y - a->y, c->z - a->z };
+            float k = i & 1 ? -1.0f : 1.0f;
+            m[0] += k * (e[1] * f[2] - e[2] * f[1]);
+            m[1] += k * (e[2] * f[0] - e[0] * f[2]);
+            m[2] += k * (e[0] * f[1] - e[1] * f[0]);
+        }
+        float l = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
+        l = l > 0.0f ? frsqrt(l) : 0.0f;
+        m[0] *= l; m[1] *= l; m[2] *= l;
+        count += length[s];
+    }
+    memcpy(copy, v, count * sizeof *v);
+    for (u32 s = 0, last = 0; s < n; s++) {     /* always the nearest direction of those that are left */
+        u32 best = 0;
+        float most = -4.0f;
+        for (u32 i = 0; i < n; i++) {
+            if (!length[i]) continue;
+            float k = normal[i][0] * normal[last][0] + normal[i][1] * normal[last][1] + normal[i][2] * normal[last][2];
+            if (k > most) { most = k; best = i; }
+        }
+        memcpy(v, &copy[start[best]], length[best] * sizeof *v);
+        v += length[best];
+        ops[s] = OP(DP_STRIP, length[best]);
+        length[best] = 0;
+        last = best;
+    }
+}
+
 /* Makes a batch of the strips of ops[0..n), which have DlVert.col words as colours. */
 static u32 *write_batch(u32 *out, DlVert *v, const u32 *ops, u32 n) {
     DlBatch *b = (DlBatch *)(out + 1);
@@ -330,7 +373,7 @@ static u32 *drop_unused_colors(u32 *ops, u32 *end, const DlVert *v) {
 
 /* Turns the primitives with matrix changes that begin at *op into one DlSkin when nothing else changes
  * between their vertices. Moves *op and *verts on. Returns the end of the output, NULL if not possible. */
-static u32 *write_skin(u32 *out, const u32 **op, const u32 *end, DlVert **verts, const u32 *dl) {
+static u32 *write_skin(u32 *out, u32 **op, const u32 *end, DlVert **verts, const u32 *dl) {
     static struct { u16 group, place, color; } where[DL_GATHER_MAX];     /* color: vertex or DL_LOOSE that it has the colour of */
     static u8 strip_size[DL_GATHER_MAX];
     static DlLoose loose[DL_LOOSE_MAX];
@@ -426,12 +469,13 @@ static u32 *write_skin(u32 *out, const u32 **op, const u32 *end, DlVert **verts,
     memcpy(v, sorted, s.n * sizeof *v);
     free(sorted);
     *verts = v + s.n;
-    *op = o;
+    *op += o - *op;
     return w;
 }
 
 /* Copies the operations, joining strips and skins. Returns the end of the output. */
-static u32 *join_strips(u32 *out, const u32 *op, const u32 *end, DlVert *v, const u32 *dl) {
+static u32 *join_strips(u32 *out, u32 *op, const u32 *end, DlVert *v, const u32 *dl) {
+    u32 tex = 1u << 26, attr = 0;       /* not known: as if translucent */
     while (op < end) {
         u32 kind = *op >> 28, count = 0, n = 0;
         if (kind == DP_MIX_BEGIN) {
@@ -441,6 +485,8 @@ static u32 *join_strips(u32 *out, const u32 *op, const u32 *end, DlVert *v, cons
         if (kind != DP_STRIP) {
             u32 a = *op++ & 0x0fffffff, cmd = kind == DP_CMD ? a >> 20 : 0;
             if (kind == DP_VERTS || kind == DP_MIX_VERTS) v += a;
+            if (cmd == 0x2a) tex = dl[a & 0xfffff];
+            if (cmd == 0x29) attr = dl[a & 0xfffff];
             kind = cmd == 0x2a ? DP_TEXTURE : cmd == 0x2b ? DP_PALETTE : cmd == 0x29 ? DP_ATTR
                  : cmd == 0x14 ? DP_RESTORE : kind;
             *out++ = OP(kind, kind >= DP_TEXTURE ? a & 0xfffff : a);
@@ -448,6 +494,8 @@ static u32 *join_strips(u32 *out, const u32 *op, const u32 *end, DlVert *v, cons
         }
         while (op + n < end && op[n] >> 28 == DP_STRIP && (!n || count + (op[n] & 0x0fffffff) <= BATCH_VERTS))
             count += op[n++] & 0x0fffffff;
+        u32 format = tex >> 26 & 7;
+        if (format != 1 && format != 6 && (attr >> 16 & 31) == 31 && count <= BATCH_VERTS) sort_strips(v, op, n);
         out = write_batch(out, v, op, n);
         op += n;
         v += count;

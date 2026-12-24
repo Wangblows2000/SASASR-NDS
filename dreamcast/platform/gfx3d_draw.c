@@ -200,7 +200,6 @@ void gfx3d_begin_prim(void) {
 
 /* --- vertex output ----------------------------------------------------------------------------------- */
 
-typedef struct { u32 flags; float x, y, z, u, v; u32 argb, oargb; } OutVert;
 
 static inline void put_vertex(OutVert *d, u32 flags, float x, float y, float z, float u, float v, u32 argb, u32 oargb) {
     arch_dcache_alloc_line_with_value(d, flags);
@@ -433,19 +432,9 @@ void gfx3d_imm_end(void) {
 
 /* --- compiled strips ------------------------------------------------------------------------------------- */
 
-typedef struct {
-    const DlVert *v, *end;
-    OutVert *d;
-    u32 color, mask;
-    float us, vs, zs;
-    float lim[4];
-    u32 any, all;
-    const DlVert *next;
-} VtxRun;
+VtxRun gfx3d_vtx __attribute__((aligned(32))) = { .zs = GFX_ZSCALE, .mask = OC_ALL };
 
 /* gfx3d_vtx.s */
-void vtx_run_all(VtxRun *r);
-void vtx_run_all_tab(VtxRun *r);
 int vtx_run_test(VtxRun *r);
 int vtx_run_test_tab(VtxRun *r);
 
@@ -892,34 +881,32 @@ void gfx3d_mixed_end(void) {
     else assemble_polygons(sStage, n, sMixType == 0 ? 3 : 4);
 }
 
-/* Transforms a batch that is not outside. colors: table for the numbers in DlVert.col, or NULL. */
-void gfx3d_run_batch(const DlVert *v, u32 n, u32 kind, const u32 *colors) {
-    static VtxRun r __attribute__((aligned(32)));
+/* Transforms parts of a batch that is not outside. n: at least the number of its vertices. colors: table for the
+ * numbers in DlVert.col, or NULL. */
+void gfx3d_run_batch(GfxPart *part, u32 n, u32 kind, const u32 *colors) {
     bool matrix = full_matrix();
     u32 drawn = 0;
+    VtxRun *r = &gfx3d_vtx;
 
-    r.v = v;
-    r.end = v + n;
-    r.us = matrix ? 1.0f : ge.uv[0];
-    r.vs = matrix ? 1.0f : ge.uv[4];
-    r.zs = GFX_ZSCALE;
-    r.color = colors ? (u32)(uintptr_t)colors : ge.alpha;
-    memcpy(r.lim, ge.lim, sizeof r.lim);
-    r.mask = OC_ALL;
+    r->part = part;
+    r->us = matrix ? 1.0f : ge.uv[0];
+    r->vs = matrix ? 1.0f : ge.uv[4];
+    r->color = colors ? (u32)(uintptr_t)colors : ge.alpha;
     for (;;) {
-        OutVert *start = r.d = (OutVert *)ge.out->p;
-        if (no_room(start + (r.end - r.v))) break;
+        OutVert *start = r->d = (OutVert *)ge.out->p;
+        if (no_room(start + n)) break;
         int stopped = 0;
-        if (kind != BOX_CLIP) (colors ? vtx_run_all_tab : vtx_run_all)(&r);
-        else stopped = (colors ? vtx_run_test_tab : vtx_run_test)(&r);
-        if (matrix) finish_uv(start, r.d);
-        ge.out->p = (u8 *)r.d;
-        drawn += (u32)(r.d - start);
+        if (kind != BOX_CLIP) (colors ? vtx_run_all_tab : vtx_run_all)(r);
+        else stopped = (colors ? vtx_run_test_tab : vtx_run_test)(r);
+        if (matrix) finish_uv(start, r->d);
+        ge.out->p = (u8 *)r->d;
+        drawn += (u32)(r->d - start);
         if (!stopped) break;
         /* Codes of the sides mean nothing for vertices behind the eye. */
-        if (!(r.all & OC_NEAR) && (r.any & OC_NEAR || !r.all)) strip_clip(r.v, r.next, colors);
-        r.v = r.next;
-        if (r.v == r.end) break;
+        if (!(r->all & OC_NEAR) && (r->any & OC_NEAR || !r->all)) strip_clip(r->v, r->next, colors);
+        /* The rest of this part. */
+        if (r->next != r->part[-1].end) (--r->part)->v = r->next;
+        else if (!r->part->v) break;
     }
     ge.vtx_count += drawn;
     ge.poly_count += drawn / 2;
@@ -942,7 +929,10 @@ void gfx3d_batch(const DlBatch *b, const DlVert *v) {
         for (; i < n; i++) colors[i] = resolve_color(tags[i]) | ge.alpha;
     }
     if (ge.special) batch_special(v, v + b->n, tags, colors);
-    else gfx3d_run_batch(v, b->n, kind, tags ? colors : NULL);
+    else {
+        GfxPart part[2] = { { v, v + b->n }, { NULL, NULL } };
+        gfx3d_run_batch(part, b->n, kind, tags ? colors : NULL);
+    }
 }
 
 /* --- frame ------------------------------------------------------------------------------------------------- */

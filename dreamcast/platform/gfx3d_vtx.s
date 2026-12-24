@@ -1,7 +1,7 @@
 ! Vertex loops for the compiled strips of gfx3d_dl.c. XMTRX holds the clip matrix (outputs x, y, w,
 ! z + w, see gfx3d.h). r4 points to a VtxRun:
-!   0 v      in: first vertex (DlVert)       out: strip that needs clipping
-!   4 end    in: end of the vertices         out: unchanged
+!   0 parts  runs of vertices to draw: first DlVert, end; 0 behind the last   out: behind the current one
+!   4 v      out: strip that needs clipping
 !   8 d      in: first output line           out: end of the output
 !  12 color  polygon alpha, or the table of finished colours
 !  16 mask   outcode bits that need the clipping code (vtx_run_test only)
@@ -20,7 +20,8 @@
 	mov.l	r10, @-r15
 	mov.l	r11, @-r15
 	mov	#28, r0
-	mov.l	@(4,r4), r6
+	mov.l	r12, @-r15
+	mov.l	@r4, r12
 	mov.l	@(8,r4), r5
 	fmov.s	@(r0,r4), fr8
 	mov	#20, r0
@@ -111,9 +112,10 @@
 	fmov.s	fr14, @-r15
 	fmov.s	fr15, @-r15
 	mov.l	r4, @-r15
-	mov.l	@r4, r4
-	add	#16, r6			! the loop reads ahead
+4:	mov.l	@r12+, r4
+	mov.l	@r12+, r6
 	fmov.s	@r4+, fr0
+	add	#16, r6			! the loop reads ahead
 	fmov.s	@r4+, fr1
 	fmov.s	@r4+, fr2
 	fldi1	fr3
@@ -133,12 +135,16 @@
 	TURN	\tab, fr12, fr13, fr14, fr10, fr11, fr0, fr1, fr2, fr3, fr4, fr5, fv0
 	bf/s	1b
 	add	#28, r5
-2:	mov.l	@r15+, r4
+2:	mov.l	@r12, r0
+	tst	r0, r0
+	bf	4b
+	mov.l	@r15+, r4
 	mov.l	r5, @(8,r4)
 	fmov.s	@r15+, fr15
 	fmov.s	@r15+, fr14
 	fmov.s	@r15+, fr13
 	fmov.s	@r15+, fr12
+	mov.l	@r15+, r12
 	mov.l	@r15+, r11
 	mov.l	@r15+, r10
 	mov.l	@r15+, r9
@@ -155,7 +161,6 @@
 	.align	5
 \name:
 	ENTER
-	mov.l	r12, @-r15
 	mov.l	r13, @-r15
 	mov.l	r14, @-r15
 	fmov.s	fr12, @-r15
@@ -169,9 +174,12 @@
 	fmov.s	@r3+, fr11
 	fmov.s	@r3+, fr12
 	mov.l	@(16,r4), r0
-	mov.l	r0, @-r15		! 8: mask
-	mov.l	r4, @-r15		! 4: the VtxRun
-	mov.l	@r4, r4
+	mov.l	r0, @-r15		! 12: mask
+	mov.l	r4, @-r15		! 8: the VtxRun
+	mov.l	r12, @-r15		! 4: next of the parts
+	mov.l	@r12+, r4
+	mov.l	@r12+, r6
+	mov.l	r12, @r15
 	mov.l	r4, @-r15		! 0: start of the strip
 	mov	r5, r14
 	mov	#0, r12
@@ -246,7 +254,7 @@
 	bt/s	1b
 	and	r3, r13
 
-	mov.l	@(8,r15), r0		! end of a strip
+	mov.l	@(12,r15), r0		! end of a strip
 	tst	r0, r12
 	bf	4f
 	tst	r13, r13
@@ -258,20 +266,30 @@
 	cmp/hs	r6, r4
 	bf/s	1b
 	mov	#-1, r13
-	mov	#0, r0
-	bra	5f
-	mov.l	@(4,r15), r3
+	mov.l	@(4,r15), r3		! next part
+	mov.l	@r3+, r0
+	tst	r0, r0
+	bt	6f
+	mov.l	@r3+, r6
+	mov	r0, r4
+	mov.l	r3, @(4,r15)
+	bra	1b
+	mov.l	r4, @r15
+6:	bra	5f
+	mov.l	@(8,r15), r3
 
-4:	mov.l	@(4,r15), r3		! stop: give the strip to the caller
+4:	mov.l	@(8,r15), r3		! stop: give the strip to the caller
 	mov	r14, r5
 	mov.l	r4, @(56,r3)
 	mov.l	r12, @(48,r3)
 	mov.l	r13, @(52,r3)
 	mov.l	@r15, r0
+	mov.l	r0, @(4,r3)
+	mov.l	@(4,r15), r0
 	mov.l	r0, @r3
 	mov	#1, r0
 5:	mov.l	r5, @(8,r3)
-	add	#12, r15
+	add	#16, r15
 	fmov.s	@r15+, fr14
 	fmov.s	@r15+, fr13
 	fmov.s	@r15+, fr12
@@ -1021,3 +1039,74 @@ _mtx_use:
 	fmov	@r4+, xd14
 	rts
 	fschg
+
+! --- void vtx_front(FrontJob *j) ---
+! Leaves out the strips whose triangles all face away. r4: 0 the eye (x, y, z, 1), 16 parts to write (as in the
+! VtxRun), 20 first vertex, 24 faces: offset of the planes, then for each piece the number of its planes and its
+! size in bytes, all 16 bits, 0 at the end. A piece is visible when the eye is in front of one of its planes.
+	.section .text.gfx3d_vtx_front, "ax"
+	.globl	_vtx_front
+	.align	5
+_vtx_front:
+	mov.l	@(24,r4), r1
+	fldi0	fr8
+	mov.l	@(16,r4), r6
+	fschg
+	mov.l	@(20,r4), r7
+	fmov	@r4+, dr4
+	add	#-8, r6
+	fmov	@r4, dr6
+	mov	#0, r3			! end of the last part
+	mov.w	@r1+, r4
+	add	r1, r4			! planes
+	mov.w	@r1+, r0
+	.align	2
+1:	fmov	@r4+, dr0
+	mov.w	@r1+, r2
+	fmov	@r4+, dr2
+	mov	r0, r5
+	fipr	fv4, fv0
+	add	r7, r2			! end of the piece
+	mov.w	@r1+, r0
+	add	#-1, r5			! planes left
+	pref	@r4
+	tst	r5, r5
+	fcmp/gt	fr8, fr3
+	bf/s	3f
+	tst	r5, r5
+2:	shll2	r5			! visible: longer part or a new one
+	cmp/eq	r3, r7
+	shll2	r5
+	mov	r2, r3
+	bt/s	4f
+	add	r5, r4
+	add	#8, r6
+	mov.l	r7, @r6
+4:	mov.l	r2, @(4,r6)
+	tst	r0, r0
+	bf/s	1b
+	mov	r2, r7
+	bra	6f
+	add	#8, r6
+
+3:	bf	5f
+	tst	r0, r0			! faces away
+	bf/s	1b
+	mov	r2, r7
+	bra	6f
+	add	#8, r6
+
+5:	fmov	@r4+, dr0		! the next plane
+	add	#-1, r5
+	fmov	@r4+, dr2
+	fipr	fv4, fv0
+	pref	@r4
+	fcmp/gt	fr8, fr3
+	bf/s	3b
+	tst	r5, r5
+	bra	2b
+	nop
+
+6:	fschg
+	rts
+	mov.l	r0, @r6

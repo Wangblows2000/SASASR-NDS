@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define DL_FACES_MAX 192
 #define NONE 0xffffu                /* no word of the list: the register is as it was before */
 enum { R_TEX, R_PLTT, R_ATTR, R_DIF, R_SPE, R_COUNT };
 enum { TM_LIVE, TM_IDENTITY, TM_LOAD };     /* texture matrix: as before the list, identity, word at[R_COUNT] */
@@ -57,6 +58,7 @@ typedef struct {
     u32 keep_at;
     const void *src;                /* DlBatch or DlSkin */
     u32 groups;                     /* first group of a skin */
+    const u16 *faces;               /* planes of the strips for vtx_front, or NULL */
 } __attribute__((aligned(32))) Draw;
 enum { DRAW_BATCH, DRAW_SKIN };
 enum { KEEP_LIVE, KEEP_COLOR, KEEP_DIFFUSE, KEEP_NORMAL, KEEP_SKIN };
@@ -81,7 +83,73 @@ struct GfxLinked {
 typedef struct {
     Draw *draw; Mat *mat; Node *node; u16 *group;
     u32 draws, mats, nodes, groups, lights;
+    u8 *faces; u32 face_bytes;
 } Lists;
+
+/* The planes of the strips of a batch, in the form of vtx_front. Triangles in the same plane share one, and a
+ * strip with many planes is always visible. Returns the size in bytes, 0 when nothing would ever be left out;
+ * p may be NULL. */
+#define MOST_PLANES 6
+#define SLACK 4.0f                  /* the eye must be this far behind a plane, in the units of the vertices */
+static bool same_plane(const float *p, const float *n, float d) {
+    return p[0] * n[0] + p[1] * n[1] + p[2] * n[2] > 0.999998f && __builtin_fabsf(p[3] - d) < SLACK * 0.5f;
+}
+
+static u32 write_faces(u16 *p, const DlVert *v, u32 n) {
+    static float plane[DL_FACES_MAX][4];
+    static u16 size[DL_FACES_MAX][2];
+    const DlVert *end = v + n;
+    u32 strips = 0, planes = 0;
+    bool useful = false;
+    while (v < end) {
+        const DlVert *start = v;
+        u32 first = planes;
+        bool round = false;
+        while (!(v++->col & DLV_END)) {}
+        if (strips == DL_FACES_MAX - 1 || planes + MOST_PLANES >= DL_FACES_MAX) return 0;
+        for (const DlVert *c = start + 2; c < v; c++) {
+            const DlVert *a = c - 2, *b = c - 1;
+            float e[3] = { b->x - a->x, b->y - a->y, b->z - a->z }, f[3] = { c->x - a->x, c->y - a->y, c->z - a->z };
+            float m[3] = { e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0] };
+            float l = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], d;
+            if (l < 0.5f) continue;             /* no area */
+            l = (c - start) & 1 ? -frsqrt(l) : frsqrt(l);
+            m[0] *= l; m[1] *= l; m[2] *= l;
+            d = SLACK - (m[0] * a->x + m[1] * a->y + m[2] * a->z);
+            u32 k = first;
+            while (k < planes && !same_plane(plane[k], m, d)) k++;
+            if (k < planes) continue;
+            if (planes - first == MOST_PLANES) { planes = first; round = true; break; }
+            plane[planes][0] = m[0]; plane[planes][1] = m[1]; plane[planes][2] = m[2]; plane[planes][3] = d;
+            planes++;
+        }
+        if (planes == first) {                  /* too many, or only triangles without area */
+            plane[planes][0] = plane[planes][1] = plane[planes][2] = 0.0f;
+            plane[planes++][3] = round ? 1.0f : -1.0f;
+        } else useful = true;
+        /* Belongs to the piece before when that has all of its planes. */
+        u32 same = 0, before = strips ? first - size[strips - 1][0] : first;
+        for (u32 i = first; i < planes; i++)
+            for (u32 k = before; k < first; k++)
+                if (same_plane(plane[k], plane[i], plane[i][3])) { same++; break; }
+        if (same && same == planes - first) {
+            size[strips - 1][1] += (u16)((v - start) * sizeof *v);
+            planes = first;
+            continue;
+        }
+        size[strips][0] = (u16)(planes - first);
+        size[strips++][1] = (u16)((v - start) * sizeof *v);
+    }
+    if (!useful) return 0;
+    u32 head = (2 + strips * 4 + 2 + 7) & ~7u;
+    if (p) {
+        *p++ = (u16)(head - 2);
+        memcpy(p, size, strips * 4);
+        p[strips * 2] = 0;
+        memcpy((u8 *)p + head - 2, plane, planes * 16);
+    }
+    return head + planes * 16;
+}
 
 /* Walks through the operations. With l->draw == NULL it only counts. */
 static bool walk(struct GfxLinked *f, Lists *l, const u32 *op, const u32 *end, const u32 *dl, const DlVert *v) {
@@ -92,7 +160,7 @@ static bool walk(struct GfxLinked *f, Lists *l, const u32 *op, const u32 *end, c
     bool new_mat = true, open = false;      /* open: the last joint can still take a scale */
 
     memset(level, -1, sizeof level);
-    l->draws = l->mats = l->groups = l->lights = 0;
+    l->draws = l->mats = l->groups = l->lights = l->face_bytes = 0;
     l->nodes = 1;
     f->normal = 0;
     for (; op < end; op++) {
@@ -168,6 +236,9 @@ static bool walk(struct GfxLinked *f, Lists *l, const u32 *op, const u32 *end, c
                 d.tags = b->colors ? (const u32 *)(b + 1) : NULL;
                 d.n = (u16)b->n; d.colors = (u16)b->colors; d.lit = (u16)b->lit;
                 for (u32 i = b->lit; i < b->colors; i++) if (d.tags[i] & DLV_KEEP) uses_keep = true;
+                u32 bytes = write_faces(l->faces ? (u16 *)(l->faces + l->face_bytes) : NULL, v, b->n);
+                if (bytes) d.faces = (u16 *)(l->faces + l->face_bytes);
+                l->face_bytes += bytes;
                 v += b->n;
                 op += sizeof *b / 4 + b->colors;
             } else {
@@ -234,7 +305,7 @@ struct GfxLinked *gfx3d_link(const u32 *ops, u32 count, const u32 *dl, u32 size,
 
     u32 lights = f.lit ? l.mats : 0;
     u32 bytes = 32 * ((sizeof f + 31) / 32) + l.draws * sizeof(Draw) + l.mats * sizeof(Mat) + l.nodes * sizeof(Node)
-                + lights * sizeof(LightMat) + l.groups * 2;
+                + lights * sizeof(LightMat) + l.face_bytes + 8 + l.groups * 2;
     u8 *p = memalign(32, bytes);
     if (!p) return NULL;
     memset(p, 0, bytes);
@@ -244,6 +315,8 @@ struct GfxLinked *gfx3d_link(const u32 *ops, u32 count, const u32 *dl, u32 size,
     l.mat = f.mat = (Mat *)p; p += l.mats * sizeof(Mat);
     l.node = f.node = (Node *)p; p += l.nodes * sizeof(Node);
     f.light = (LightMat *)p; p += lights * sizeof(LightMat);
+    p = (u8 *)(((uintptr_t)p + 7) & ~(uintptr_t)7);     /* the planes are read as pairs of numbers */
+    l.faces = p; p += l.face_bytes;
     l.group = (u16 *)p; f.group = l.group;
     walk(&f, &l, ops, ops + count, dl, v);
     f.draws = l.draws; f.mats = l.mats; f.nodes = l.nodes; f.lights = l.lights;
@@ -271,6 +344,8 @@ u32 gfx3d_linked_bytes(const struct GfxLinked *f) { return f ? f->bytes : 0; }
 #define FX (1.0f / 4096.0f)
 
 /* The list that is being drawn. */
+void vtx_front(void *job);          /* gfx3d_vtx.s */
+
 static struct {
     const struct GfxLinked *f;
     const u32 *dl;
@@ -278,6 +353,13 @@ static struct {
     Mat4 clip[GFX_JOINTS];
     float light[2][4];              /* the only light in the space of the model */
     u32 done[GFX_JOINTS / 32 + 1];  /* bit for each finished clip matrix */
+    struct {                        /* for vtx_front in gfx3d_vtx.s */
+        float eye[4];               /* the camera in the space of joint eye_node; [3]: 1, or 0 for a mirrored one */
+        GfxPart *part;
+        const DlVert *v;
+        const u16 *faces;
+    } front __attribute__((aligned(8)));
+    u32 eye_node;
     u32 node, lit_node;             /* joint in XMTRX, and that of the light vectors in the LightRun */
     float grow;                     /* of the root matrix */
     const Mat *mat;                 /* in the registers */
@@ -369,6 +451,27 @@ static void use_node(u32 i) {
     gfx3d_set_range(&sRange, i ? run.grow * run.f->node[i].grow : run.grow);
 }
 
+/* The point that the matrix sends to x = y = w = 0. */
+static void __attribute__((noinline)) find_eye(void) {
+    float (*c)[4] = ge.clip;
+    float a[3], k[3], det, q;
+    run.eye_node = run.node;
+    for (int i = 0; i < 3; i++) {           /* cross products of the columns y and w */
+        int j = i == 2 ? 0 : i + 1, l = i == 0 ? 2 : i - 1;
+        a[i] = c[j][1] * c[l][2] - c[l][1] * c[j][2];
+    }
+    det = c[0][0] * a[0] + c[1][0] * a[1] + c[2][0] * a[2];
+    run.front.eye[3] = 0.0f;
+    if (!(det > 0.0f)) return;
+    q = -1.0f / det;
+    for (int i = 0; i < 3; i++) {
+        int j = i == 2 ? 0 : i + 1, l = i == 0 ? 2 : i - 1;
+        k[i] = c[3][0] * a[i] + c[3][1] * (c[j][2] * c[l][0] - c[l][2] * c[j][0]) + c[3][2] * (c[j][0] * c[l][1] - c[l][0] * c[j][1]);
+        run.front.eye[i] = k[i] * q;
+    }
+    run.front.eye[3] = 1.0f;
+}
+
 /* --- materials ------------------------------------------------------------------------------------------- */
 
 static inline u32 word(const u16 *at, u32 i, const u32 *dl) {
@@ -403,7 +506,7 @@ static void use_mat(Mat *m, const u32 *dl) {
     if (m->how == HOW_HIDDEN) return;
     ge.attr = m->val[R_ATTR];
     ge.alpha = m->alpha;
-    ge.uv[0] = m->us; ge.uv[4] = m->vs;
+    ge.uv[0] = gfx3d_vtx.us = m->us; ge.uv[4] = gfx3d_vtx.vs = m->vs;
     if (m->how == HOW_MATRIX) {
         ge.uv[1] = m->uv[0]; ge.uv[2] = m->uv[1]; ge.uv[3] = m->uv[2]; ge.uv[5] = m->uv[3];
     } else {
@@ -484,7 +587,7 @@ static void __attribute__((noinline)) draw_special(const Draw *d, const u32 *dl)
     run.mat = NULL;
 }
 
-static void draw_batch(const Draw *d, u32 kind, const u32 *dl) {
+static void draw_batch(const Draw *d, GfxPart *part, u32 kind, const u32 *dl) {
     static u32 colors[DL_BATCH_COLORS] __attribute__((aligned(32)));
     const u32 *tags = d->tags;
     if (tags) {
@@ -496,7 +599,25 @@ static void draw_batch(const Draw *d, u32 kind, const u32 *dl) {
             for (; i < n; i++) colors[i] = (tags[i] & DLV_KEEP ? keep : tags[i] & 0xffffff) | ge.alpha;
         }
     }
-    gfx3d_run_batch(d->v, d->n, kind, tags ? colors : NULL);
+    u8 *start = ge.out->p;
+    if (kind == BOX_CLIP || run.mat->how != HOW_SCALE || start + d->n * 32 > ge.out->end) {
+        gfx3d_run_batch(part, d->n, kind, tags ? colors : NULL);
+        return;
+    }
+    VtxRun *r = &gfx3d_vtx;
+    r->part = part;
+    r->d = (OutVert *)start;
+    if (tags) {
+        r->color = (u32)(uintptr_t)colors;
+        vtx_run_all_tab(r);
+    } else {
+        r->color = ge.alpha;
+        vtx_run_all(r);
+    }
+    ge.out->p = (u8 *)r->d;
+    u32 n = (u32)((u8 *)r->d - start) / 32;
+    ge.vtx_count += n;
+    ge.poly_count += n / 2;
 }
 
 static void draw_skin(const Draw *d, const u32 *dl) {
@@ -545,12 +666,13 @@ static void leave(const struct GfxLinked *f, const u32 *dl) {
 bool gfx3d_run(struct GfxLinked *f, const u32 *dl) {
     if (ge.mode != 2 || (f->needs_identity && !ge_tex_identity())) return false;
     const Draw *d = f->draw, *end = d + f->draws;
+    static GfxPart part[DL_FACES_MAX + 1] __attribute__((aligned(32)));
     u32 all = BOX_CLIP;
 
     ge_begin_list();
     run.f = f;
     run.dl = dl;
-    run.node = run.lit_node = ~0u;
+    run.node = run.lit_node = run.eye_node = ~0u;
     run.mat = NULL;
     run.lit_mat = NULL;
     run.lit_by = 0;
@@ -575,10 +697,21 @@ bool gfx3d_run(struct GfxLinked *f, const u32 *dl) {
             if (kind == BOX_CLIP && (kind = gfx3d_classify(d->center, &sRange)) == BOX_OUTSIDE) continue;
         }
         Mat *m = &f->mat[d->mat];
+        part[0].v = d->v; part[0].end = d->v + d->n; part[1].v = NULL;
+        if (d->faces && (word(m->at, R_ATTR, dl) & 0xc0) == 0x80) {     /* only front sides are drawn */
+            if (run.eye_node != run.node) find_eye();
+            if (run.front.eye[3] != 0.0f) {
+                run.front.part = part;
+                run.front.v = d->v;
+                run.front.faces = d->faces;
+                vtx_front(&run.front);
+                if (!part[0].v) continue;
+            }
+        }
         if (run.mat != m) use_mat(m, dl);
         if (m->how == HOW_HIDDEN || ge.hidden) continue;
         if (m->how == HOW_SPECIAL) { draw_special(d, dl); continue; }
-        if (d->kind == DRAW_BATCH) draw_batch(d, kind, dl);
+        if (d->kind == DRAW_BATCH) draw_batch(d, part, kind, dl);
         else draw_skin(d, dl);
     }
 out:
