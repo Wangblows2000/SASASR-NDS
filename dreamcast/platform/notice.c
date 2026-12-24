@@ -18,8 +18,9 @@
 #define TEX_H 128
 #define BOX_W 224
 #define SCALE 2.0f              /* the game's message boxes have this size on the single picture */
-#define STRIP_SCALE 1.25f       /* fits between the line above the button hints and the safe edge */
-#define STRIP_BOTTOM 460.0f
+#define STRIP_SCALE 1.25f       /* in the menus: under the list, above the button hints, which are long in some languages */
+#define STRIP_RIGHT 616.0f
+#define STRIP_BOTTOM 390.0f
 #define RACE_STRIP_SCALE 1.25f  /* in a race: at the left, above the times (gfx2d_layout.c), off the map */
 #define RACE_STRIP_LEFT 12.0f
 #define RACE_STRIP_BOTTOM 384.0f
@@ -357,6 +358,7 @@ void notice_draw(void)
         x = RACE_STRIP_LEFT;
         y = RACE_STRIP_BOTTOM - h;
     }
+    else if (sMade.small) x = STRIP_RIGHT - (float)(int)w;
     y += GFX_TOP;
     float u = (float)sMade.w / TEX_W, v = (float)sMade.h / TEX_H;
     pvr_vertex_t q[4];
