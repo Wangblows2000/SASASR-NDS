@@ -70,11 +70,20 @@ def xa_sectors(data, submode=8):
     return s[:, 4:].tobytes()
 
 
-def _track(session, number, mode, start, length, kind, name=b"track"):
+def _head(name=b"track"):
     mark = bytes([0, 0, 1, 0, 0, 0, 255, 255, 255, 255])
+    return b"".join((bytes(4), mark, mark, bytes([0, 0xAB, 0, 0x10]), bytes([len(name)]), name, bytes(11),
+                     struct.pack("<III", 2, 0, 0)))
+
+
+def _disc(sectors, volume=b"SASR"):
+    """The record of the whole disc behind the last session: burning programs read it, emulators do not."""
+    return _head() + struct.pack("<IB", sectors, len(volume)) + volume + bytes(9 + 13 + 4 + 4 + 12)
+
+
+def _track(session, number, mode, start, length, kind):
     return b"".join((
-        bytes(4), mark, mark, bytes([0, 0xAB, 0, 0x10]), bytes([len(name)]), name, bytes(11),
-        struct.pack("<III", 2, 0, 0), struct.pack("<HII", 2, PREGAP, length), bytes(6),
+        _head(), struct.pack("<HII", 2, PREGAP, length), bytes(6),
         struct.pack("<I", mode), bytes(4), struct.pack("<IIII", session, number, start, PREGAP + length),
         bytes(16), struct.pack("<II", kind, 4 if mode else 0), bytes(25)))
 
@@ -95,7 +104,7 @@ def write(iso, out):
         dst.write(struct.pack("<H", 2))
         dst.write(struct.pack("<H", 1) + _track(0, 0, 0, 0, AUDIO, 2) + bytes(12))
         dst.write(struct.pack("<H", 1) + _track(1, 0, 2, START, length, 1) + bytes(12))
-        dst.write(struct.pack("<H", 0))
+        dst.write(struct.pack("<H", 0) + bytes(12) + _disc(START + length))
         dst.write(struct.pack("<II", 0x80000004, header))
     return START + length
 
