@@ -394,11 +394,13 @@ static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below 
 static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f, 2 } };
 /* The button prompt of the all-star move in the lower left corner, where the race time is now. */
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
-static const Place kRacePrompt = { 9, -92, 2.5f, 0 };       /* the same with one view: above the times or mission stars */
+static const Place kRacePrompt = { 9, -100, 2.5f, 0 };       /* the same with one view: above the times or mission stars */
 static const Place kRaceContinue = { -235, -9, 2.5f, 0 };   /* "continue" in the flight before the race: left of the map */
 static const Place kMissionContinue = { -235, -52, 2.5f, 0 };   /* the same above the mission stars */
 static const Place kRaceClock = { 0, 15, 2.5f, 0 };         /* inside the part of the picture that a television shows */
 static const Place kHalfClock[2] = { { 160, 17, 1.25f, 0 }, { 160, 257, 1.25f, 0 } };
+static const Place kRaceMessage = { -10, 6, 2.5f, 0 };      /* "hurry up" and "wrong way", in the middle between item and position */
+static const Place kHalfMessage[2] = { { 160, 15, 1.25f, 0 }, { 160, 255, 1.25f, 0 } };
 static const Place kRaceSigns = { 0, -20, 2.5f, 0 };        /* cars and missiles behind the player */
 static const Place kHalfSigns[2] = { { 160, -20, 1.25f, 0 }, { 160, 220, 1.25f, 0 } };
 static const Place kPauseTitle = { 9, 8, 2.5f, 0 };         /* as the titles of the menus */
@@ -541,6 +543,7 @@ static const Place *choose(const Box *b, s32 layer) {
         }
         if (sSign) return &kRaceSigns;
         if (sObject == OBJECT_CLOCK) return &kRaceClock;
+        if (sObject == UI_MESSAGE_GROUP) return &kRaceMessage;
         if (sObject == OBJECT_CONTINUE) return sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
         if ((sObject == OBJECT_STAR_PROMPT_1 || sObject == OBJECT_STAR_PROMPT_2) && b->x1 < 64.0f && b->y0 > 130.0f
             && (sCurrent & (HUD_RACE_TIMER | HUD_MISSION))) return &kRacePrompt;
@@ -553,6 +556,7 @@ static const Place *choose(const Box *b, s32 layer) {
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
         if (sSign) return &kHalfSigns[sMerged - HALF];
         if (sObject == OBJECT_CLOCK) return &kHalfClock[sMerged - HALF];
+        if (sObject == UI_MESSAGE_GROUP) return &kHalfMessage[sMerged - HALF];
         return b->x1 < 64.0f && b->y0 > 130.0f ? &kHalfPrompt[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
     }
     if (sList == 0) {
