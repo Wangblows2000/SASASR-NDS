@@ -33,21 +33,21 @@ MOVE = lambda name, button: "press:%s:3 " % button + "".join("wait:%d s:%s_%d " 
 RESULT = lambda n: ("poke:gFrontEndEntryPoint:%d poke:gFrontEndEntryOption:0 poke:gMainLoop+16:2 pokeb:gMainLoop+2:1 wait:420 " % n)
 
 
-def race_result(rank, name):
-    """A finished race of six racers."""
+def race_result(rank, name, at=0x24):
+    """A finished race of six racers, at 1ac the standings of a cup."""
     pts = [10, 8, 6, 4, 2, 1]
     order = [1, 2, 3, 4, 5]
     order.insert(rank, 0)
-    o = ["poke:*gRaceResults+0x24:6"]
+    o = ["poke:*gRaceResults+%#x:6" % at]
     for i in range(6):
         k = order.index(i)
         e = struct.pack("<iIIIB11si", i, 6000 + k * 123, k, pts[k], 1, name.encode()[:10].ljust(11, b"\0"), -1)
-        o += ["poke:*gRaceResults+%#x:%d" % (0x28 + i * 32 + j * 4, v) for j, v in enumerate(struct.unpack("<8I", e))]
+        o += ["poke:*gRaceResults+%#x:%d" % (at + 4 + i * 32 + j * 4, v) for j, v in enumerate(struct.unpack("<8I", e))]
     return " ".join(o) + " "
 
 
 TOURS = {
-    "boot": "wait:420 s:boot_logos wait:1180 press:START wait:420 s:title press:B wait:300 "
+    "boot": "wait:420 s:boot_logos wait:240 s:boot2 wait:120 s:boot3 wait:120 s:boot4 wait:120 s:boot5 wait:580 press:START wait:420 s:title press:B wait:300 "
             "s:licence_choice press:X wait:90 s:delete_licence press:A wait:90 " + D + "press:B wait:250 s:name_entry press:A wait:250 "
             + U * 2 + MOVE("t_choice", "B") + "wait:300 save:0 s:main1 " + "".join(D + "s:main%d " % i for i in range(2, 6)) + MOVE("t_options", "B")
             + "wait:150 s:options1 " + "".join(D + "s:options%d " % i for i in range(2, 5)) + B + "wait:200 s:credits1 wait:500 s:credits2 wait:900 s:credits3",
@@ -67,6 +67,8 @@ TOURS = {
     "two": MENU + D + "press:B wait:250 s:lobby1 press:B wait:250 s:lobby2 press:B:4:2 wait:250 s:lobby3 press:B wait:250 s:lobby4 press:B:4:2 wait:250 s:lobby5 press:B wait:250 s:lobby6 press:B wait:250 s:lobby7",
     "results": MENU + B + D + "press:B wait:250 press:B wait:250 press:B wait:250 save:1 " + race_result(5, "WWWWWWWWWW") + RESULT(5) + "s:result1 press:B wait:220 s:result2 press:B wait:220 s:result3 "
                "load:1 poke:*gRaceResults+0x33c:3 " + race_result(5, "WWWWWWWWWW") + RESULT(5) + "s:cup_result1 press:B wait:220 s:cup_result2 press:B wait:220 s:cup_result3",
+    "cup_end": MENU + B * 5 + "wait:200 press:B until:gMainLoop+12:3:3000 wait:120 poke:*gRaceResults+0x33c:3 " + race_result(0, "WWWWWWWWWW") + race_result(0, "WWWWWWWWWW", 0x1ac)
+               + race_result(0, "WWWWWWWWWW", 0x270) + RESULT(5) + "".join("s:cup_end%d press:B wait:220 " % i for i in range(1, 11)),
     "missions": MENU + B + D * 3 + "press:B wait:300 press:B wait:250 save:2 " + RESULT(6) + "s:mission_lost load:2 poke:*gMissionResult+0:5 poke:*gMissionResult+8:900000 poke:*gMissionResult+12:10 "
                 "poke:*gMissionResult+16:0 " + RESULT(6) + "s:mission_won1 press:B wait:250 s:mission_won2 press:B wait:250 s:mission_won3 press:B wait:220 s:mission_won4 press:B wait:220 s:mission_won5",
     "first": "wait:1600 press:START wait:420 press:B wait:300 s:first1 press:START wait:200 s:first2 press:B wait:250 s:first3 press:START wait:60 press:B wait:250 s:first4 press:B wait:250 s:first5 press:B wait:250 s:first6",

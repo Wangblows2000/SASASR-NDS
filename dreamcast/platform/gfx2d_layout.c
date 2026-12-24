@@ -267,14 +267,16 @@ static const Place kControlsUpper = { 16, 16, 1.2f, 0 };        /* picture (7..2
 static const Place kControlsLower = { 16, 245.2f, 1.2f, 0 };    /* its other half (0..114) */
 static const Place kControlsTabs = { 319.4f, -66.7f, 1.184f, 0 };   /* the tabs below it, in the list column */
 static const Place kShade = { 0, 0, 2.5f, 0, 2.176f };     /* behind them, down to the line over the button hints, which stay bright */
-static const Place kMessage = { 64.5f, 20, 2.0f, 0 };   /* message boxes, over everything */
-static const Place kMessageText = { 69.5f, 24, 2.0f, 0 };       /* off the frame that they would touch */
+static const Place kMessage = { 64.5f, 8, 2.0f, 0 };    /* message boxes, over everything; the strip about saving fits below */
+static const Place kMessageText = { 69.5f, 12, 2.0f, 0 };       /* off the frame that they would touch */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
 #define CREDITS_END 416.0f              /* the names end above the line over the button hint */
 /* Pictures that begin half a DS pixel inside the screen reach the edges, too. */
 static const Place kBackground = { -1.3f, -1.3f, 2.512f, 0 };
 static const Place kCredits = { 98, 0, 2.5f, 0 };       /* the names begin at the left edge of the screen */
 static const Place kBootLogo = { 0, -50, 2.5f, 0 };
+static const Place kBootMaker = { 65, -58, 2.0f, 0 };   /* page with two logos, one below the other: 66..204, */
+static const Place kBootCodec = { 63, 133, 2.0f, 0 };   /* 246..406 */
 static const Place kBootText = { 59, 127, 2.0f, 0 };    /* below the large logo */
 
 /* Messages of a player: in the middle of the view. What is as wide as the screen (effects, black
@@ -340,6 +342,8 @@ static const Frame kFrames[] = {
     { 0x555d32e3, 20.9f, 233.9f, 14.7f, LIST },
     { 0xe1a966b9, 20.9f, 233.9f, 14.7f, LIST },
     { 0xc0ed7e93, 20.9f, 233.9f, 14.7f, LIST },
+    { 0x8920dfb4, 91.0f, 235.0f, 75.0f, LIST }, /* 3 arenas, at twice their size */
+    { 0xc328ce64, 91.0f, 235.0f, 75.0f, LIST },
     { 0xc1d9e4f0, 17.5f, 239.6f, 14.4f, LIST }, /* 10 x 5 challenges */
     { 0xd2571c67, 17.5f, 239.6f, 14.4f, LIST },
     { 0xfc6229e9, 17.7f, 241.0f, 7.7f, LIST },  /* the pyramid of the missions */
@@ -366,12 +370,17 @@ static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
 #define TEXT_SPACE 0x0dd6badf           /* wide keys of the name entry, their middle is at 63.5, 127 and 190 */
 #define TEXT_DELETE 0xdbc8cdbf          /* higher than its neighbours, an accent would touch the key above */
 #define TEXT_DONE 0xb25b35d4
+#define TEXT_CONGRATULATIONS 0xef899cc1 /* of a completed challenge: as wide as the card */
+#define TEXT_CHALLENGE_NAME 0x5e8dac5d
+#define TEXT_CHALLENGE 0x0e43235f
 #define GROUP_MISSION_CARD 0x7460b438   /* two texts in the strip, one below the other */
 #define GROUP_CHALLENGE_TEXTS 0xd18579e9    /* not moved against its card */
 #define GROUP_STANDINGS 0xef78218e
 #define LOBBY_SIGN_1 0xf1836879         /* ready or not: in the middle of its white field */
 #define LOBBY_SIGN_2 0xb81b4e33
 #define PAD_LEFT 0x49a1305d             /* half of the pad on the controls page */
+#define LOGO_MAKER 0x402249cc
+#define LOGO_CODEC 0x7e22bf48
 #define GROUP_TITLE 0xd9eec602
 #define GROUP_TITLE_2 0xba26571f        /* second line */
 #define GROUP_LINK_1 0x03d5d701     /* signal strength of the wireless link, upper and lower screen */
@@ -515,7 +524,11 @@ static void __attribute__((noinline, cold)) stand(const UiObject *leaf, const Ui
         if (leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f) sShift = (0.3f - x) * scale;
         return;
     }
-    if (x < 4.0f || t->textDef->font == NULL) return;
+    if (x < 4.0f || t->textDef->font == NULL || t->textDef->layer < LAYER_MESSAGE) return;
+    if (sLeaf == TEXT_CONGRATULATIONS || sLeaf == TEXT_CHALLENGE_NAME || sLeaf == TEXT_CHALLENGE) {
+        sShift = -2.0f * scale;
+        return;
+    }
     if (x < TEXT_INSET) {
         w = measure(leaf, &lines);
         room = TEXT_END - x - w;
@@ -633,7 +646,7 @@ static const Place *choose(const Box *b, s32 layer) {
             return &kBackground;
         }
         if (layer < LAYER_MESSAGE) return w >= 250.0f ? &kFull : sText ? &kMessageText : &kMessage;
-        if (sKind == KIND_BOOT) return &kBootText;
+        if (sKind == KIND_BOOT) return sLeaf == LOGO_CODEC ? &kBootCodec : &kBootText;
         if (sKind == KIND_TITLE) return &kFull;
         if (sObject == GROUP_HINTS || (b->y0 >= FOOTER_TOP && h <= 24.0f)) return choose_edge(b, TRUE);
         if (sKind == KIND_CREDITS) return &kCredits;
@@ -646,7 +659,7 @@ static const Place *choose(const Box *b, s32 layer) {
     if (whole) return layer < LAYER_MESSAGE && sKind == KIND_COLUMNS ? &kShade : &kFull;
     if (sKind == KIND_TITLE) return cy < 170.0f ? &kTitleLogo : &kFull;
     if (sKind == KIND_CREDITS) return layer < LAYER_MESSAGE ? &kFull : NULL;
-    if (sKind == KIND_BOOT) return &kBootLogo;
+    if (sKind == KIND_BOOT) return sLeaf == LOGO_MAKER ? &kBootMaker : &kBootLogo;
     if (cy < HEADER_CENTRE && h <= 32.0f && sObject != GROUP_MILES_1 && sObject != GROUP_MILES_2 && sObject != GROUP_MILES_3)
         return choose_edge(b, FALSE);
     if (layer < LAYER_MESSAGE) return sText ? &kMessageText : &kMessage;
