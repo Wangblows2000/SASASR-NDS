@@ -19,6 +19,7 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   pad:PORT:on|off        plug a controller into port 1..4 or pull it out
   slot:PORT:SLOT:WHAT    put vmu, rumble or none into slot 1 or 2 of a controller
   disc:open  disc:close  open the disc lid; put the same disc in again
+  mash:BTN:EVERY:SYMBOL[+OFF]:VALUE[:MAX]  press the button for 4 of EVERY frames until the word has this value
   dump:SYMBOL[+OFF]:N:NAME  write N bytes of memory to NAME.bin
   atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
@@ -137,6 +138,16 @@ local function vblank()
         local r = mem.read32(s[2])
         local a, b = mem.read32(r + 0x6a0), mem.read32(r + 0x6a4)
         mem.write32(r + 0x6a0, b) mem.write32(r + 0x6a4, a) i = i + 1
+      elseif k == "mash" then
+        s.n = (s.n or 0) + 1
+        local t, v = s.n % s[4], mem.read32(at(s[6]))
+        if v == s[7] or s.n > s[8] then
+          buttons(1, s[3], false)
+          say((v == s[7] and "reached " or "TIMEOUT ") .. s[5] .. " frame " .. frame) i = i + 1
+        else
+          if t == 0 then buttons(1, s[3], true) elseif t == 4 then buttons(1, s[3], false) end
+          return
+        end
       elseif k == "until" or k == "atleast" then
         s.n = (s.n or 0) + 1
         local v = mem.read32(at(s[3]))
@@ -262,6 +273,8 @@ def parse(steps):
             o.append([k, addr(a[0]), addr(a[1])])
         elif k == "drive":
             o.append([k, addr("gRacers") + 4 * int(a[0])])
+        elif k == "mash":
+            o.append([k, 1, bits(a[0]), int(a[1]), q(a[2]), addr(a[2]), int(a[3], 0), a[4] if len(a) > 4 else 3600])
         elif k in ("until", "atleast"):
             o.append([k, q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600])
         else:
