@@ -3,6 +3,8 @@
 #include "base.h"
 #ifdef PLATFORM_DC
 #include "local_session.h"
+#include "dc_frustum.h"
+static DcFrustum sFrustum;
 #define STEPS(e, n) LocalSplit_StepsFor(e, n)   /* two views: animate once per frame */
 
 /* The sky with its translucent clouds is the first item of layer 1 and so was drawn last. The DS keeps
@@ -243,6 +245,15 @@ static inline BOOL Visible_01fff010(const Plane *planes, const VecFx32 *pos, fx3
     fx32 d;
     Set_01fff010((s32 *)&t, pos->x >> 3, pos->y >> 3, pos->z >> 3);
     radius >>= 3;
+#ifdef PLATFORM_DC
+    i = DcFrustum_Test(&sFrustum, (const s32 *)&t, radius);
+    if (i < 0) {
+        return FALSE;
+    }
+    if (i > 0) {
+        d = Plane_GetDistance(&planes[0], &t);
+    } else
+#endif
     for (i = 4; i >= 0; i--) {
         d = Plane_GetDistance(&planes[i], &t);
         if (d < -radius) {
@@ -325,6 +336,7 @@ void RenderList_Draw(Scene_01fff010_RenderList_Draw *self, s32 n)
     MTX_Concat44(&view44, &data_027e00a4, &clip);
     Frustum_FromClipMatrix(self->planes, &clip, 1);
 #ifdef PLATFORM_DC
+    DcFrustum_Set(&sFrustum, (const s32 *)self->planes);
     for (layer = gLocalFirstLayer; layer <= gLocalLastLayer; layer++) {
 #else
     for (layer = 0; layer < 4; layer++) {
@@ -339,6 +351,11 @@ void RenderList_Draw(Scene_01fff010_RenderList_Draw *self, s32 n)
 #endif
             for (i = count - 1; i >= 0; i--) {
                 e = self->items[layer][ITEM(i)];
+#ifdef PLATFORM_DC
+                if (i > 1) {
+                    __builtin_prefetch(self->items[layer][i - 2]);
+                }
+#endif
                 if (e->f4 && (e->f8 < 0 || self->groups[e->f8])) {
                     if (!e->GetBounds(&pos, &radius, &range)) {
                         e->Draw(STEPS(e, n), 0);
