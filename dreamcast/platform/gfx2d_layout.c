@@ -31,6 +31,7 @@
 #include "game/Race/Race.h"
 #include "game/Track/TrackTable.h"
 #include "dc_vram.h"
+#include "engine/Text/UiFont.h"
 #include "local_session.h"
 
 extern ScreenManager *gScreenManager;
@@ -265,7 +266,7 @@ static const Place kFootLine = { 5.8f, -9, 2.426f, 0, 2.5f };
 static const Place kControlsUpper = { 16, 16, 1.2f, 0 };        /* picture (7..251, 43..192) in the card column */
 static const Place kControlsLower = { 16, 245.2f, 1.2f, 0 };    /* its other half (0..114) */
 static const Place kControlsTabs = { 319.4f, -66.7f, 1.184f, 0 };   /* the tabs below it, in the list column */
-static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
+static const Place kShade = { 0, 0, 2.5f, 0, 2.176f };     /* behind them, down to the line over the button hints, which stay bright */
 static const Place kMessage = { 64.5f, 20, 2.0f, 0 };   /* message boxes, over everything */
 static const Place kMessageText = { 69.5f, 24, 2.0f, 0 };       /* off the frame that they would touch */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
@@ -362,8 +363,14 @@ static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
 #define TEXT_TITLE_RIGHT 0xec51812b
 #define BUTTON_OK 0xdf2fd7b4            /* the pictures of the buttons in front of them */
 #define BUTTON_HINT_RIGHT 0xd407420e
-#define TEXT_DELETE 0xdbc8cdbf          /* key of the name entry: higher than its neighbours, an accent would touch the key above */
+#define TEXT_SPACE 0x0dd6badf           /* wide keys of the name entry, their middle is at 63.5, 127 and 190 */
+#define TEXT_DELETE 0xdbc8cdbf          /* higher than its neighbours, an accent would touch the key above */
+#define TEXT_DONE 0xb25b35d4
+#define GROUP_MISSION_CARD 0x7460b438   /* two texts in the strip, one below the other */
+#define GROUP_CHALLENGE_TEXTS 0xd18579e9    /* not moved against its card */
 #define GROUP_STANDINGS 0xef78218e
+#define LOBBY_SIGN_1 0xf1836879         /* ready or not: in the middle of its white field */
+#define LOBBY_SIGN_2 0xb81b4e33
 #define PAD_LEFT 0x49a1305d             /* half of the pad on the controls page */
 #define GROUP_TITLE 0xd9eec602
 #define GROUP_TITLE_2 0xba26571f        /* second line */
@@ -462,15 +469,68 @@ void dc_ui_begin(int list, int merged) {
 }
 
 /* Texts in a card stand closer to its frame (3 pixels) than anything else, and the logo of a series hangs
- * over its left edge, beyond the margin of the picture. Both are children of the card itself. */
+ * over its left edge, beyond the margin of the picture. Both are children of the card itself. The text in
+ * the coloured strip of a card stands in the middle of it, with one line or two; the game has it 1..8
+ * pixels higher, different on each page. All in DS pixels. */
 #define TEXT_INSET 9.0f
-static float inset(const UiObject *leaf, const UiObject *root) {
-    float x = leaf->current.x / 16.0f, scale = root->current.scaleX / 4096.0f;
+#define TEXT_END 214.0f                 /* right end of a text, as far from the frame as the left one can be */
+#define STRIP_TOP 105.0f
+#define STRIP_MIDDLE 118.6f             /* below the upper edge of the frame */
+
+/* Width of the widest line and number of lines of a text, broken and narrowed as in UiRenderer_DrawText. */
+static float __attribute__((noinline, cold)) measure(const UiObject *leaf, int *lines) {
+    const UiTextDef *def = ((const UiText *)leaf)->textDef;
+    const u16 *p = sMeasureText;
+    float width, limit = (float)(def->maxWidth >> 4);
+    (void)UiText_GetLineWidth((UnkObj_02066600_UiText_GetLineWidth *)leaf);    /* leaves the text in sMeasureText */
+    if (def->wrapToScissor) {
+        Vec2_02068da4 lo, hi;
+        UiRenderer_GetClipRect((Obj_02068da4 *)def->scissor, &lo, &hi);
+        UiFontList_WrapText(gUiFonts, def->font, sMeasureText, sMeasureText, hi.x - lo.x, 0x1000);
+    }
+    width = (float)UiFontList_GetTextWidth(gUiFonts, def->font, p);
+    if (def->fitToWidth && width > limit) width = limit;
+    for (*lines = *p != 0; *p != 0; p++)
+        if (*p == '\n' && p[1] != 0) (*lines)++;
+    return width;
+}
+
+static void __attribute__((noinline, cold)) stand(const UiObject *leaf, const UiObject *root) {
+    const UiObject *card = (const UiObject *)leaf->parent;
+    const UiText *t = (const UiText *)leaf;
+    float x = leaf->current.x / 16.0f, y = leaf->current.y * 0.75f / 16.0f, w, room;
+    float scale = root->current.scaleX / 4096.0f;
+    int lines;
     /* The signs for a gained or lost position stood beside the table, where the list is now. */
-    if (root->mapNode.key == GROUP_STANDINGS && x >= 236.0f) return -75.0f * scale;
-    if (sList != 1 || (const UiObject *)leaf->parent != root || root->mapNode.key == GROUP_TITLE || root->mapNode.key == GROUP_TITLE_2) return 0.0f;
-    if (sText) return x >= 4.0f && x < TEXT_INSET ? (TEXT_INSET - x) * scale : 0.0f;
-    return leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f ? (0.3f - x) * scale : 0.0f;
+    if (root->mapNode.key == GROUP_STANDINGS && x >= 236.0f) sShift = -75.0f * scale;
+    if (sText && t->textDef->font != NULL && (sLeaf == TEXT_SPACE || sLeaf == TEXT_DELETE || sLeaf == TEXT_DONE)) {
+        float middle = sLeaf == TEXT_SPACE ? 63.5f : sLeaf == TEXT_DELETE ? 127.0f : 190.0f;
+        w = measure(leaf, &lines);
+        sShift = (middle - x + (t->textDef->align == 2 ? w : t->textDef->align == 1 ? 0.0f : -w) * 0.5f) * scale;
+        if (sLeaf == TEXT_DELETE) sDrop = 1.5f;
+        return;
+    }
+    if (sList != 1 || (card != root && card->mapNode.key != GROUP_CHALLENGE_TEXTS) || root->mapNode.key == GROUP_TITLE || root->mapNode.key == GROUP_TITLE_2) return;
+    if (!sText) {
+        if (leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f) sShift = (0.3f - x) * scale;
+        return;
+    }
+    if (x < 4.0f || t->textDef->font == NULL) return;
+    if (x < TEXT_INSET) {
+        w = measure(leaf, &lines);
+        room = TEXT_END - x - w;
+        sShift = (room > TEXT_INSET - x ? TEXT_INSET - x : room > 0.0f ? room : 0.0f) * scale;
+    } else if (y < STRIP_TOP) {
+        return;
+    } else {
+        measure(leaf, &lines);
+    }
+    if (y >= STRIP_TOP && lines > 0 && root->mapNode.key != GROUP_MISSION_CARD && sFrame->scale > 0.0f) {
+        s32 height = t->textDef->font->lineHeight;
+        float top = (COLUMNS_TOP - sFrame->y) / sFrame->scale - root->current.y * 0.75f / 16.0f;
+        float drop = top + STRIP_MIDDLE + (height > 11 ? 2.4f : 1.2f) - (float)((lines - 1) * height) * 0.5f - y;
+        if (drop > 0.6f || drop < -0.6f) sDrop = drop * scale;
+    }
 }
 
 /* The part of dc_ui_object for the menus. Apart from it, so that a race does not carry it through the cache. */
@@ -478,13 +538,15 @@ static void __attribute__((noinline, cold)) menu_object(const UiObject *leaf, co
     int i;
     sLeaf = leaf->mapNode.key;
     sText = leaf->vtable == (void *)UiText_vtable;
-    sShift = sLeaf == PAD_LEFT ? 0.4f : leaf != root ? inset(leaf, root) : 0.0f;    /* 0.4 closes the seam in the middle */
-    sDrop = sLeaf == TEXT_DELETE ? 1.5f : 0.0f;
-    if (root == sRoot) return;
-    sRoot = root;
-    sFrame = &sOther[sList != 0 ? CARD : sAlone ? SOLE : LIST];
-    for (i = 0; i < FRAME_COUNT; i++)
-        if (kFrames[i].group == sObject) sFrame = &sFrames[i];
+    if (root != sRoot) {
+        sRoot = root;
+        sFrame = &sOther[sList != 0 ? CARD : sAlone ? SOLE : LIST];
+        for (i = 0; i < FRAME_COUNT; i++)
+            if (kFrames[i].group == sObject) sFrame = &sFrames[i];
+    }
+    sShift = sLeaf == PAD_LEFT ? 0.4f : 0.0f;       /* closes the seam in the middle */
+    sDrop = sLeaf == LOBBY_SIGN_1 || sLeaf == LOBBY_SIGN_2 ? -1.5f : 0.0f;
+    if (leaf != root) stand(leaf, root);
 }
 
 /* Called before an object is drawn. */
@@ -638,6 +700,24 @@ static BOOL is_upright(const UnkStruct_020691d8 *v) {
         || (v[0].y == v[1].y && v[1].x == v[2].x && v[2].y == v[3].y && v[3].x == v[0].x);
 }
 
+/* The cell of a glyph begins and ends in the middle of a texel, so that filtering shows half of the first column
+ * of the neighbour in the font. Moves the edges back to the own texels; nothing moves on the picture. */
+static UnkStruct_020691d8 *__attribute__((noinline, cold)) own_texels(const UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) {
+    s32 dx = (s16)v[2].x - (s16)v[0].x, dy = (s16)v[2].y - (s16)v[0].y;
+    s32 ds = (s16)v[2].tex - (s16)v[0].tex, dt = (s32)v[2].tex / 65536 - (s32)v[0].tex / 65536;
+    int i;
+    for (i = 0; i < 4; i++) {
+        s32 s = (s16)v[i].tex, t = (s32)v[i].tex >> 16, cs, ct;
+        cs = s == (s16)v[0].tex ? -4 : -12;
+        ct = t == (s32)v[0].tex >> 16 ? -4 : -12;
+        tmp[i] = v[i];
+        tmp[i].tex = (u32)((s + cs) & 0xffff) | (u32)(t + ct) << 16;
+        tmp[i].x = (u16)((s16)v[i].x + cs * dx / ds);
+        tmp[i].y = (u16)((s16)v[i].y + ct * dy / dt);
+    }
+    return tmp;
+}
+
 UnkStruct_020691d8 *dc_ui_place(UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) {
     Box box = EMPTY_BOX;
     const Place *p;
@@ -647,6 +727,8 @@ UnkStruct_020691d8 *dc_ui_place(UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) 
     p = choose(&box, sUiRenderState.currentLayer);
     if (p == NULL) return NULL;
     set_place(p);
+    if (sText && sMerged == MERGED && is_upright(v) && v[0].x != v[2].x && v[0].y != v[2].y && (u16)v[0].tex != (u16)v[2].tex
+        && v[0].tex >> 16 != v[2].tex >> 16 && (v[0].tex & 0x000f000f) == 0x00080008) return own_texels(v, tmp);
     if (!p->clip || (((box.x0 >= 0.0f && box.x1 <= 256.0f) || p->clip == 2) && box.y0 >= 0.0f && box.y1 <= 192.0f)
         || !is_upright(v)) return v;
     for (i = 0; i < 4; i++) tmp[i] = v[i];

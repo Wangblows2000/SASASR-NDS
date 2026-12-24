@@ -69,7 +69,9 @@ TOURS = {
                "load:1 poke:*gRaceResults+0x33c:3 " + race_result(5, "WWWWWWWWWW") + RESULT(5) + "s:cup_result1 press:B wait:220 s:cup_result2 press:B wait:220 s:cup_result3",
     "missions": MENU + B + D * 3 + "press:B wait:300 press:B wait:250 save:2 " + RESULT(6) + "s:mission_lost load:2 poke:*gMissionResult+0:5 poke:*gMissionResult+8:900000 poke:*gMissionResult+12:10 "
                 "poke:*gMissionResult+16:0 " + RESULT(6) + "s:mission_won1 press:B wait:250 s:mission_won2 press:B wait:250 s:mission_won3 press:B wait:220 s:mission_won4 press:B wait:220 s:mission_won5",
-    "first": "wait:1600 press:START wait:420 press:B wait:300 s:first1 press:START wait:200 s:first2 press:B wait:250 s:first3 press:B wait:250 s:first4 press:B wait:250 s:first5",
+    "first": "wait:1600 press:START wait:420 press:B wait:300 s:first1 press:START wait:200 s:first2 press:B wait:250 s:first3 press:START wait:60 press:B wait:250 s:first4 press:B wait:250 s:first5 press:B wait:250 s:first6",
+    "arena": MENU + D + "press:B wait:250 press:B wait:250 press:B:4:2 wait:250 press:B wait:250 press:B:4:2 wait:250 " + D + "s:battle1 press:B wait:250 s:battle2 press:B wait:250 s:battle3 press:A wait:250 "
+             + "press:A wait:250 " + D + "s:battle4",
 }
 
 
