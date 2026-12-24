@@ -54,6 +54,10 @@ screen to the left, the list of the lower one to the right, title and button
 hints at full width. Scenes that need something else have their own case, and
 groups of a scene can be placed by the key of the group (`kGroups`).
 
+The panels of a race are put together from pieces of one frame, that of the race times; digits, stars, faces
+and icons are moved whole on it. `test/ui_check_hud.py` reports what is cut, open, overlapping or too near the
+edge in saved states of a running game.
+
 ## Time
 
 The game runs one update per vblank at 60 Hz and falls back to two updates per

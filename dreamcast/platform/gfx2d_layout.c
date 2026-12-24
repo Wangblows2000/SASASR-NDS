@@ -10,7 +10,9 @@
  * the lower left corner, the whole map in the lower right corner, battle health at the right edge
  * above the map. The top centre stays free for the messages and the mission clock of the upper
  * screen, the middle of the bottom edge for the rear warnings. The button prompt of the All-Star
- * moves is above the timers, and the map is below the pause menu.
+ * moves is above the timers, and the map is below the pause menu. After the race the lap times take
+ * the place of the timers. Everything to be read keeps 24 pixels to the sides of the picture and 20
+ * to its top and bottom; test/ui_check_hud.py checks that and that nothing is cut or open.
  *
  * Menus: the game draws both screens with the 3D engine. The lower screen has the lists the player
  * uses, the upper one a title and a card that describes the selection. They are put together as
@@ -91,8 +93,6 @@ static const Row kRows[] = {
     { LAYOUT_RACE, MAIN, L_ALL, FULL_SCREEN },
     { LAYOUT_ARENA, MAIN, L_ALL, FULL_SCREEN },
     { LAYOUT_RESULTS, MAIN, L_ALL, FULL_SCREEN },
-
-    /* The wide gap between the names and the times is left out. */
 };
 
 #define ROW_COUNT ((int)(sizeof kRows / sizeof kRows[0]))
