@@ -62,7 +62,7 @@ TOURS = {
     "solo": MENU + B + "s:solo1 " + "".join(D + "s:solo%d " % i for i in range(2, 5)) + "press:B wait:300 s:missions1 " + R + "s:missions2 " + U + "s:missions3 press:B wait:300 s:mission_sheet "
             + MENU + B + B + "s:racers_cup press:B wait:250 s:grade1 " + D + "s:grade2 " + D + "s:grade3 press:B wait:250 s:cups1 " + D + "s:cups2 " + U + "press:B wait:300 s:cup_sheet press:B wait:300 s:cup_sheet2",
     "single": MENU + B + D + "press:B wait:250 s:racers1 " + R + D + "s:racers2 press:X wait:90 s:racers_x press:X wait:90 " + MOVE("t_racers", "B") + "wait:250 s:tracks1 press:X wait:90 s:tracks_x press:A wait:250 press:Y wait:120 s:tracks_y "
-              "press:Y wait:120 " + R * 3 + "s:tracks2 press:B wait:250 s:race_sheet press:B wait:200 s:loading",
+              "press:Y wait:120 " + R * 3 + "s:tracks2 press:B wait:250 s:race_sheet press:B " + "".join("wait:40 s:loading%d " % i for i in range(1, 7)),
     "trial": MENU + B + D * 2 + "press:B wait:250 press:B wait:250 s:trial_tracks press:B wait:250 s:trial_sheet",
     "two": MENU + D + "press:B wait:250 s:lobby1 press:B wait:250 s:lobby2 press:B:4:2 wait:250 s:lobby3 press:B wait:250 s:lobby4 press:B:4:2 wait:250 s:lobby5 press:B wait:250 s:lobby6 press:B wait:250 s:lobby7",
     "results": MENU + B + D + "press:B wait:250 press:B wait:250 press:B wait:250 save:1 " + race_result(5, "WWWWWWWWWW") + RESULT(5) + "s:result1 press:B wait:220 s:result2 press:B wait:220 s:result3 "

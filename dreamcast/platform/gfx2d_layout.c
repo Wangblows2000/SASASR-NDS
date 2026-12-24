@@ -40,6 +40,7 @@ extern UiSceneManager gUiSceneManager;
 
 void gfx3d_set_viewport(float x, float y, float w, float h);
 void gfx3d_set_menu(bool on);
+void gfx3d_set_menu_end(float y);
 
 /* The header declares the object as a pointer. */
 #define MAIN_LOOP (*(const MainLoop *)&gMainLoop)
@@ -255,9 +256,9 @@ static const float kColumns[COLUMN_COUNT][2] = { { LEFT, LEFT + COLUMN }, { RIGH
 static const Place kFull = { 0, 0, 2.5f, 0 };
 /* Title and button hints keep their size and move away from the edge; the lines below and above them,
  * 7.5..251.5 in the screen, go from margin to margin. */
-static const Place kTitle = { 9, 8, 2.5f, 0 };
-static const Place kTitleLine = { 8.2f, 8, 2.426f, 0, 2.5f };
-static const Place kTitleRight = { -10, 8, 2.5f, 0 };
+static const Place kTitle = { 9, 11, 2.5f, 0 };
+static const Place kTitleLine = { 8.2f, 11, 2.426f, 0, 2.5f };
+static const Place kTitleRight = { -10, 11, 2.5f, 0 };
 static const Place kFootLeft = { 9, -9, 2.5f, 0 };
 static const Place kFootRight = { -10, -9, 2.5f, 0 };
 static const Place kFootLine = { 5.8f, -9, 2.426f, 0, 2.5f };
@@ -268,6 +269,7 @@ static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the b
 static const Place kMessage = { 64.5f, 20, 2.0f, 0 };   /* message boxes, over everything */
 static const Place kMessageText = { 69.5f, 24, 2.0f, 0 };       /* off the frame that they would touch */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
+#define CREDITS_END 416.0f              /* the names end above the line over the button hint */
 /* Pictures that begin half a DS pixel inside the screen reach the edges, too. */
 static const Place kBackground = { -1.3f, -1.3f, 2.512f, 0 };
 static const Place kCredits = { 98, 0, 2.5f, 0 };       /* the names begin at the left edge of the screen */
@@ -360,6 +362,7 @@ static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
 #define TEXT_TITLE_RIGHT 0xec51812b
 #define BUTTON_OK 0xdf2fd7b4            /* the pictures of the buttons in front of them */
 #define BUTTON_HINT_RIGHT 0xd407420e
+#define TEXT_DELETE 0xdbc8cdbf          /* key of the name entry: higher than its neighbours, an accent would touch the key above */
 #define PAD_LEFT 0x49a1305d             /* half of the pad on the controls page */
 #define GROUP_TITLE 0xd9eec602
 #define GROUP_TITLE_2 0xba26571f        /* second line */
@@ -384,6 +387,7 @@ static u8 sPlaced;              /* sView is the viewport */
 static const Place *sFrame;     /* where the frame goes that the object is drawn in */
 static u32 sLeaf;               /* key of the object itself */
 static float sShift;            /* DS pixels that it stands farther to the right than in its scene */
+static float sDrop;             /* and farther down */
 static BOOL sText;              /* it is a text */
 static Place sView;             /* what the viewport is set to */
 static const UiObject *sRoot;   /* outermost object */
@@ -404,7 +408,8 @@ static void set_view(float x, float y, float scale, float down) {
 }
 
 static void set_place(const Place *p) {
-    set_view(p->x + sShift * p->scale, p->y, p->scale, p->down > 0.0f ? p->down : p->scale);
+    gfx3d_set_menu_end(p == &kCredits ? CREDITS_END : 480.0f);
+    set_view(p->x + sShift * p->scale, p->y + sDrop * p->scale, p->scale, p->down > 0.0f ? p->down : p->scale);
 }
 
 static void fit(Place *p, const Frame *f) {
@@ -467,6 +472,7 @@ void dc_ui_object(const struct UiObject *object) {
     sLeaf = leaf->mapNode.key;
     sText = leaf->vtable == (void *)UiText_vtable;
     sShift = sMerged == MERGED && leaf != object ? inset(leaf, object) : 0.0f;
+    sDrop = sLeaf == TEXT_DELETE ? 1.5f : 0.0f;
     if (sLeaf == PAD_LEFT) sShift = 0.4f;   /* closes the seam in the middle */
     if (object == sRoot) return;
     sRoot = object;

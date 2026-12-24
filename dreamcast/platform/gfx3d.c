@@ -190,6 +190,10 @@ static void mtx_pop(s32 n) {
 
 /* --- viewport ------------------------------------------------------------------------------------- */
 
+/* The 2D objects of the menus are being drawn: see update_view and new_texture. */
+bool gfx3d_menu;
+static float sMenuEnd = 480.0f;
+
 static void update_view(void) {
     static Mat4 port;
     float sx = ge.out_w * (1.0f / 256.0f), sy = ge.out_h * (1.0f / 192.0f);
@@ -211,7 +215,7 @@ static void update_view(void) {
     t += GFX_TOP; b += GFX_TOP;
     if (gfx3d_menu) {       /* a page is put together from two screens: their old edges cut nothing */
         l = 0.0f; r = 640.0f;
-        t = GFX_TOP; b = GFX_TOP + 480;
+        t = GFX_TOP; b = GFX_TOP + sMenuEnd;
     }
     ge.lim[0] = l; ge.lim[1] = r; ge.lim[2] = t; ge.lim[3] = b;
     memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
@@ -249,11 +253,16 @@ void ge_update_clip(void) {
     ge.planes_dirty = true;
 }
 
-/* The 2D objects of the menus are drawn from now on: see update_view and new_texture. */
-bool gfx3d_menu;
 void gfx3d_set_menu(bool on) {
     if (gfx3d_menu == on) return;
     gfx3d_menu = on;
+    ge.view_dirty = ge.clip_dirty = true;
+}
+
+/* Objects of the menus are seen down to this line of the picture. */
+void gfx3d_set_menu_end(float y) {
+    if (sMenuEnd == y) return;
+    sMenuEnd = y;
     ge.view_dirty = ge.clip_dirty = true;
 }
 
