@@ -263,7 +263,8 @@ typedef struct GfxTex {
 GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt);    /* NULL: no texture memory left */
 void gfx3d_tex_init(void);
 void gfx3d_tex_frame_begin(void);
-void gfx3d_tex_forget(void);            /* makes all textures again at their next use */
+void gfx3d_tex_forget(void);
+void gfx3d_tex_free_retired(void);            /* makes all textures again at their next use */
 void gfx3d_tex_check(void);             /* drops what was made before the last writes to texture memory */
 void gfx3d_tex_keep(void);              /* the last picture is shown again: keep its textures */
 

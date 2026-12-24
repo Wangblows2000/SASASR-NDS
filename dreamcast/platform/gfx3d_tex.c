@@ -293,6 +293,11 @@ void gfx3d_tex_forget(void) {
     invalidate(1, 0, sizeof dc_vram_texpltt);
 }
 
+/* Only while the PVR draws nothing and no picture is open. */
+void gfx3d_tex_free_retired(void) {
+    free_retired(0);
+}
+
 void gfx3d_tex_check(void) {
     if (sGeneration != dc_tex_generation) {     /* written without the GX_Load* functions */
         sGeneration = dc_tex_generation;

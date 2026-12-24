@@ -12,7 +12,6 @@
  * "menu" is loaded, and a picture is read when it is first shown. What one menu shows lies together in the file. */
 #include "hires.h"
 #include "gfx3d.h"
-#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -209,6 +208,9 @@ extern CharacterInfo kCharacters[];
 #define S32(p, o) (*(const s32 *)((p) + (o)))
 #define NUM_CHARACTERS 20
 
+/* "race" in main memory is the same for all races and stays for good: 1.8 MB that come and go would break up the heap. */
+static File sShared;
+
 void hires_load_race(void) {
     DcFile any;                                 /* the usual disc has none */
     if (!dc_file_open(&any, "hires/race.hrp")) return;
@@ -216,12 +218,17 @@ void hires_load_race(void) {
     hires_drop();
     u8 *piece = memalign(32, PIECE);
     if (!piece) return;
-    if (sOldCount && !dc_frame_open) {          /* the race before this one */
+    if (!dc_frame_open) {                       /* the race before this one: no picture came since then */
         pvr_wait_ready();
         pvr_wait_render_done();
         free_old();
+        gfx3d_tex_free_retired();
+    } else dbglog(DBG_INFO, "hires: a picture is open, old textures stay\n");
+    if (sShared.data) sFiles[sFileCount++] = sShared;
+    else {
+        load_file("race", piece, true);
+        if (sFileCount && sFiles[0].data) sShared = sFiles[0];
     }
-    load_file("race", piece, true);
     load_file(gTrackTable->entries[gTrackTable->current].name, piece, false);
     s32 count = S32(gRace, 0x774);
     for (s32 i = 0; i < count && i < 8; i++) {
@@ -244,8 +251,8 @@ void hires_drop(void) {
     gfx2d_forget();
     if (sOldCount) { pvr_wait_ready(); pvr_wait_render_done(); free_old(); }
     for (u32 i = 0; i < sFileCount; i++) {
+        if (sFiles[i].data) continue;           /* sShared */
         free(sFiles[i].table);
-        free(sFiles[i].data);
         if (sFiles[i].vram) sOld[sOldCount++] = sFiles[i].vram;
         sFiles[i] = (File){ 0 };
     }
