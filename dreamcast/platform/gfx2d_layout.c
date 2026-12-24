@@ -22,6 +22,8 @@
 #include "engine/Graphics/Ui/UiRenderer.h"
 #include "engine/Graphics/Ui/UiScene.h"
 #include "engine/Graphics/Ui/UiSceneManager.h"
+#include "engine/Graphics/Ui/UiText.h"
+#include "engine/Graphics/Ui/UiTexture.h"
 #include "engine/Graphics/Ui/types.h"
 #include "game/HUD/Hud.h"
 #include "game/Main/MainLoop.h"
@@ -37,6 +39,7 @@ extern TrackTable *gTrackTable;
 extern UiSceneManager gUiSceneManager;
 
 void gfx3d_set_viewport(float x, float y, float w, float h);
+void gfx3d_set_menu(bool on);
 
 /* The header declares the object as a pointer. */
 #define MAIN_LOOP (*(const MainLoop *)&gMainLoop)
@@ -240,18 +243,33 @@ typedef struct Place {
     float down;                         /* vertical scale when it differs, or 0 */
 } Place;
 
+/* The grid of the pages. A television hides up to 24 pixels at the sides and 20 above and below: nothing
+ * to read and no frame is there. Card and list are columns of the same width and begin on the same line. */
+#define LEFT 24.0f
+#define RIGHT 616.0f
+#define COLUMN 288.0f
+#define COLUMNS_TOP 140.0f
+enum { CARD, LIST, SOLE, COLUMN_COUNT };    /* SOLE: a list that has no card beside it */
+static const float kColumns[COLUMN_COUNT][2] = { { LEFT, LEFT + COLUMN }, { RIGHT - COLUMN, RIGHT }, { 98.5f, 541.5f } };
+
 static const Place kFull = { 0, 0, 2.5f, 0 };
-static const Place kCard = { -8, 81.5f, 1.375f, 1 };    /* card (16..240, 36..182) at (14..322, 131..332) */
-static const Place kList = { 314, 124, 1.3f, 1 };       /* list (16..240, 5..166) at (335..626, 131..340) */
-static const Place kTable = { -2, 79.3f, 1.3f, 1 };       /* results: leaves a gap between its markers and the list */
-static const Place kControlsUpper = { 166, 14, 1.2f, 1 };       /* picture (5..251, 40..192) at y 62 */
-static const Place kControlsLower = { 166, 243.4f, 1.2f, 1 };   /* its other half */
-static const Place kControlsTabs = { 320, 243.4f, 1.2f, 1 };    /* the tabs below it, to the right of the hint */
-static const Place kControlsHint = { 8, 188, 1.4f, 1 };         /* up to 290 wide in Spanish */
+/* Title and button hints keep their size and move away from the edge; the lines below and above them,
+ * 7.5..251.5 in the screen, go from margin to margin. */
+static const Place kTitle = { 9, 8, 2.5f, 0 };
+static const Place kTitleLine = { 5.8f, 8, 2.426f, 0, 2.5f };
+static const Place kTitleRight = { -10, 8, 2.5f, 0 };
+static const Place kFootLeft = { 9, -8, 2.5f, 0 };
+static const Place kFootRight = { -10, -8, 2.5f, 0 };
+static const Place kFootLine = { 5.8f, -8, 2.426f, 0, 2.5f };
+static const Place kControlsUpper = { 16, 16, 1.2f, 0 };        /* picture (7..251, 43..192) in the card column */
+static const Place kControlsLower = { 16, 246.4f, 1.2f, 0 };    /* its other half (0..114) */
+static const Place kControlsTabs = { 320.2f, -66.7f, 1.184f, 0 };   /* the tabs below it, in the list column */
 static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
-static const Place kMessage = { 64, 48, 2.0f, 1 };      /* message boxes, over everything */
+static const Place kMessage = { 64.5f, 20, 2.0f, 0 };   /* message boxes, over everything */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
-static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below the large logo */
+static const Place kCredits = { 98, 0, 2.5f, 0 };       /* the names begin at the left edge of the screen */
+static const Place kBootLogo = { 0, -50, 2.5f, 0 };
+static const Place kBootText = { 59, 127, 2.0f, 0 };    /* below the large logo */
 
 /* Messages of a player: in the middle of the view. What is as wide as the screen (effects, black
  * bars) is stretched to the view. */
@@ -269,17 +287,80 @@ static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2,
 #define LAYER_BACKGROUND 240    /* from here on: full-screen backgrounds */
 #define LAYER_MESSAGE 100       /* below: message boxes */
 
-/* Groups that go somewhere else than their screen: keys of objects in the scene files. */
-static const struct { u32 group; const Place *place; } kGroups[] = {
-    { 0x14a14d8d, &kFull },     /* second row of button hints, above the bottom row */
-    { 0x7d54f558, &kCard },     /* SEGA miles in the shop: racers, courses, music */
-    { 0xdc374598, &kCard },
-    { 0xd59fdd99, &kCard },
-    { 0xef78218e, &kTable },    /* positions after a race and in a grand prix, and the bar of the player */
-    { 0x2f2a0d95, &kTable },
-    { 0x03d5d701, NULL },       /* signal strength of the wireless link, upper and lower screen */
-    { 0xc2072951, NULL },
+/* Frames of the pages, by the key of their group in the scene files: the edges of what can be seen of the
+ * frame (without its shadow and its transparent rim) in DS pixels. The frame is fitted into its column,
+ * with its upper edge on COLUMNS_TOP. In their own screens they have different heights and widths. */
+typedef struct Frame { u32 group; float left, right, top; u8 column; } Frame;
+#define CARD_EDGES 16.8f, 238.6f
+#define ROW_EDGES 17.6f, 238.6f
+static const Frame kFrames[] = {
+    { 0x481ae2ad, CARD_EDGES, 36.9f, CARD },    /* name entry */
+    { 0xc48b113a, CARD_EDGES, 36.9f, CARD },
+    { 0xb6b35f5c, CARD_EDGES, 36.9f, CARD },    /* choice of the licence, new licence colour */
+    { 0x84294205, CARD_EDGES, 36.9f, CARD },    /* portrait */
+    { 0x1139f8bf, CARD_EDGES, 36.9f, CARD },    /* records */
+    { 0x172af7ca, CARD_EDGES, 34.9f, CARD },    /* challenges */
+    { 0x28a33806, CARD_EDGES, 39.9f, CARD },    /* results */
+    { 0xf9710b4b, CARD_EDGES, 39.9f, CARD },    /* cup won */
+    { 0xfc60a9d2, CARD_EDGES, 39.9f, CARD },    /* track before the race */
+    { 0xa636a08e, CARD_EDGES, 37.9f, CARD },    /* racers */
+    { 0xe3974532, CARD_EDGES, 37.9f, CARD },
+    { 0x7460b438, CARD_EDGES, 48.9f, CARD },    /* missions */
+    { 0xed7d40ca, CARD_EDGES, 49.9f, CARD },    /* shop: racers, tracks, music, and SEGA miles above the card */
+    { 0xb0d0b0ee, CARD_EDGES, 49.9f, CARD },
+    { 0x7d54f558, CARD_EDGES, 49.9f, CARD },
+    { 0x11238916, CARD_EDGES, 49.9f, CARD },
+    { 0xdc374598, CARD_EDGES, 49.9f, CARD },
+    { 0xb37c239d, CARD_EDGES, 49.9f, CARD },
+    { 0xd59fdd99, CARD_EDGES, 49.9f, CARD },
+    { 0x8bf7b8dd, CARD_EDGES, 49.9f, CARD },    /* tracks */
+    { 0x47c108c5, CARD_EDGES, 49.9f, CARD },
+    { 0x0a1bdb05, CARD_EDGES, 49.9f, CARD },    /* arenas */
+    { 0x968a6d56, CARD_EDGES, 49.9f, CARD },
+    { 0xef78218e, 11.5f, 238.0f, 43.5f, CARD }, /* positions after a race and in a grand prix, */
+    { 0x2f2a0d95, 11.5f, 238.0f, 43.5f, CARD }, /* and the bar of the player */
+
+    { 0xf07a1587, CARD_EDGES, 19.9f, LIST },    /* rules before a race: a second card */
+    { 0x411ff9ed, CARD_EDGES, 19.9f, LIST },
+    { 0x427d7b53, 22.4f, 235.4f, 7.7f, LIST },  /* 5 x 4 racers */
+    { 0xf4d2eb11, 22.4f, 235.4f, 7.7f, LIST },
+    { 0x9a82d5eb, 21.6f, 234.6f, 8.6f, LIST },
+    { 0x2fbcc526, 21.6f, 234.6f, 8.6f, LIST },
+    { 0xb625fb53, 18.6f, 231.6f, 4.7f, LIST },
+    { 0x57161718, 18.6f, 231.6f, 4.7f, LIST },
+    { 0x2729f2ee, 20.9f, 233.9f, 14.7f, LIST }, /* 6 x 4 tracks or pieces of music */
+    { 0x11513c84, 20.9f, 233.9f, 14.7f, LIST },
+    { 0xb968b6a7, 20.9f, 233.9f, 14.7f, LIST },
+    { 0x555d32e3, 20.9f, 233.9f, 14.7f, LIST },
+    { 0xe1a966b9, 20.9f, 233.9f, 14.7f, LIST },
+    { 0xc0ed7e93, 20.9f, 233.9f, 14.7f, LIST },
+    { 0xc1d9e4f0, 17.5f, 239.6f, 14.4f, LIST }, /* 10 x 5 challenges */
+    { 0xd2571c67, 17.5f, 239.6f, 14.4f, LIST },
+    { 0xfc6229e9, 17.7f, 241.0f, 7.7f, LIST },  /* the pyramid of the missions */
+    { 0xea32965c, 17.7f, 241.0f, 7.7f, LIST },
+    { 0x67a354f9, 31.5f, 222.4f, 28.5f, LIST }, /* letters */
+    { 0x21814883, 31.5f, 222.4f, 28.5f, LIST },
+    { 0x298517dd, 15.5f, 240.0f, 9.3f, LIST },  /* players in the lobby */
 };
+#define FRAME_COUNT ((int)(sizeof kFrames / sizeof kFrames[0]))
+/* All other groups: the card of the main menu, and lists of rows. */
+static const Frame kOther[COLUMN_COUNT] = { { 0, CARD_EDGES, 33.9f, CARD }, { 0, ROW_EDGES, 5.4f, LIST }, { 0, ROW_EDGES, 5.4f, SOLE } };
+static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
+
+#define GROUP_HINTS 0x14a14d8d      /* second row of button hints, above the bottom row */
+#define GROUP_MILES_1 0x7d54f558    /* SEGA miles in the shop */
+#define GROUP_MILES_2 0xdc374598
+#define GROUP_MILES_3 0xd59fdd99
+/* Texts that end at the right margin: "OK", the hint above it and the second title. */
+#define TEXT_OK 0x95f8e7d5
+#define TEXT_HINT_RIGHT 0xdd59f020
+#define TEXT_TITLE_RIGHT 0xec51812b
+#define BUTTON_OK 0xdf2fd7b4            /* the pictures of the buttons in front of them */
+#define BUTTON_HINT_RIGHT 0xd407420e
+#define GROUP_TITLE 0xd9eec602
+#define GROUP_TITLE_2 0xba26571f        /* second line */
+#define GROUP_LINK_1 0x03d5d701     /* signal strength of the wireless link, upper and lower screen */
+#define GROUP_LINK_2 0xc2072951
 
 /* Objects of the race HUD scene that move out of the way of times, stars and map. */
 #define OBJECT_CONTINUE 0x9bcb8d2b
@@ -295,19 +376,48 @@ static u8 sMerged;             /* 0 one screen, MERGED both, HALF or HALF + 1 th
 static u8 sListsDrawn;
 static u8 sLowerBackground;     /* the lower screen has drawn a background in this frame */
 static Kind sKind;
-static const Place *sPlace;     /* current viewport */
-static int sGroup;              /* row of kGroups for the object that is drawn, or -1 */
+static u8 sPlaced;              /* sView is the viewport */
+static const Place *sFrame;     /* where the frame goes that the object is drawn in */
+static u32 sLeaf;               /* key of the object itself */
+static float sShift;            /* DS pixels that it stands farther to the right than in its scene */
+static BOOL sText;              /* it is a text */
+static Place sView;             /* what the viewport is set to */
+static const UiObject *sRoot;   /* outermost object */
+static u8 sRows, sRowsAge;      /* a list of rows is drawn in this frame; frames since it came */
+static u8 sCard;                /* something stood in the card column since then */
+static u8 sAlone;               /* nothing did: the page has only the list */
+static const Place *sModelPlace;        /* the card of this frame: the 3D models stand in it */
 
 static BOOL scene_loaded(u32 key) {
     return UiSceneManager_IsSceneLoaded(&gUiSceneManager, key) != 0;
 }
 
-static void set_place(const Place *p) {
-    if (p == sPlace) return;
-    sPlace = p;
-    gfx3d_set_viewport(p->x, p->y, 256.0f * p->scale, 192.0f * (p->down > 0.0f ? p->down : p->scale));
+static void set_view(float x, float y, float scale, float down) {
+    if (sPlaced && sView.x == x && sView.y == y && sView.scale == scale && sView.down == down) return;
+    sPlaced = 1;
+    sView.x = x; sView.y = y; sView.scale = scale; sView.down = down;
+    gfx3d_set_viewport(x, y, 256.0f * scale, 192.0f * down);
 }
 
+static void set_place(const Place *p) {
+    set_view(p->x + sShift * p->scale, p->y, p->scale, p->down > 0.0f ? p->down : p->scale);
+}
+
+static void fit(Place *p, const Frame *f) {
+    const float *c = kColumns[f->column];
+    p->scale = (c[1] - c[0]) / (f->right - f->left);
+    p->x = c[0] - f->left * p->scale;
+    p->y = COLUMNS_TOP - f->top * p->scale;
+}
+
+static void fit_frames(void) {
+    int i;
+    if (sOther[0].scale > 0.0f) return;
+    for (i = 0; i < FRAME_COUNT; i++) fit(&sFrames[i], &kFrames[i]);
+    for (i = 0; i < COLUMN_COUNT; i++) fit(&sOther[i], &kOther[i]);
+}
+
+#define ROWS_DECIDED 4
 int dc_ui_first_list(void) {
     if (scene_loaded(SCENE_TITLE)) sKind = KIND_TITLE;
     else if (scene_loaded(SCENE_BOOT_LOGOS)) sKind = KIND_BOOT;
@@ -316,26 +426,50 @@ int dc_ui_first_list(void) {
     else sKind = KIND_COLUMNS;
     sListsDrawn = 0;
     sLowerBackground = 0;
+    sModelPlace = NULL;
+    fit_frames();
+    /* The card comes in the same frame as the list or a little later, while the rows are still outside. */
+    if (!sRows) sRowsAge = sCard = 0;
+    else if (sRowsAge < ROWS_DECIDED) { sRowsAge++; sAlone = !sCard; }
+    sRows = 0;
     return sKind == KIND_BOOT ? 1 : 0;  /* the large logo has the background there */
 }
 
 void dc_ui_begin(int list, int merged) {
     sList = (u8)list;
     sMerged = (u8)merged;
-    sPlace = NULL;
-    sGroup = -1;
+    gfx3d_set_menu(merged == MERGED);
+    sPlaced = 0;
+    sFrame = NULL;
+    sRoot = NULL;
     set_place(&kFull);
+}
+
+/* Texts in a card stand closer to its frame (3 pixels) than anything else, and the logo of a series hangs
+ * over its left edge, beyond the margin of the picture. Both are children of the card itself. */
+#define TEXT_INSET 9.0f
+static float inset(const UiObject *leaf, const UiObject *root) {
+    float x = leaf->current.x / 16.0f, scale = root->current.scaleX / 4096.0f;
+    if (sList != 1 || (const UiObject *)leaf->parent != root || root->mapNode.key == GROUP_TITLE || root->mapNode.key == GROUP_TITLE_2) return 0.0f;
+    if (sText) return x >= 4.0f && x < TEXT_INSET ? (TEXT_INSET - x) * scale : 0.0f;
+    return leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f ? (-0.5f - x) * scale : 0.0f;
 }
 
 /* Called before an object is drawn. */
 void dc_ui_object(const struct UiObject *object) {
     int i;
-    sGroup = -1;
+    const UiObject *leaf = object;
     while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
+    sLeaf = leaf->mapNode.key;
+    sText = leaf->vtable == (void *)UiText_vtable;
+    sShift = sMerged == MERGED && leaf != object ? inset(leaf, object) : 0.0f;
+    if (object == sRoot) return;
+    sRoot = object;
     sObject = object->mapNode.key;
-    if (!sMerged) return;
-    for (i = 0; i < (int)(sizeof kGroups / sizeof kGroups[0]); i++)
-        if (kGroups[i].group == sObject) sGroup = i;
+    if (sMerged != MERGED) return;
+    sFrame = &sOther[sList != 0 ? CARD : sAlone ? SOLE : LIST];
+    for (i = 0; i < FRAME_COUNT; i++)
+        if (kFrames[i].group == sObject) sFrame = &sFrames[i];
 }
 
 void dc_ui_begin_half(int player) {
@@ -353,7 +487,7 @@ void dc_ui_end(void) {
 
 /* The models are drawn after the UI; dc_ui_begin of the next frame ends this. */
 void dc_ui_model_view(void) {
-    set_place(sKind == KIND_COLUMNS ? &kCard : &kFull);
+    set_place(sKind == KIND_COLUMNS && sModelPlace != NULL ? sModelPlace : &kFull);
 }
 
 /* The UI is always nearer than 3D models (w <= 1). Backgrounds must be behind them now that both
@@ -378,22 +512,28 @@ static BOOL has_map(void) {
 
 typedef struct Box { float x0, y0, x1, y1; } Box;
 
+/* Title, button hints and the lines between them and the page. foot: on the lower edge. */
+static const Place *choose_edge(const Box *b, BOOL foot) {
+    if (b->x1 - b->x0 >= 200.0f && b->y1 - b->y0 < 8.0f) return foot ? &kFootLine : &kTitleLine;
+    if (!foot) return sLeaf == TEXT_TITLE_RIGHT ? &kTitleRight : &kTitle;
+    return sLeaf == TEXT_OK || sLeaf == BUTTON_OK || sLeaf == TEXT_HINT_RIGHT || sLeaf == BUTTON_HINT_RIGHT ? &kFootRight : &kFootLeft;
+}
+
 /* The place of a quad in the menus, NULL to hide it. box: DS pixels. */
 static const Place *choose(const Box *b, s32 layer) {
     float w = b->x1 - b->x0, h = b->y1 - b->y0, cy = (b->y0 + b->y1) * 0.5f;
     BOOL whole = w >= 250.0f && h >= 180.0f;
-    if (b->x1 <= 0.0f || b->x0 >= 256.0f || b->y1 <= 0.0f || b->y0 >= 192.0f) return NULL;
-    if (sGroup >= 0 && (sMerged < HALF || kGroups[sGroup].place == NULL)) {
-        const Place *p = kGroups[sGroup].place;
-        return sKind == KIND_CONTROLS && p == &kFull ? &kControlsHint : p;
-    }
+    if (b->y1 <= 0.0f || b->y0 >= 192.0f) return NULL;
+    if (sMerged && (sObject == GROUP_LINK_1 || sObject == GROUP_LINK_2)) return NULL;
     if (!sMerged) {
+        if (b->x1 <= 0.0f || b->x0 >= 256.0f) return NULL;
         if (sObject == OBJECT_CONTINUE) return sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
         if ((sObject == OBJECT_STAR_PROMPT_1 || sObject == OBJECT_STAR_PROMPT_2) && b->x1 < 64.0f && b->y0 > 130.0f
             && (sCurrent & (HUD_RACE_TIMER | HUD_MISSION))) return &kRacePrompt;
         return &kFull;
     }
     if (sMerged >= HALF) {
+        if (b->x1 <= 0.0f || b->x0 >= 256.0f) return NULL;
         /* The black bar of a player who has finished would cut through the clock and "hurry up", which
          * only the other one needs. */
         if (w < 250.0f && (sObject == OBJECT_CLOCK || b->y0 < 20.0f) && LocalSession_GetHud(sMerged - HALF)->finished) return NULL;
@@ -407,21 +547,27 @@ static const Place *choose(const Box *b, s32 layer) {
             return &kFull;
         }
         if (layer < LAYER_MESSAGE) return w >= 250.0f ? &kFull : &kMessage;
-        if (sKind == KIND_BOOT) return &kBootLogos;
-        if (sKind == KIND_TITLE || sKind == KIND_CREDITS) return &kFull;
-        if (b->y0 >= FOOTER_TOP && h <= 24.0f) return &kFull;
+        if (sKind == KIND_BOOT) return &kBootText;
+        if (sKind == KIND_TITLE) return &kFull;
+        if (sObject == GROUP_HINTS || (b->y0 >= FOOTER_TOP && h <= 24.0f)) return choose_edge(b, TRUE);
+        if (sKind == KIND_CREDITS) return &kCredits;
         if (sKind == KIND_CONTROLS) return cy >= CONTROLS_TABS_TOP ? &kControlsTabs : &kControlsLower;
-        return &kList;
+        if (sFrame == &sOther[LIST] || sFrame == &sOther[SOLE]) sRows = 1;
+        return sFrame;
     }
     if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
     if (whole) return layer < LAYER_MESSAGE && sKind == KIND_COLUMNS ? &kShade : &kFull;
     if (sKind == KIND_TITLE) return cy < 170.0f ? &kTitleLogo : &kFull;
     if (sKind == KIND_CREDITS) return layer < LAYER_MESSAGE ? &kFull : NULL;
-    if (sKind == KIND_BOOT) return &kFull;
-    if (cy < HEADER_CENTRE && h <= 32.0f) return &kFull;
+    if (sKind == KIND_BOOT) return &kBootLogo;
+    if (cy < HEADER_CENTRE && h <= 32.0f && sObject != GROUP_MILES_1 && sObject != GROUP_MILES_2 && sObject != GROUP_MILES_3)
+        return choose_edge(b, FALSE);
     if (layer < LAYER_MESSAGE) return &kMessage;
-    return sKind == KIND_CONTROLS ? &kControlsUpper : &kCard;
+    if (sKind == KIND_CONTROLS) return &kControlsUpper;
+    sCard = 1;
+    sModelPlace = sFrame;
+    return sFrame;
 }
 
 #define TO_PIXELS (1.0f / 16.0f)        /* vertices: 1.0 (0x1000) = 256 pixels */

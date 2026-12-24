@@ -222,6 +222,7 @@ void gfx3d_skin_end(const u32 *strips, u32 count, u32 n);
 extern u32 gfx3d_list_full;                     /* bit for each list that had no room for a polygon */
 extern u32 gfx3d_hdr_serial;                    /* changes when finished headers become invalid */
 void gfx3d_draw_frame_begin(void);
+extern bool gfx3d_menu;
 void gfx3d_clip_rows(int first, int end);       /* rows of 32 lines that the PVR draws polygons in; 0, 16: no limit */
 void gfx3d_apply_fog(void);
 void gfx3d_background(float *r, float *g, float *b);

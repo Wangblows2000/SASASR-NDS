@@ -58,7 +58,8 @@ static GfxTex *__attribute__((noinline)) update_header(void) {
 
     bool decal = mode == 1;
     u32 kind = tex && !decal ? tex->kind : TK_OPAQUE;
-    u32 list = alpha < 31 || kind == TK_ALPHA ? GL_TR : kind == TK_CUTOUT ? GL_PT : GL_OP;
+    /* Pages of the menus: cut-outs are blended, so that filtering gives them smooth edges. */
+    u32 list = alpha < 31 || kind == TK_ALPHA || (gfx3d_menu && kind == TK_CUTOUT) ? GL_TR : kind == TK_CUTOUT ? GL_PT : GL_OP;
     static const u8 pvr_list[GL_COUNT] = { PVR_LIST_OP_POLY, PVR_LIST_PT_POLY, PVR_LIST_TR_POLY };
 
     ge.out = &gfx_out[list];
@@ -145,7 +146,7 @@ static GfxHdr *__attribute__((noinline)) new_header(u32 hash, u32 attr) {
 }
 
 static void find_header(void) {
-    u32 attr = (ge.attr & HDR_ATTR) | (u32)(R_DISP3DCNT & 0xc0) << 24;
+    u32 attr = (ge.attr & HDR_ATTR) | (u32)(R_DISP3DCNT & 0xc0) << 24 | (u32)gfx3d_menu << 22;
     u32 hash = ((ge.teximage ^ ge.pltt << 18) * 0x9e3779b1u + attr * 0x85ebca77u) >> 23, i;
     GfxHdr *e;
     if (sHdrSerial == gfx3d_hdr_serial)

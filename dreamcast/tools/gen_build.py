@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 B = os.environ.get("DC_BUILD", "build/dc")
 TEST = bool(os.environ.get("DC_TEST"))   # link dreamcast/test/race_test.c into the program
 SAN = bool(os.environ.get("DC_SAN"))     # report undefined shifts, divisions and indexes; fill locals with a pattern
-WRAP = " ".join("-Wl,--wrap=" + f for f in ("MainLoop_RunFrame", "Race_Init", "Race_Update", "EntityManager_Update", "FileReader_LoadById", "MainLoop_EnterState")) if TEST else ""
+WRAP = " ".join("-Wl,--wrap=" + f for f in ("MainLoop_RunFrame", "Race_Init", "Race_Update", "EntityManager_Update", "FileReader_LoadById", "MainLoop_EnterState",
+                                               "gfx3d_set_viewport", "dc_ui_object", "dc_ui_first_list", "dc_ui_begin", "dc_ui_place", "dc_ui_place_list")) if TEST else ""
 # Original code that is replaced by dreamcast/platform (hardware access) or dropped (networking).
 SKIP = [l.split("#")[0].strip() for l in (ROOT / "dreamcast/excluded_sources.txt").read_text().splitlines()]
 SKIP = [s for s in SKIP if s]
@@ -23,6 +24,7 @@ def sources():
             yield r
     if TEST:
         yield "dreamcast/test/race_test.c"
+        yield "dreamcast/test/ui_trace.c"
     if SAN:
         yield "dreamcast/test/ubsan.c"
     for f in sorted([*ROOT.glob("dreamcast/platform/**/*.c"), *ROOT.glob("dreamcast/platform/**/*.cpp"), *ROOT.glob("dreamcast/platform/**/*.s")]):

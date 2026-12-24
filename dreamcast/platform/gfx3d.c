@@ -209,6 +209,10 @@ static void update_view(void) {
     mtx_mul(ge.view, ge.proj, port);
 
     t += GFX_TOP; b += GFX_TOP;
+    if (gfx3d_menu) {       /* a page is put together from two screens: their old edges cut nothing */
+        l = 0.0f; r = 640.0f;
+        t = GFX_TOP; b = GFX_TOP + 480;
+    }
     ge.lim[0] = l; ge.lim[1] = r; ge.lim[2] = t; ge.lim[3] = b;
     memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* The hardware clips at the edge of the picture; only inner edges need geometric clipping. */
@@ -243,6 +247,14 @@ void ge_update_clip(void) {
     }
     ge.clip_dirty = false;
     ge.planes_dirty = true;
+}
+
+/* The 2D objects of the menus are drawn from now on: see update_view and new_texture. */
+bool gfx3d_menu;
+void gfx3d_set_menu(bool on) {
+    if (gfx3d_menu == on) return;
+    gfx3d_menu = on;
+    ge.view_dirty = ge.clip_dirty = true;
 }
 
 void gfx3d_set_viewport(float x, float y, float w, float h) {

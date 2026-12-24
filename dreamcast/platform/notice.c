@@ -18,8 +18,8 @@
 #define TEX_H 128
 #define BOX_W 224
 #define SCALE 2.0f              /* the game's message boxes have this size on the single picture */
-#define STRIP_SCALE 1.5f
-#define STRIP_BOTTOM 460.0f
+#define STRIP_SCALE 1.25f       /* fits between the line above the button hints and the safe edge */
+#define STRIP_BOTTOM 463.0f
 #define RACE_STRIP_SCALE 1.25f  /* in a race: at the left, above the times (gfx2d_layout.c), off the map */
 #define RACE_STRIP_LEFT 12.0f
 #define RACE_STRIP_BOTTOM 384.0f
