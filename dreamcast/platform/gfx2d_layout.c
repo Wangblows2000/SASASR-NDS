@@ -367,7 +367,7 @@ static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
 #define TEXT_TITLE_RIGHT 0xec51812b
 #define BUTTON_OK 0xdf2fd7b4            /* the pictures of the buttons in front of them */
 #define BUTTON_HINT_RIGHT 0xd407420e
-#define TEXT_SPACE 0x0dd6badf           /* wide keys of the name entry, their middle is at 63.5, 127 and 190 */
+#define TEXT_SPACE 0x0dd6badf           /* wide keys of the name entry, their middle is at 63.5, 127 and 190, 2.3 less with the air behind a glyph */
 #define TEXT_DELETE 0xdbc8cdbf          /* higher than its neighbours, an accent would touch the key above */
 #define TEXT_DONE 0xb25b35d4
 #define TEXT_CONGRATULATIONS 0xef899cc1 /* of a completed challenge: as wide as the card */
@@ -513,7 +513,7 @@ static void __attribute__((noinline, cold)) stand(const UiObject *leaf, const Ui
     /* The signs for a gained or lost position stood beside the table, where the list is now. */
     if (root->mapNode.key == GROUP_STANDINGS && x >= 236.0f) sShift = -75.0f * scale;
     if (sText && t->textDef->font != NULL && (sLeaf == TEXT_SPACE || sLeaf == TEXT_DELETE || sLeaf == TEXT_DONE)) {
-        float middle = sLeaf == TEXT_SPACE ? 63.5f : sLeaf == TEXT_DELETE ? 127.0f : 190.0f;
+        float middle = sLeaf == TEXT_SPACE ? 61.2f : sLeaf == TEXT_DELETE ? 124.7f : 187.7f;
         w = measure(leaf, &lines);
         sShift = (middle - x + (t->textDef->align == 2 ? w : t->textDef->align == 1 ? 0.0f : -w) * 0.5f) * scale;
         if (sLeaf == TEXT_DELETE) sDrop = 1.5f;
