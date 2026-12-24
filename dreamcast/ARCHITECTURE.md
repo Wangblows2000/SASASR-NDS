@@ -87,6 +87,17 @@ or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
   one bounding sphere and box each, the skins of the characters units sorted by matrix. A batch that is
   completely visible goes through one of the loops in `gfx3d_vtx.s`; clipping is only done for batches that
   reach a plane of the view. The game changes lists in place, so each one is compared once per picture.
+- `gfx3d_run.c` links the parts of a translated list: every batch knows its material and its joint. Both are
+  kept with everything that follows from them (header, light colours, joint matrix) until one of their words
+  changes, so the second view of a split screen only compares words, places the model and transforms
+  vertices. Lists with a command that it does not know are executed by `gfx3d_dl.c` as before.
+- For materials with front sides only, each strip has its planes: a strip whose triangles all face away from
+  the camera is left out before its vertices are transformed.
+- The picture lies in the lines 16 to 495 of a frame buffer of 512 lines. Then the edge between the two views
+  of a split screen is the edge of a row of tiles, and the PVR leaves out what is beyond it. Everything that
+  gives the PVR coordinates adds `GFX_TOP` to y.
+- `gfx2d.c` keeps the rectangle of each sprite of the last picture and uses it again while the words of the
+  sprite table and the windows, regions and fades around it are the same.
 - The three polygon lists are written to main memory and sent by DMA when the picture is complete. The
   PowerVR draws during the next picture.
 - The instruction cache holds 8 KB and has one place for each address. `hot_functions.txt` gives the order
