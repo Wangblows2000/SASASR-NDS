@@ -152,27 +152,49 @@ static void emit(const Style *s, const Corner *c, int n) {
     }
 }
 
-/* The same for the part from l, t to r, b of the screen of the DS, without a detour through corners. */
-static void emit_part(const Style *s, const Map *map, float l, float t, float e, float b, const DcRegion *r) {
+/* A rectangle for the PVR: left and right, top and bottom, each with its texture coordinate. */
+typedef struct { float x0, x1, y0, y1, u0, u1, v0, v1; } Rect;
+static Rect sLastRect;              /* the last one of emit_part */
+static u32 sRectCount;
+
+static inline void put_rect(const Style *s, const Rect *q) {
     if (!use_style(s)) return;
     float z = next_depth(s);
     pvr_vertex_t *v = (pvr_vertex_t *)reserve(s->list, 4 * sizeof *v);
     if (!v) return;
-    float x0 = r->dx + (l - r->x0) * r->sx, x1 = r->dx + (e - r->x0) * r->sx;
-    float y0 = r->dy + (t - r->y0) * r->sy, y1 = r->dy + (b - r->y0) * r->sy;
-    u32 argb = s->argb, oargb = s->oargb;
-    y0 += GFX_TOP; y1 += GFX_TOP;
-#define PUT(px, py, sx, sy, cmd) \
-    arch_dcache_alloc_line_with_value(v, cmd); \
-    v->x = px; v->y = py; v->z = z; \
-    v->u = map->ux * sx + map->uy * sy + map->u0; \
-    v->v = map->vx * sx + map->vy * sy + map->v0; \
-    v->argb = argb; v->oargb = oargb; v++;
-    PUT(x0, y0, l, t, PVR_CMD_VERTEX)
-    PUT(x0, y1, l, b, PVR_CMD_VERTEX)
-    PUT(x1, y0, e, t, PVR_CMD_VERTEX)
-    PUT(x1, y1, e, b, PVR_CMD_VERTEX_EOL)
-#undef PUT
+    float x = q->x0, y0 = q->y0, y1 = q->y1, u = q->u0, v0 = q->v0, v1 = q->v1;
+    u32 argb = s->argb, oargb = s->oargb, end = PVR_CMD_VERTEX;
+    for (int i = 0; i < 2; i++) {
+        arch_dcache_alloc_line_with_value(v, PVR_CMD_VERTEX);
+        v->x = x; v->y = y0; v->z = z; v->u = u; v->v = v0; v->argb = argb; v->oargb = oargb;
+        v++;
+        arch_dcache_alloc_line_with_value(v, end);
+        v->x = x; v->y = y1; v->z = z; v->u = u; v->v = v1; v->argb = argb; v->oargb = oargb;
+        v++;
+        x = q->x1; u = q->u1;
+        end = PVR_CMD_VERTEX_EOL;
+    }
+}
+
+/* The part from l, t to e, b of the screen of the DS. */
+static void emit_part(const Style *s, const Map *map, float l, float t, float e, float b, const DcRegion *r) {
+    Rect *q = &sLastRect;
+    q->x0 = r->dx + (l - r->x0) * r->sx; q->x1 = r->dx + (e - r->x0) * r->sx;
+    q->y0 = r->dy + (t - r->y0) * r->sy + GFX_TOP; q->y1 = r->dy + (b - r->y0) * r->sy + GFX_TOP;
+    if (map->uy == 0.0f && map->vx == 0.0f) {
+        q->u0 = map->ux * l + map->u0; q->u1 = map->ux * e + map->u0;
+        q->v0 = map->vy * t + map->v0; q->v1 = map->vy * b + map->v0;
+        sRectCount++;
+        put_rect(s, q);
+        return;
+    }
+    Corner c[4] = { { q->x0, q->y0 - GFX_TOP }, { q->x1, q->y0 - GFX_TOP }, { q->x1, q->y1 - GFX_TOP }, { q->x0, q->y1 - GFX_TOP } };
+    for (int i = 0; i < 4; i++) {
+        float x = i == 1 || i == 2 ? e : l, y = i >= 2 ? b : t;
+        c[i].u = map->ux * x + map->uy * y + map->u0;
+        c[i].v = map->vx * x + map->vy * y + map->v0;
+    }
+    emit(s, c, 4);
 }
 
 /* Cuts a polygon along one side of the texture: keeps the part where sign * (coord - limit) >= 0. */
@@ -805,6 +827,37 @@ static bool same_sprite(const u16 *oam, u32 a, u32 b) {
     return p[0] == q[0] && p[4] == q[4] && p[8] == q[8] && p[12] == q[12];
 }
 
+/* Most sprites stay as they are from one picture to the next: panels, the digits that do not change, what lies
+ * outside of all regions. What came out for the n-th sprite of a picture is kept for the next one, for the same
+ * words of the sprite table and the same surroundings (env: a sum over everything else that draw_sprites reads). */
+typedef struct {
+    u32 a01, a2, env, key;          /* key: of the sprite then */
+    Sprite *s;                      /* NULL: nothing to draw */
+    u32 argb, oargb;
+    u8 list, blend_src, blend_dst, valid;
+    Rect rect;
+} __attribute__((aligned(32))) Kept;
+#define KEPT_MAX 256
+static Kept sKept[KEPT_MAX];
+static u32 sKeptAt;
+
+static inline u32 add_words(u32 sum, const void *p, u32 bytes) {
+    const u32 *w = p;
+    for (u32 n = bytes / 4; n; n--) sum = (sum << 5 | sum >> 27) + *w++;
+    return sum;
+}
+
+static bool draw_kept(const Kept *k) {
+    Sprite *s = k->s;
+    if (!s) return true;
+    if (s->key != k->key || (s->checked != dc_vram_stamp && sprite_changed(s))) return false;
+    s->checked = dc_vram_stamp;
+    s->used_frame = sFrame;
+    Style style = { k->list, &s->hdr, k->blend_src, k->blend_dst, k->argb, k->oargb };
+    put_rect(&style, &k->rect);
+    return true;
+}
+
 /* Draws the sprites of one priority, the first table entry on top. */
 static void draw_sprites(int engine, u32 priority, bool behind, int layer, const DcSpriteSet *set) {
     static const u8 kSize[3][4][2] = {
@@ -827,10 +880,20 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
     int mixed = 0;
     u8 mixed_index[8];
     Fade normal = layer_fade(engine, 0x10, false), blended = layer_fade(engine, 0x10, true);
+    u32 disp = REG32(engine, 0) & 0x700070;
+    bool shades = false;
+    for (int k = 0; k < count; k++) if (regions[k].shade > 0.0f) shades = true;
+    u32 env = add_words((u32)engine << 1 | behind | disp << 8, regions, count * sizeof *regions);
+    env = add_words(env, sCells[engine], sCellCount[engine] * sizeof(Cell));
+    env = add_words(add_words(env, &normal, sizeof normal), &blended, sizeof blended);
+    env = ((env << 5 | env >> 27) + blend) * 0x9e3779b1u + weights;
     for (int j = 0; j < sprites; j++) {
         u32 i = visible->index[j], a0 = oam[i * 4], a1 = oam[i * 4 + 1], a2 = oam[i * 4 + 2];
         bool affine = a0 & 0x100;
-        u32 mode = a0 >> 10 & 3, shape = a0 >> 14;
+        u32 mode = a0 >> 10 & 3, shape = a0 >> 14, a01 = a0 | a1 << 16;
+        Kept *kept = &sKept[sKeptAt < KEPT_MAX - 1 ? sKeptAt++ : KEPT_MAX - 1];
+        __builtin_prefetch(kept + 1);
+        if (kept->a01 == a01 && kept->a2 == a2 && kept->env == env && kept->valid && draw_kept(kept)) continue;
         int w = kSize[shape][a1 >> 14][0], h = kSize[shape][a1 >> 14][1];
         int bw = w, bh = h;                             /* the box on the screen */
         if (affine && a0 & 0x200) bw *= 2, bh *= 2;
@@ -847,6 +910,8 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
             if (mixed < 8) mixed_index[mixed++] = (u8)i;
         }
 
+        bool keep = !affine && !twice && !shades && mode != 1;
+        u32 before = sRectCount;
 again:;
         Sprite *s = NULL;
         Style style = { .list = behind ? PVR_LIST_PT_POLY : PVR_LIST_TR_POLY };
@@ -856,7 +921,7 @@ again:;
             if (x + bw <= r->x0 || x >= r->x1 || y + bh <= r->y0 || y >= r->y1) continue;
             if (!s) {
                 s = get_sprite(engine, a0, a1, a2, w, h);
-                if (!s) break;
+                if (!s) { keep = false; break; }     /* no texture memory: try again */
                 style.hdr = &s->hdr;
                 float iw = 1.0f / w, ih = 1.0f / h;
                 if (affine) {
@@ -892,6 +957,10 @@ again:;
             twice = false;
             y -= 256;
             goto again;
+        }
+        if (keep && sRectCount - before < 2) {
+            *kept = (Kept){ a01, a2, env, s ? s->key : 0, sRectCount == before ? NULL : s, style.argb, style.oargb,
+                            style.list, style.blend_src, style.blend_dst, true, sLastRect };
         }
     }
 }
@@ -1034,6 +1103,7 @@ void gfx2d_draw(void) {
     sBuffer[1] = pvr_vertbuf_tail(PVR_LIST_PT_POLY);
     sDepth = DC_Z_2D;
     sDepthBehind = DEPTH_BEHIND;
+    sKeptAt = 0;
     sLastHdr = NULL;
     if (show == DC_SHOW_BITMAP) {
         draw_bitmap();
