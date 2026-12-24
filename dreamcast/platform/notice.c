@@ -19,6 +19,9 @@
 #define SCALE 2.0f              /* the game's message boxes have this size on the single picture */
 #define STRIP_SCALE 1.5f
 #define STRIP_BOTTOM 460.0f
+#define RACE_STRIP_SCALE 1.25f  /* in a race: at the left, above the times (gfx2d_layout.c), off the map */
+#define RACE_STRIP_LEFT 12.0f
+#define RACE_STRIP_BOTTOM 384.0f
 #define DEPTH 50000.0f
 
 void MI_UncompressLZ8(const void *src, void *dest);
@@ -331,6 +334,8 @@ static void show(NoticeId id, int a, int b)
     sShow = id;
 }
 
+static bool in_race(void);
+
 void notice_draw(void)
 {
     if (sShow == NOTICE_NONE || sMade.id != sShow) return;
@@ -344,8 +349,13 @@ void notice_draw(void)
         pvr_poly_compile(&hdr, &c);
         compiled = true;
     }
-    float s = sMade.small ? STRIP_SCALE : SCALE, w = sMade.w * s, h = sMade.h * s;
+    bool race = sMade.small && in_race();
+    float s = race ? RACE_STRIP_SCALE : sMade.small ? STRIP_SCALE : SCALE, w = sMade.w * s, h = sMade.h * s;
     float x = (float)(int)((640.0f - w) / 2), y = sMade.small ? STRIP_BOTTOM - h : (float)(int)((480.0f - h) / 2);
+    if (race) {
+        x = RACE_STRIP_LEFT;
+        y = RACE_STRIP_BOTTOM - h;
+    }
     float u = (float)sMade.w / TEX_W, v = (float)sMade.h / TEX_H;
     pvr_vertex_t q[4];
     for (int i = 0; i < 4; i++) {
@@ -383,6 +393,8 @@ static int where(void)
     if (!sStarted) return WHERE_START;
     return gMainLoop[3] == 3 && gRace != NULL ? WHERE_RACE : WHERE_MENU;
 }
+
+static bool in_race(void) { return where() == WHERE_RACE; }
 
 bool notice_at_title(void) { return sStarted && UiSceneManager_IsSceneLoaded(gUiSceneManager, SCENE_TITLE); }
 
