@@ -62,6 +62,9 @@ void Script_CreateString(s32 p0, UnkStruct_w15arg *p1) {
     ScriptString *x = (ScriptString *)_ZnwmPv(0xc, h);
     if (x != NULL) {
         s32 v = p1->val[0];
+#ifdef PLATFORM_DC
+        if (v == 12) v = 16;    /* the buffers for names of players also hold those of computer racers */
+#endif
         x->vtable = (void **)ScriptString_vtable;
         x->capacity = v;
         x->text = (char *)((void * (*)(s32, s32))ScriptHeap_Alloc)(v, 0);

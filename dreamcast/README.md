@@ -58,3 +58,4 @@ copy of Flycast: it runs the interpreter and needs seconds for a picture.
 
 - `ARCHITECTURE.md`: how the port is put together
 - `docs/MUSIC.md`: every music cue, its source, length and loop
+- `docs/LIMITATIONS.md`: what differs from the original and what was never tried on a real console

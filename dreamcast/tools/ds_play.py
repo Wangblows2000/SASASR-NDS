@@ -4,7 +4,7 @@ as play.py, so that both versions can be compared.
 
   ds_play.py [--rom extract/baserom_sasr_eur.nds] [--out DIR] STEP [STEP ...]
 
-Known steps: wait press down up shot shots peek until atleast poke pokeb copy save load (see play.py).
+Known steps: wait press down up shot shots peek until atleast mash poke pokeb copy drive save load (see play.py).
 Buttons have their Dreamcast names and are translated (A is DS B, ...). Symbols come from
 config/eur. A picture shows the upper screen above the lower one. save and load use DIR/N.dst.
 
@@ -150,6 +150,22 @@ def main():
                 run(1)
             else:
                 print("TIMEOUT", v[0], "frame", frame, flush=True)
+        elif k == "mash":
+            for n in range(int(v[4]) if len(v) > 4 else 3600):
+                if mem.read_long(addr(v[2])) == int(v[3], 0):
+                    print("reached", v[2], "frame", frame, flush=True)
+                    break
+                if n % int(v[1]) in (0, 4):
+                    keys(v[0], n % int(v[1]) == 0)
+                run(1)
+            else:
+                print("TIMEOUT", v[2], "frame", frame, flush=True)
+            keys(v[0], False)
+        elif k == "drive":
+            r = mem.read_long(sym["gRacers"] + 4 * int(v[0]))
+            a_, b_ = mem.read_long(r + 0x6a0), mem.read_long(r + 0x6a4)
+            e.memory.write_long(r + 0x6a0, b_)
+            e.memory.write_long(r + 0x6a4, a_)
         elif k == "poke":
             e.memory.write_long(addr(v[0]), int(v[1], 0))
         elif k == "pokeb":

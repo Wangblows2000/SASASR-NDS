@@ -1,5 +1,8 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 #include "game/Results/ResultsPanel.h"
 #include "engine/Audio/STAudio.h"
 #include "engine/Core/DebugMenu.h"
@@ -560,11 +563,22 @@ void ResultsPanel_Open(ResultsPanel *self, u32 mode)
         if (!IsDL_0200da38()) {
             s32 r;
             AudioManager_CancelRevengeMusic((UnkStruct_0205f070 *)(*(void * *)&gAudioManager));
+#ifdef PLATFORM_DC
+            /* Two people hear one console: the music and the voice are those of a win if either has won. */
+            if ((r = (s32)LocalSession_GetWinner()) != 0) {
+                ((UnkSnd_0200da38 * (*)(void))STAudio_GetManager)()->Play(0x1c);
+                ((UnkSnd_0200da38 * (*)(void))STAudio_GetManager)()->SetVol(0x46);
+                Racer_PlayResultVoice((Racer *)r, 1);
+            } else {
+#endif
             ((UnkSnd_0200da38 * (*)(void))STAudio_GetManager)()->Play(mode == 1 ? 0x1c : 0x1d);
             ((UnkSnd_0200da38 * (*)(void))STAudio_GetManager)()->SetVol(0x46);
             if ((r = (s32)Race_GetLocalRacer(gRace)) != 0) {
                 Racer_PlayResultVoice((Racer *)r, mode == 1 ? 1 : 0);
             }
+#ifdef PLATFORM_DC
+            }
+#endif
         }
     } else {
         v = gRacers[ResultList_GetNetPlayer((u8 *)RaceResults_GetCurrent((s32)(*(void * *)&gRaceResults)), i)]->raceTime;

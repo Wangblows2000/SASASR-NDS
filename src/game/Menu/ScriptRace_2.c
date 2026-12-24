@@ -1,4 +1,7 @@
 #include <nitro/types.h>
+#ifdef PLATFORM_DC
+#include "local_session.h"
+#endif
 #include "game/Menu/ScriptRace.h"
 #include "engine/Resource/ParamFile.h"
 #include "engine/Script/ScriptVm.h"
@@ -179,6 +182,15 @@ void ScriptRace_IsWfcFriendMode(s32 p0, s32 p1) {
 void ScriptRace_GetResult(void *self, UnkReq_0204d38c *req) {
     switch (req->args[0]) {
     case 0x8e5d4281:
+#ifdef PLATFORM_DC
+        {   /* the original had no computer racers in games of several people, and so no names for them */
+            const char *name = LocalSession_ComputerName(req->mode == 1 ? 0 : (*(u32 **)((u8 *)req + 0xc))[1]);
+            if (name != NULL) {
+                ((void (*)(void *, s32))ScriptVariant_SetConstString)(req->ret, (s32)name);
+                break;
+            }
+        }
+#endif
         if (req->mode == 1) {
             ((void (*)(void *, s32))ScriptVariant_SetConstString)(req->ret, ((s32 (*)(void *, u32))ResultList_GetName)((void *)RaceResults_GetCurrent((s32)(*(void * *)&gRaceResults)), 0));
         } else {
