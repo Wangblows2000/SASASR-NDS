@@ -29,6 +29,7 @@
 #include "game/Race/Race.h"
 #include "game/Track/TrackTable.h"
 #include "dc_vram.h"
+#include "local_session.h"
 
 extern ScreenManager *gScreenManager;
 extern Race *gRace;
@@ -63,6 +64,7 @@ typedef enum Layout {
 #define HUD_RACE_TIMER (1 << 2)
 #define HUD_BATTLE (1 << 3)
 #define HUD_MISSION (1 << 4)
+#define HUD_NO_BATTLE (1 << 5)      /* set by dc_layout_select when HUD_BATTLE is not */
 #define HUD_ANY 0
 
 typedef struct Row {
@@ -91,17 +93,20 @@ static const Row kRows[] = {
     { LAYOUT_ARENA, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
     { LAYOUT_RESULTS, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
 
-    /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. */
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 128, 27, 8, 390, 1.5f, 1.5f, 0 } },
+    /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. They share
+     * the frame line at 128..130. The frame of the map begins right below and beside both bars. */
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 131, 27, 8, 390, 1.5f, 1.5f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 27, 14, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 200, 27, 8, 430, 1.5f, 1.5f, 0 } },
+    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 194, 25, 8, 430, 1.5f, 1.5f, 0 } },
+    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 194, 25, 8, 430, 1.5f, 1.5f, 0 } },
     { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
     { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
 
     /* The whole map, up to 132 pixels wide and high with its lower right corner at (184, 166), see
-     * minimap.c; that of an arena is at (69..184, 50..166). Around it is room for the icons. */
-    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_ANY, { 38, 31, 196, 176, 436, 291, 1.3f, 1.3f, 0 } },
+     * minimap.c; that of an arena is at (69..184, 50..166). Around it is room for the icons, but the
+     * health bar reaches to 43. */
+    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_NO_BATTLE, { 38, 31, 196, 176, 436, 291, 1.3f, 1.3f, 0 } },
+    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_BATTLE, { 44, 31, 196, 176, 443.8f, 291, 1.3f, 1.3f, 0 } },
     { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 38, 196, 176, 465, 300, 1.3f, 1.3f, 0 } },
 
     /* The wide gap between the names and the times is left out. */
@@ -131,8 +136,8 @@ static const HalfRow kHalf[] = {
     { 0, MAIN, DC_LAYER_SPLIT_EFFECT, HUD_ANY, { 0, 0, 256, 192, 0, 0, 2.5f, 1.25f, 0 } },
     { 0, MAIN, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 0, 0, 128, 192, 12, 8, 1.5f, 1.5f, 0 } },
     { 0, MAIN, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 184, 6, 256, 192, 520, 8, 1.5f, 1.5f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 0, 0, 128, 32, 9, 160, 1.25f, 1.25f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 128, 0, 256, 32, 12, 194, 1.25f, 1.25f, 0 } },
+    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 0, 0, 131, 27, 9, 160, 1.25f, 1.25f, 0 } },
+    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 128, 0, 256, 27, 12, 194, 1.25f, 1.25f, 0 } },
     { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_BATTLE, { 0, 0, 52, 192, 12, 100, 0.7f, 0.7f, 0 } },
     { LAYOUT_SPLIT, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 38, 32, 196, 176, 511, 122, 0.8f, 0.8f, 0 } },
     { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 60, 38, 196, 176, 529, 128, 0.8f, 0.8f, 0 } },
@@ -210,6 +215,7 @@ int dc_layout_select(void) {
                 layout = layout == LAYOUT_ARENA ? LAYOUT_SPLIT_ARENA : LAYOUT_SPLIT;
             for (i = 0; i < h->elementCount; i++)
                 if (h->elements[i] != NULL) hud |= h->elements[i]->mask & (HUD_RACE_TIMER | HUD_BATTLE | HUD_MISSION);
+            if (!(hud & HUD_BATTLE)) hud |= HUD_NO_BATTLE;
         }
     }
     make_lists(layout, hud);
@@ -252,8 +258,9 @@ static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below 
 static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f, 2 } };
 /* The button prompt of the all-star move in the lower left corner, where the race time is now. */
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
-static const Place kRacePrompt = { 0, -84, 2.5f, 0 };       /* the same with one view: above the times */
+static const Place kRacePrompt = { 0, -84, 2.5f, 0 };       /* the same with one view: above the times or mission stars */
 static const Place kRaceContinue = { -215, 0, 2.5f, 0 };    /* "continue" in the flight before the race: left of the map */
+static const Place kMissionContinue = { -215, -45, 2.5f, 0 };   /* the same above the mission stars */
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
 #define CONTROLS_TABS_TOP 116.0f
@@ -274,6 +281,13 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
     { 0xc2072951, NULL },
 };
 
+/* Objects of the race HUD scene that move out of the way of times, stars and map. */
+#define OBJECT_CONTINUE 0x9bcb8d2b
+#define OBJECT_STAR_PROMPT_1 0xcbcd81d2     /* one for each controls setting */
+#define OBJECT_STAR_PROMPT_2 0x89d577e9
+#define OBJECT_CLOCK 0xc60fe87a
+
+static u32 sObject;             /* key of the outermost object that is drawn */
 static u8 sList;                /* 0 lower screen, 1 upper screen */
 static u8 sMerged;             /* 0 one screen, MERGED both, HALF or HALF + 1 the view of a player */
 #define MERGED 1
@@ -317,10 +331,11 @@ void dc_ui_begin(int list, int merged) {
 void dc_ui_object(const struct UiObject *object) {
     int i;
     sGroup = -1;
-    if (!sMerged) return;
     while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
+    sObject = object->mapNode.key;
+    if (!sMerged) return;
     for (i = 0; i < (int)(sizeof kGroups / sizeof kGroups[0]); i++)
-        if (kGroups[i].group == object->mapNode.key) sGroup = i;
+        if (kGroups[i].group == sObject) sGroup = i;
 }
 
 void dc_ui_begin_half(int player) {
@@ -355,9 +370,10 @@ s32 dc_ui_layer_step(s32 layer, s32 scale) {
     return scale > step ? step : 0;
 }
 
-/* A race with one view and times on the picture, where the lower left corner is not free. */
-static BOOL has_times(void) {
-    return sCurrent == (LAYOUT_RACE << 16 | HUD_RACE_TIMER) && MAIN_LOOP.state == 3 && gRace != NULL && !gRace->paused;
+/* A race with one view that shows its map. */
+static BOOL has_map(void) {
+    s32 layout = sCurrent >> 16;
+    return (layout == LAYOUT_RACE || layout == LAYOUT_ARENA) && MAIN_LOOP.state == 3 && gRace != NULL && !gRace->paused;
 }
 
 typedef struct Box { float x0, y0, x1, y1; } Box;
@@ -372,10 +388,15 @@ static const Place *choose(const Box *b, s32 layer) {
         return sKind == KIND_CONTROLS && p == &kFull ? &kControlsHint : p;
     }
     if (!sMerged) {
-        if (b->y0 <= 130.0f) return &kFull;
-        return b->x1 < 64.0f ? &kRacePrompt : b->x0 > 176.0f && b->y0 > 160.0f ? &kRaceContinue : &kFull;
+        if (sObject == OBJECT_CONTINUE) return sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
+        if ((sObject == OBJECT_STAR_PROMPT_1 || sObject == OBJECT_STAR_PROMPT_2) && b->x1 < 64.0f && b->y0 > 130.0f
+            && (sCurrent & (HUD_RACE_TIMER | HUD_MISSION))) return &kRacePrompt;
+        return &kFull;
     }
     if (sMerged >= HALF) {
+        /* The black bar of a player who has finished would cut through the clock and "hurry up", which
+         * only the other one needs. */
+        if (w < 250.0f && (sObject == OBJECT_CLOCK || b->y0 < 20.0f) && LocalSession_GetHud(sMerged - HALF)->finished) return NULL;
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
         return b->x1 < 64.0f && b->y0 > 130.0f ? &kHalfPrompt[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
     }
@@ -451,7 +472,7 @@ UnkStruct_020691d8 *dc_ui_place(UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) 
     Box box = EMPTY_BOX;
     const Place *p;
     int i;
-    if (!sMerged && !has_times()) return v;
+    if (!sMerged && !has_map()) return v;
     for (i = 0; i < 4; i++) grow(&box, (s16)v[i].x, (s16)v[i].y);
     p = choose(&box, sUiRenderState.currentLayer);
     if (p == NULL) return NULL;
@@ -468,7 +489,7 @@ int dc_ui_place_list(const u32 *words, u32 count) {
     Box box = EMPTY_BOX;
     const Place *p;
     u32 i = 0;
-    if (!sMerged && !has_times()) return 1;
+    if (!sMerged && !has_map()) return 1;
     /* Recorded by UiDevice_DrawQuad: one command per word, followed by its parameters. */
     while (i < count) {
         u32 op = words[i++];
