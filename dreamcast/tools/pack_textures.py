@@ -10,7 +10,7 @@ Each picture becomes a twiddled PowerVR texture. More than --raw-below texels (d
 a code book of up to 256 blocks of 2x2 texels, cut to the entries in use. Smaller ones and those that VQ would change
 visibly (mean error over --max-error, 8-bit steps; twice that for 512x256, the
 pictures that change while one scrolls in a menu) stay at 16 bits per texel, so nothing is smudged here. Square 3D
-textures get mipmaps, made with a box filter. Results are kept in build/dc/hires/cache by the hash of the picture.
+textures get mipmaps that keep the grain of the picture (levels_of). Results are kept in build/dc/hires/cache by the hash of the picture.
 
 File: "HRP1", u32 entries, u32 bytes of data, u32 0; the entries, sorted by key; zeros up to a multiple of 32; data.
 Entry: u32 key low, key high, offset in the data, bytes; u8 log2 of width, height, enlargement; u8 0 opaque, 1 cut out,
@@ -34,7 +34,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 B = ROOT / os.environ.get("DC_BUILD", "build/dc")
-VERSION = 3
+VERSION = 5
 P1555, P565, P4444, VQ, MIP = 0, 1, 2, 8, 16
 BITS = {P1555: (5, 5, 5, 1), P565: (5, 6, 5, 0), P4444: (4, 4, 4, 4)}
 LUMA = np.sqrt(np.array([0.299, 0.587, 0.114], np.float32) * 3)     # weight of an error in r, g, b
@@ -82,9 +82,24 @@ def levels_of(a, mip, soft):
         p = out[-1]
         w = np.maximum(p[..., 3:], 0.5)             # what is transparent does not count
         f = lambda v: (v[0::2, 0::2] + v[1::2, 0::2] + v[0::2, 1::2] + v[1::2, 1::2]) / 4
-        alpha = f(p[..., 3:])
-        out.append(np.concatenate([f(p[..., :3] * w) / f(w), alpha if soft else np.where(alpha >= 127.5, 255, 0)], -1))
+        alpha, rgb = f(p[..., 3:]), f(p[..., :3] * w) / f(w)
+        if len(out) == 1:
+            want = grain(rgb)                       # this is the size of the original
+        elif out[-1].shape[0] > 4:
+            one = p[len(out) & 1::2, len(out) >> 1 & 1::2]
+            some = np.where(one[..., 3:] > 127, one[..., :3], rgb)
+            # The mean of four texels is flat where grass or sand has its grain, which the usual disc, without
+            # mipmaps, shows at any distance: put as much of a single texel in as the grain needs.
+            part = next((k for k in (0, .2, .4, .6, .8) if grain(rgb + (some - rgb) * k) >= want * .95), .8)
+            rgb += (some - rgb) * part
+        out.append(np.concatenate([rgb, alpha if soft else np.where(alpha >= 127.5, 255, 0)], -1))
     return out
+
+
+def grain(a):
+    """How much neighbouring texels differ (the picture repeats)."""
+    y = a @ LUMA
+    return float(np.abs(y - np.roll(y, 1, 0)).mean() + np.abs(y - np.roll(y, 1, 1)).mean())
 
 
 def twiddle(w, h):
@@ -124,7 +139,7 @@ def encode(path, kind, fmt, opt):
     h, w = a.shape[:2]
     if w & (w - 1) or h & (h - 1) or not 8 <= w <= 1024 or not 8 <= h <= 1024:
         raise ValueError(f"{path}: {w}x{h}")
-    soft = kind == 0 and fmt in (1, 6)
+    soft = kind == 0 and fmt in (1, 6) and bool(((a[..., 3] > 7) & (a[..., 3] < 248)).any())
     if not soft:
         a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
     lo, partial = a[..., 3].min(), ((a[..., 3] > 7) & (a[..., 3] < 248)).any()

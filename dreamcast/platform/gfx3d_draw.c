@@ -40,7 +40,7 @@ static u32 __attribute__((noinline, cold)) enlarged_mode2(u32 mode2, const GfxTe
     h.m2.u_size += tex->grow;
     h.m2.v_size += tex->grow;
     /* Half a step sharper than usual: far parts keep the detail that the original texture shows there. */
-    if (tex->mipmaps) h.m2.mip_bias = PVR_MIPBIAS_0_50;
+    if (tex->mipmaps) h.m2.mip_bias = PVR_MIPBIAS_0_25;
     return h.mode2;
 }
 
