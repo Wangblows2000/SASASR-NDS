@@ -109,6 +109,13 @@ or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
   works in blocks of 4x4 texels: one cache line of the twiddled image.
 - `MainLoop_RunFrame` counts the work of the frame end, which the DS hardware did by itself, and changes to
   two updates per picture when one update would take more than 16.3 ms.
+  A vertical blank comes every 16.68 ms. What the two timers do not see took 0.18 ms on average and at most
+  0.28 ms in a profile of three pictures (track 0, two views), so the margin is small.
+- Cost in the timing model, updates 8 to 1207 of a race of the computer on all 24 tracks and 3 arenas: one view
+  with 6 racers takes 39 to 58 % of a vertical blank on average, two views with 4 racers 70 to 105 %. The start
+  grid and the open parts of some tracks (0-2, 0-0, 4-1, 4-0 most of all, written theme-track) stay above 100 %
+  with two views and run at 30 pictures per second. The first use of display lists and textures gives single
+  slow updates.
 - Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
   tick, up to 10 ms, and misses the vertical blank.
 - `disc_order.txt` is the order of the files on the disc. A seek takes longer than reading 100 KB.
