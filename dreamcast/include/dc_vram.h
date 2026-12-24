@@ -47,7 +47,7 @@ typedef struct DcRegion {
 
 /* Kinds of sprites on the lower screen of a race, told apart by their place (dc_layout_kind). A
  * panel is put together from pieces of a frame, and what stands in it is moved in one piece. */
-enum { DC_PICK_ALL, DC_PICK_FRAME, DC_PICK_TEXT, DC_PICK_FACES, DC_PICK_CHECKER, DC_PICK_MAP };
+enum { DC_PICK_ALL, DC_PICK_FRAME, DC_PICK_TEXT, DC_PICK_FACES, DC_PICK_CHECKER, DC_PICK_MAP, DC_PICK_RULE };
 u32 dc_layout_kind(int engine, int x, int y, int w, int h); /* box of a sprite; 0: the layout has no kinds */
 
 /* The last ones exist only with two views (dc_split): sprites of player 1 and 2, effects over the
@@ -61,6 +61,7 @@ enum { DC_SHOW_2D, DC_SHOW_3D_ONLY, DC_SHOW_BITMAP }; /* result of dc_layout_sel
 
 int dc_background_bounds(int engine, int bg, int out[4]); /* x0 y0 x1 y1 of what is drawn on it; 0 if unknown */
 int dc_layout_select(void);             /* chooses the layout for this frame */
+int dc_layout_is_race(void);            /* it has times, map and so on over the 3D picture */
 const DcRegion *dc_layout_regions(int engine, int layer, int *count); /* count 0: hidden */
 
 /* A sprite table of its own, with the blend registers that go with it. */
