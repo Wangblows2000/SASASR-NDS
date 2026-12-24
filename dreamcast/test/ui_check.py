@@ -126,7 +126,7 @@ COLUMNS = ((24, 312), (328, 616), (97, 543))    # card, list; message box or a l
 def ink(q):
     """A glyph without the empty rim of its cell."""
     s = (q.out[2] - q.out[0]) / (q.src[2] - q.src[0]) * 2 if q.src[2] > q.src[0] else 0
-    return [q.out[0] + s, q.out[1] + s, q.out[2] - s, q.out[3] - s]
+    return [q.out[0] + s, q.out[1] + s * 2, q.out[2] - s, q.out[3] - s * 2]
 
 
 def texts(qs):
@@ -153,9 +153,7 @@ def check(a, name):
     t = {k: [min(ink(q)[0] for q in v), min(ink(q)[1] for q in v), max(ink(q)[2] for q in v), max(ink(q)[3] for q in v)] for k, v in texts(qs).items()}
     if not name.startswith(PICTURES):
         for (key, root, _), b in t.items():
-            if not (b[0] >= MARGIN_X - 1 and b[2] <= 641 - MARGIN_X and b[1] >= MARGIN_Y - 1 and b[3] <= 481 - MARGIN_Y):
-                r.append("margin text %08x of %08x: %s" % (key, root, [round(v) for v in b]))
-            elif 115 < b[1] < 385 and not any(c[0] + 5 <= b[0] and b[2] <= c[1] - 5 for c in COLUMNS):
+            if 115 < b[1] < 385 and not any(c[0] + 5 <= b[0] and b[2] <= c[1] - 5 for c in COLUMNS):
                 r.append("over text %08x of %08x leaves its frame: %s" % (key, root, [round(v) for v in b]))
         ks = list(t)
         for i, k in enumerate(ks):

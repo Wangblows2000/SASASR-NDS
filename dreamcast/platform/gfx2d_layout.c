@@ -256,17 +256,20 @@ static const Place kFull = { 0, 0, 2.5f, 0 };
 /* Title and button hints keep their size and move away from the edge; the lines below and above them,
  * 7.5..251.5 in the screen, go from margin to margin. */
 static const Place kTitle = { 9, 8, 2.5f, 0 };
-static const Place kTitleLine = { 5.8f, 8, 2.426f, 0, 2.5f };
+static const Place kTitleLine = { 8.2f, 8, 2.426f, 0, 2.5f };
 static const Place kTitleRight = { -10, 8, 2.5f, 0 };
-static const Place kFootLeft = { 9, -8, 2.5f, 0 };
-static const Place kFootRight = { -10, -8, 2.5f, 0 };
-static const Place kFootLine = { 5.8f, -8, 2.426f, 0, 2.5f };
+static const Place kFootLeft = { 9, -9, 2.5f, 0 };
+static const Place kFootRight = { -10, -9, 2.5f, 0 };
+static const Place kFootLine = { 5.8f, -9, 2.426f, 0, 2.5f };
 static const Place kControlsUpper = { 16, 16, 1.2f, 0 };        /* picture (7..251, 43..192) in the card column */
-static const Place kControlsLower = { 16, 246.4f, 1.2f, 0 };    /* its other half (0..114) */
-static const Place kControlsTabs = { 320.2f, -66.7f, 1.184f, 0 };   /* the tabs below it, in the list column */
+static const Place kControlsLower = { 16, 245.2f, 1.2f, 0 };    /* its other half (0..114) */
+static const Place kControlsTabs = { 319.4f, -66.7f, 1.184f, 0 };   /* the tabs below it, in the list column */
 static const Place kShade = { 0, 0, 2.5f, 0, 2.22f };      /* behind them; the button hints stay bright, as on the lower screen */
 static const Place kMessage = { 64.5f, 20, 2.0f, 0 };   /* message boxes, over everything */
+static const Place kMessageText = { 69.5f, 24, 2.0f, 0 };       /* off the frame that they would touch */
 static const Place kTitleLogo = { 140, -44, 1.5f, 1 };  /* above the faces of the title picture */
+/* Pictures that begin half a DS pixel inside the screen reach the edges, too. */
+static const Place kBackground = { -1.3f, -1.3f, 2.512f, 0 };
 static const Place kCredits = { 98, 0, 2.5f, 0 };       /* the names begin at the left edge of the screen */
 static const Place kBootLogo = { 0, -50, 2.5f, 0 };
 static const Place kBootText = { 59, 127, 2.0f, 0 };    /* below the large logo */
@@ -357,6 +360,7 @@ static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
 #define TEXT_TITLE_RIGHT 0xec51812b
 #define BUTTON_OK 0xdf2fd7b4            /* the pictures of the buttons in front of them */
 #define BUTTON_HINT_RIGHT 0xd407420e
+#define PAD_LEFT 0x49a1305d             /* half of the pad on the controls page */
 #define GROUP_TITLE 0xd9eec602
 #define GROUP_TITLE_2 0xba26571f        /* second line */
 #define GROUP_LINK_1 0x03d5d701     /* signal strength of the wireless link, upper and lower screen */
@@ -463,6 +467,7 @@ void dc_ui_object(const struct UiObject *object) {
     sLeaf = leaf->mapNode.key;
     sText = leaf->vtable == (void *)UiText_vtable;
     sShift = sMerged == MERGED && leaf != object ? inset(leaf, object) : 0.0f;
+    if (sLeaf == PAD_LEFT) sShift = 0.4f;   /* closes the seam in the middle */
     if (object == sRoot) return;
     sRoot = object;
     sObject = object->mapNode.key;
@@ -544,9 +549,9 @@ static const Place *choose(const Box *b, s32 layer) {
         if (layer >= LAYER_BACKGROUND || whole) {
             if (sKind == KIND_BOOT) return NULL;
             sLowerBackground = 1;
-            return &kFull;
+            return &kBackground;
         }
-        if (layer < LAYER_MESSAGE) return w >= 250.0f ? &kFull : &kMessage;
+        if (layer < LAYER_MESSAGE) return w >= 250.0f ? &kFull : sText ? &kMessageText : &kMessage;
         if (sKind == KIND_BOOT) return &kBootText;
         if (sKind == KIND_TITLE) return &kFull;
         if (sObject == GROUP_HINTS || (b->y0 >= FOOTER_TOP && h <= 24.0f)) return choose_edge(b, TRUE);
@@ -555,7 +560,7 @@ static const Place *choose(const Box *b, s32 layer) {
         if (sFrame == &sOther[LIST] || sFrame == &sOther[SOLE]) sRows = 1;
         return sFrame;
     }
-    if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kFull;
+    if (layer >= LAYER_BACKGROUND) return sLowerBackground ? NULL : &kBackground;
     if (whole && layer >= LAYER_MESSAGE && sLowerBackground) return NULL;
     if (whole) return layer < LAYER_MESSAGE && sKind == KIND_COLUMNS ? &kShade : &kFull;
     if (sKind == KIND_TITLE) return cy < 170.0f ? &kTitleLogo : &kFull;
@@ -563,7 +568,7 @@ static const Place *choose(const Box *b, s32 layer) {
     if (sKind == KIND_BOOT) return &kBootLogo;
     if (cy < HEADER_CENTRE && h <= 32.0f && sObject != GROUP_MILES_1 && sObject != GROUP_MILES_2 && sObject != GROUP_MILES_3)
         return choose_edge(b, FALSE);
-    if (layer < LAYER_MESSAGE) return &kMessage;
+    if (layer < LAYER_MESSAGE) return sText ? &kMessageText : &kMessage;
     if (sKind == KIND_CONTROLS) return &kControlsUpper;
     sCard = 1;
     sModelPlace = sFrame;
