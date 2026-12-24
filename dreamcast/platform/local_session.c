@@ -604,6 +604,34 @@ BOOL LocalSession_IsActive(void)
     return manager() != NULL && manager()->link != NULL;
 }
 
+void *LocalSession_GetWinner(void)
+{
+    int i;
+    for (i = 0; LocalSession_IsRace() && i < LOCAL_PLAYERS; i++)
+        if (sSplit.racers[i] != NULL && sSplit.racers[i]->racePosition == 1) return sSplit.racers[i];
+    return NULL;
+}
+
+/* The result lists of the network modes show the names that the players sent. A computer racer has none
+ * (RaceResults_SetupRacers writes one space): NULL for people, otherwise the name of the character in the language of the game. */
+const char *LocalSession_ComputerName(u32 index)
+{
+    static const u32 texts[] = {        /* in the order of CharacterId, from the results of one player */
+        0x61a9b14c, 0x780945c0, 0xdf66a323, 0x10f009ca, 0xf9bbfdff, 0xecbe5e87, 0x8fdf75be, 0xce265674, 0xb64569ab, 0x210a0887,
+        0xc2e666ee, 0x397024d8, 0xd7e6d1a2, 0x08d2d4bb, 0xfcabf530, 0xcd5f9500, 0xc676a897, 0x3b899a40, 0xe039fcc6, 0x28a87eb4
+    };
+    const u32 scene = 0x4b516f9d;       /* the lists of the package Results */
+    const ResultList *list;
+    const ResultEntry *e;
+
+    if (!LocalSession_IsActive() || gRaceResults == NULL) return NULL;
+    list = (const ResultList *)RaceResults_GetCurrent((s32)gRaceResults);
+    if (index >= list->count) return NULL;
+    e = &list->entries[index];
+    if ((e->name[0] != 0 && (e->name[0] != ' ' || e->name[1] != 0)) || (u32)e->character >= sizeof(texts) / sizeof(texts[0])) return NULL;
+    return (const char *)UiSceneManager_GetString(&gUiSceneManager, scene, texts[e->character]);
+}
+
 /* Both players share one licence, so it gets the miles of the one who did better. The result list
  * has player 1 first and then the others in the order of the grid, which player 2 leads. */
 int LocalSession_BestHuman(void)

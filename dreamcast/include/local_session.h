@@ -45,6 +45,8 @@ u32 LocalSession_RedirectScript(u32 scriptKey);   /* menus of the wireless modes
 void LocalSession_OnRacerAdded(void);             /* after ScriptRace_AddRacer */
 BOOL LocalSession_AreHumansFinished(void);
 int LocalSession_BestHuman(void);                 /* entry of the result list that earns the miles */
+const char *LocalSession_ComputerName(u32 index); /* name for an entry of the result list without one, or NULL */
+void *LocalSession_GetWinner(void);               /* the human racer in first place, or NULL */
 BOOL LocalMode_UpdateEliminator(void *mode);      /* rules for two humans; FALSE = no local race */
 BOOL LocalMode_TimeOutEliminator(void *mode);
 BOOL LocalMode_UpdateBattle(void *mode);
