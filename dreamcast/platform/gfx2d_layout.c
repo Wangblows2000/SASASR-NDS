@@ -173,13 +173,15 @@ static void add_bar(const HudPlace *p, float y, float right) {
     add_piece(p, DC_PICK_FRAME, right, BAR_Y, BAR_RIGHT, BAR_Y + BAR_H, SAFE_LEFT + (BAR_CUT - BAR_X) * s, y, s, s);
 }
 
-/* The labels and digits of the two times stand 125 pixels apart. */
+/* The labels and digits of the two times stand 125 pixels apart. The right piece begins 3 pixels inside
+ * a light square: the digits then have as much room on the right as on the left. */
 #define BEST_X 125.0f
+#define TIME_CUT 244.0f
 
 static void add_times(const HudPlace *p) {
     float s = p->panel, best = p->bottom - BAR_H * s, time = best - p->gap - BAR_H * s;
-    add_bar(p, time, 241.0f);
-    add_bar(p, best, 241.0f);
+    add_bar(p, time, TIME_CUT);
+    add_bar(p, best, TIME_CUT);
     add_whole(p, DC_PICK_TEXT, 0, 0, 126, 30, BAR_X, BAR_Y, SAFE_LEFT, time, s);
     add_whole(p, DC_PICK_TEXT, 126, 0, 256, 30, BAR_X + BEST_X, BAR_Y, SAFE_LEFT, best, s);
 }
@@ -254,7 +256,7 @@ static void add_lap_table(int laps) {
     HudPlace p = hud_place(0);
     float s = p.panel, step = 28.0f * s, top = 480.0f - 51.0f - 12.0f - BAR_H * s - step * laps;
     int i;
-    for (i = 0; i <= laps; i++) add_bar(&p, top + step * i, 241.0f);
+    for (i = 0; i <= laps; i++) add_bar(&p, top + step * i, TIME_CUT);
     add_whole(&p, DC_PICK_TEXT, 0, 0, 100, 192, BAR_X + 10, BAR_Y + 9, SAFE_LEFT, top, s);
     add_whole(&p, DC_PICK_TEXT, 100, 0, 256, 192, BAR_X + 114, BAR_Y + 10, SAFE_LEFT, top, s);
 }
@@ -405,7 +407,7 @@ static const Place kBootLogos = { 153.6f, 261, 1.3f, 1 };       /* small, below 
 static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f, 2 } };
 /* The button prompt of the all-star move in the lower left corner, where the race time is now. */
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
-static const Place kRacePrompt = { 9, -100, 2.5f, 0 };       /* the same with one view: above the times or mission stars */
+static const Place kRacePrompt = { 9, -103, 2.5f, 0 };       /* the same with one view: above the times or mission stars */
 static const Place kRaceContinue = { -235, -9, 2.5f, 0 };   /* "continue" in the flight before the race: left of the map */
 static const Place kMissionContinue = { -235, -52, 2.5f, 0 };   /* the same above the mission stars */
 static const Place kRaceClock = { 0, 15, 2.5f, 0 };         /* inside the part of the picture that a television shows */
@@ -415,7 +417,8 @@ static const Place kHalfMessage[2] = { { 160, 15, 1.25f, 0 }, { 160, 255, 1.25f,
 static const Place kRaceSigns = { 0, -20, 2.5f, 0 };        /* cars and missiles behind the player */
 static const Place kHalfSigns[2] = { { 160, -20, 1.25f, 0 }, { 160, 220, 1.25f, 0 } };
 static const Place kPauseTitle = { 9, 8, 2.5f, 0 };         /* as the titles of the menus */
-static const Place kPauseLine = { 5.8f, 8, 2.426f, 0, 2.5f };
+static const Place kPauseLine = { 7.1f, 8, 2.417f, 0, 2.5f };   /* 24..616 with its shadow */
+static const Place kPopupText[2] = { { 5, 5, 2.5f, 0 }, { 6, 0, 2.5f, 0 } };    /* question of the pause menu, its title: off the frame that they would touch */
 /* Black bars and flashes: a little past the edge, or a line of the scene remains there. */
 static const Place kRaceFull = { -1.5f, -1.5f, 2.516f, 0 };
 static const Place kHalfFull[2] = { { -1.5f, -1, 2.516f, 2, 1.2552f }, { -1.5f, 239, 2.516f, 2, 1.2604f } };
@@ -445,6 +448,7 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
 #define OBJECT_CLOCK 0xc60fe87a
 
 static u32 sObject;             /* key of the outermost object that is drawn */
+static u8 sPopupText;           /* the object is 1 the text, 2 the title of the question box */
 static BOOL sSign;              /* it is a warning of a car or missile behind the player */
 static u8 sList;                /* 0 lower screen, 1 upper screen */
 static u8 sMerged;             /* 0 one screen, MERGED both, HALF or HALF + 1 the view of a player */
@@ -495,6 +499,7 @@ static BOOL in_race(void) {
 void dc_ui_object(const struct UiObject *object) {
     int i;
     sGroup = -1;
+    sPopupText = object->mapNode.key == UI_POPUP_MESSAGE ? 1 : object->mapNode.key == UI_POPUP_TITLE ? 2 : 0;
     while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
     sObject = object->mapNode.key;
     sSign = sObject == UI_REAR_WARNINGS && sMerged != MERGED && in_race();
@@ -551,7 +556,8 @@ static const Place *choose(const Box *b, s32 layer) {
     if (!sMerged) {
         if (gRace->paused) {
             if (sSign) return NULL;
-            if (cy >= HEADER_CENTRE || h > 32.0f) return &kFull;
+            if (sPopupText) return &kPopupText[sPopupText - 1];
+            if (sObject != UI_PAUSE_HEADER) return &kFull;      /* the box of the tutorial has its portrait at this height */
             return h < 8.0f && w > 128.0f ? &kPauseLine : &kPauseTitle;
         }
         if (sSign) return &kRaceSigns;

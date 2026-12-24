@@ -274,10 +274,10 @@ static void make(NoticeId id, int a, int b)
             box_row(y, from, w);
             for (int x = 0; x < w; x++) {
                 if (d[x] == 0x8000) d[x] = 0;                       /* the shadow of the large box */
-                else if (y >= h - TOP_ROWS && (d[x] & 0x7c1f) == (sPx[(TOP_ROWS - 1) * TEX_W + w / 2] & 0x7c1f)) d[x] = inside;
+                else if (y >= h - TOP_ROWS && (d[x] >> 10 & 31) < 6 && (d[x] >> 5 & 31) > 8) d[x] = inside;    /* light blue */
             }
         }
-        put_text(MARGIN, 14, text, text + strlen(text));
+        put_text(MARGIN - 1, 14, text, text + strlen(text));   /* the letters begin a pixel to the right, the shadow is gone */
     } else {
         for (s = text; *s != 0; s = next, lines++) line_end(s, w - 2 * MARGIN, &next);
         int body = 8 + lines * LINE, title = 128 - TITLE_ROW;
