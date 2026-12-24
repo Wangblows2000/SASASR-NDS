@@ -18,14 +18,7 @@
 #define BUCKETS 128
 #define PROBES 16
 
-/* Program words: operation in the top 4 bits, argument below. */
-enum { P_CMD = 1, P_STRIP, P_BEGIN, P_VERTS, P_END, P_BATCH, P_MIX_BEGIN, P_MIX_VERTS, P_MIX_END,
-       P_TEXTURE, P_PALETTE, P_ATTR, P_RESTORE, P_SKIN };
 #define OP(o, a) ((u32)(o) << 28 | (a))
-/* P_CMD argument: command << 20 | word offset of its parameters. P_STRIP is only used while compiling:
- * strips in a row become a P_BATCH, which is followed by a DlBatch and its colour words. P_TEXTURE to
- * P_RESTORE are the frequent commands, with only the word offset. P_SKIN replaces a series of P_MIX_*
- * and is followed by a DlSkin; its argument is the size of that. */
 #define MAX_STRIP 128               /* vertices; even */
 #define BATCH_VERTS 64              /* no strip is added to a batch with more vertices */
 
@@ -42,6 +35,7 @@ typedef struct Program {
     u32 probe_value[PROBES];
     s16 s, t, x, y, z;      /* registers after the list */
     bool sets_st, sets_pos;
+    struct GfxLinked *linked;       /* for the fast way, or NULL */
 } Program;
 
 static Program *sTable[BUCKETS];
@@ -56,7 +50,7 @@ typedef struct {
     DlVert *vert;           /* end of the vertices written so far */
     DlVert *strip;          /* start of the open strip, NULL when none */
     u32 col;                /* tag for the next vertex */
-    u32 col_cmd;            /* P_CMD word that sets the same colour, 0 for DLV_KEEP */
+    u32 col_cmd;            /* DP_CMD word that sets the same colour, 0 for DLV_KEEP */
     s16 s, t, x, y, z;
     bool sets_st, sets_pos;
 } Compiler;
@@ -72,9 +66,9 @@ static void close_strip(Compiler *c) {
             DlVert *cut = c->vert - n + MAX_STRIP - 2;
             memmove(cut + 2, cut, (u32)(c->vert - cut) * sizeof *cut);
             c->vert += 2;
-            *c->op++ = OP(P_STRIP, MAX_STRIP);
+            *c->op++ = OP(DP_STRIP, MAX_STRIP);
         }
-        *c->op++ = OP(P_STRIP, n);
+        *c->op++ = OP(DP_STRIP, n);
     }
     c->strip = NULL;
 }
@@ -153,7 +147,7 @@ static void read_attribute(Compiler *c, u32 op, const u32 *p, u32 offset) {
     } else {
         c->col = DLV_LIT | (p[0] & 0x3fffffff);
     }
-    c->col_cmd = OP(P_CMD, op << 20 | offset);
+    c->col_cmd = OP(DP_CMD, op << 20 | offset);
 }
 
 static inline DlVert make_vertex(const Compiler *c) {
@@ -225,7 +219,7 @@ static void compile_mixed(Compiler *c, Reader *r, u32 type) {
     DlVert *run = c->vert, *first = run;
     u32 *begin = c->op;
     bool states = false;        /* the header may change inside of the primitive */
-    *c->op++ = OP(P_BEGIN, type);
+    *c->op++ = OP(DP_BEGIN, type);
     for (;;) {
         Reader before = *r;
         s32 op = next_command(r, &p);
@@ -241,21 +235,21 @@ static void compile_mixed(Compiler *c, Reader *r, u32 type) {
         if (c->vert != run) {
             /* After a run the engine holds the colour of its last vertex. */
             if (c->vert[-1].col == c->col) { c->col = DLV_KEEP; c->col_cmd = 0; }
-            *c->op++ = OP(P_VERTS, (u32)(c->vert - run));
+            *c->op++ = OP(DP_VERTS, (u32)(c->vert - run));
             run = c->vert;
         }
         if (stop) break;
         flush_color(c);
         if (op >= 0x29 && op <= 0x2b) states = true;
-        *c->op++ = OP(P_CMD, (u32)op << 20 | (u32)(p - r->base));
+        *c->op++ = OP(DP_CMD, (u32)op << 20 | (u32)(p - r->base));
     }
-    *c->op++ = OP(P_END, 0);
+    *c->op++ = OP(DP_END, 0);
     if (states || c->vert - first > DL_GATHER_MAX) return;
     for (u32 *o = begin; o < c->op; o++) {
         u32 kind = *o >> 28, a = *o & 0x0fffffff;
-        if (kind == P_BEGIN) *o = OP(P_MIX_BEGIN, a);
-        else if (kind == P_VERTS) *o = OP(P_MIX_VERTS, a);
-        else if (kind == P_END) *o = OP(P_MIX_END, a);
+        if (kind == DP_BEGIN) *o = OP(DP_MIX_BEGIN, a);
+        else if (kind == DP_VERTS) *o = OP(DP_MIX_VERTS, a);
+        else if (kind == DP_END) *o = OP(DP_MIX_END, a);
     }
 }
 
@@ -266,7 +260,7 @@ static u32 *write_batch(u32 *out, DlVert *v, const u32 *ops, u32 n) {
     float lo[3] = { 1e9f, 1e9f, 1e9f }, hi[3] = { -1e9f, -1e9f, -1e9f };
 
     for (u32 i = 0; i < n; i++) count += ops[i] & 0x0fffffff;
-    *out = OP(P_BATCH, 0);
+    *out = OP(DP_BATCH, 0);
     memset(b, 0, sizeof *b);
     b->n = count;
     for (u32 i = 0; i < count; i++) {
@@ -290,7 +284,14 @@ static u32 *write_batch(u32 *out, DlVert *v, const u32 *ops, u32 n) {
             if (!k) { tags[b->colors++] = v[i].col; k = b->colors; }
             v[i].col = k - 1;
         }
-    while (b->lit < b->colors && tags[b->lit] & DLV_LIT) b->lit++;
+    /* The normals first. */
+    for (u32 k = 0; k < b->colors; k++) {
+        if (!(tags[k] & DLV_LIT)) continue;
+        u32 to = b->lit++, tag = tags[k];
+        if (k == to) continue;
+        tags[k] = tags[to]; tags[to] = tag;
+        for (u32 i = 0; i < count; i++) v[i].col = v[i].col == k ? to : v[i].col == to ? k : v[i].col;
+    }
     for (u32 i = 0, last = 0; i < n; i++) {
         last += ops[i] & 0x0fffffff;
         v[last - 1].col |= DLV_END;
@@ -304,7 +305,7 @@ static u32 *drop_unused_colors(u32 *ops, u32 *end, const DlVert *v) {
     bool color = true, normal = true;       /* is the current one used later? */
     for (u32 *op = end; op-- > ops;) {
         u32 kind = *op >> 28, a = *op & 0x0fffffff;
-        if (kind == P_CMD) {
+        if (kind == DP_CMD) {
             u32 cmd = a >> 20;
             if (cmd == 0x20 && !color) *op = 0;
             else if (cmd == 0x20) color = false;
@@ -312,14 +313,14 @@ static u32 *drop_unused_colors(u32 *ops, u32 *end, const DlVert *v) {
             else if (cmd == 0x21) color = normal = false;
             continue;
         }
-        if (kind != P_STRIP && kind != P_VERTS && kind != P_MIX_VERTS) continue;
-        if (kind != P_STRIP) color = false;     /* these leave the colour of their last vertex */
+        if (kind != DP_STRIP && kind != DP_VERTS && kind != DP_MIX_VERTS) continue;
+        if (kind != DP_STRIP) color = false;     /* these leave the colour of their last vertex */
         for (u32 i = 0; i < a; i++) {
             v--;
             if (v->col & DLV_LIT) normal = false;
             else normal = true;
             if (!(v->col & DLV_LIT) && v->col & DLV_KEEP) color = true;
-            else if (kind != P_STRIP) color = false;
+            else if (kind != DP_STRIP) color = false;
         }
     }
     u32 *out = ops;
@@ -330,39 +331,51 @@ static u32 *drop_unused_colors(u32 *ops, u32 *end, const DlVert *v) {
 /* Turns the primitives with matrix changes that begin at *op into one DlSkin when nothing else changes
  * between their vertices. Moves *op and *verts on. Returns the end of the output, NULL if not possible. */
 static u32 *write_skin(u32 *out, const u32 **op, const u32 *end, DlVert **verts, const u32 *dl) {
-    static struct { u16 group, place; } where[DL_GATHER_MAX];
+    static struct { u16 group, place, color; } where[DL_GATHER_MAX];     /* color: vertex or DL_LOOSE that it has the colour of */
     static u8 strip_size[DL_GATHER_MAX];
+    static DlLoose loose[DL_LOOSE_MAX];
     DlGroup group[33];              /* the matrix at the beginning and 32 levels */
-    DlSkin s = { 0, 1, 0, DL_NONE, 0 };
+    DlSkin s = { 0, 1, 0, DL_NONE, 0, 0, 0 };
     DlVert *v = *verts, *sorted;
-    u32 cur = 0;
+    u32 cur = 0, color = DL_NONE;
     const u32 *o = *op;
 
     group[0] = (DlGroup){ DL_NONE, 0, 1 };
     for (;;) {
-        /* One primitive, perhaps with matrix changes before it. */
+        /* One primitive, perhaps with matrix changes and colours before it. */
         u32 n = s.n, first = n, groups = s.groups, now = cur, last = s.last_restore, type;
+        u32 have = color, looses = s.loose, normal = s.last_normal;
+        bool bad = false;
         const u32 *p = o;
-        #define RESTORE() do { \
-            last = *p++ & 0xfffff; \
-            for (now = 1; now < groups && (dl[group[now].restore] ^ dl[last]) & 31; now++) {} \
-            if (now == groups) group[groups++] = (DlGroup){ last, 0, 1 }; } while (0)
-        while (p < end && *p >> 20 == (P_CMD << 8 | 0x14)) RESTORE();
-        if (p >= end || *p >> 28 != P_MIX_BEGIN) break;
-        type = *p++ & 3;
-        for (; p < end && *p >> 28 != P_MIX_END; ) {
-            if (*p >> 20 == (P_CMD << 8 | 0x14)) { RESTORE(); continue; }
-            if (*p >> 28 != P_MIX_VERTS) break;
-            u32 k = *p++ & 0x0fffffff;
-            if (n + k > DL_GATHER_MAX) break;
-            for (; k; k--, n++) {
-                where[n].group = (u16)now;
-                where[n].place = (u16)n;
-                if (v[n].col & DLV_KEEP && !(v[n].col & DLV_LIT)) { k = 0; p = end; break; }
+        for (type = DL_NONE; p < end && !bad; p++) {
+            u32 kind = *p >> 28, a = *p & 0x0fffffff;
+            if (kind == DP_CMD && a >> 20 == 0x14) {
+                last = a & 0xfffff;
+                for (now = 1; now < groups && (dl[group[now].restore] ^ dl[last]) & 31; now++) {}
+                if (now == groups) group[groups++] = (DlGroup){ last, 0, 1 };
+            } else if (kind == DP_CMD && a >> 20 == 0x21) {
+                if (looses == DL_LOOSE_MAX) { bad = true; break; }
+                normal = DLV_LIT | (dl[a & 0xfffff] & 0x3fffffff);
+                loose[looses] = (DlLoose){ now, normal };
+                have = DL_LOOSE | looses++;
+            } else if (kind == DP_MIX_BEGIN && type == DL_NONE) {
+                type = a & 3;
+            } else if (kind == DP_MIX_VERTS && type != DL_NONE) {
+                if (n + a > DL_GATHER_MAX) { bad = true; break; }
+                for (; a; a--, n++) {
+                    where[n].group = (u16)now;
+                    where[n].place = (u16)n;
+                    if (!(v[n].col & DLV_KEEP) || v[n].col & DLV_LIT) have = n;
+                    if (have == DL_NONE) bad = true;        /* the colour comes from before the first primitive */
+                    where[n].color = (u16)have;
+                    if (v[n].col & DLV_LIT) normal = v[n].col;
+                }
+            } else {
+                bad = kind != DP_MIX_END || type == DL_NONE;
+                break;
             }
         }
-        #undef RESTORE
-        if (p >= end || *p >> 28 != P_MIX_END) break;
+        if (bad || p >= end) break;
         u32 count = n - first, corners = type == 0 ? 3 : type == 1 ? 4 : count, strips = s.strips;
         if (type == 3) corners &= ~1u;
         if (corners < 3 || count % corners) break;
@@ -370,60 +383,70 @@ static u32 *write_skin(u32 *out, const u32 **op, const u32 *end, DlVert **verts,
             strip_size[strips++] = (u8)corners;
             if (type == 1) { where[i + 2].place = (u16)(i + 3); where[i + 3].place = (u16)(i + 2); }
         }
-        s.n = n; s.strips = strips; s.groups = groups; s.last_restore = last;
+        s.n = n; s.strips = strips; s.groups = groups; s.last_restore = last; s.loose = looses; s.last_normal = normal;
         cur = now;
+        color = have;
         o = p + 1;
     }
     if (!s.strips || !(sorted = malloc(s.n * sizeof *sorted))) return NULL;
 
+    u8 number[33];                  /* of the groups that are used, in the output */
+    memset(number, 0, sizeof number);
+    for (u32 i = 0; i < s.loose; i++) number[loose[i].group] = 1;
     for (u32 i = 0; i < s.n; i++) {
         DlGroup *g = &group[where[i].group];
         g->n++;
-        if (v[i].col & DLV_LIT) s.last_normal = v[i].col;
-        else g->lit = 0;
+        number[where[i].group] = 1;
+        if (where[i].color != i || !(v[i].col & DLV_LIT)) g->lit = 0;
     }
     u32 *w = out + 1 + sizeof s / 4, *tags, used = 0, k = 0;
-    for (u32 i = 0; i < s.groups; i++) if (group[i].n) used++;
+    for (u32 i = 0; i < s.groups; i++) if (number[i]) used++;
     tags = w + used * (sizeof *group / 4) + s.strips;
+    used = 0;
     for (u32 i = 0; i < s.groups; i++) {
-        if (!group[i].n) continue;
+        if (!number[i]) continue;
+        number[i] = (u8)used++;
         memcpy(w, &group[i], sizeof *group);
         w += sizeof *group / 4;
         for (u32 j = 0; j < s.n; j++) {
             if (where[j].group != i) continue;
+            u32 from = where[j].color;
             sorted[k] = v[j];
             sorted[k].col = where[j].place * 32u;
-            tags[k++] = v[j].col;
+            tags[k++] = from == j ? v[j].col : DLV_KEEP | (from & DL_LOOSE ? from : where[from].place);
+            if (from != j) s.keeps++;
         }
     }
     for (u32 i = 0; i < s.strips; i++) *w++ = strip_size[i];
+    w = tags + s.n;
+    for (u32 i = 0; i < s.loose; i++) { *w++ = number[loose[i].group]; *w++ = loose[i].tag; }
     s.groups = used;
     memcpy(out + 1, &s, sizeof s);
-    *out = OP(P_SKIN, (u32)(tags + s.n - out) - 1);
+    *out = OP(DP_SKIN, (u32)(w - out) - 1);
     memcpy(v, sorted, s.n * sizeof *v);
     free(sorted);
     *verts = v + s.n;
     *op = o;
-    return tags + s.n;
+    return w;
 }
 
 /* Copies the operations, joining strips and skins. Returns the end of the output. */
 static u32 *join_strips(u32 *out, const u32 *op, const u32 *end, DlVert *v, const u32 *dl) {
     while (op < end) {
         u32 kind = *op >> 28, count = 0, n = 0;
-        if (kind == P_MIX_BEGIN) {
+        if (kind == DP_MIX_BEGIN) {
             u32 *next = write_skin(out, &op, end, &v, dl);
             if (next) { out = next; continue; }
         }
-        if (kind != P_STRIP) {
-            u32 a = *op++ & 0x0fffffff, cmd = kind == P_CMD ? a >> 20 : 0;
-            if (kind == P_VERTS || kind == P_MIX_VERTS) v += a;
-            kind = cmd == 0x2a ? P_TEXTURE : cmd == 0x2b ? P_PALETTE : cmd == 0x29 ? P_ATTR
-                 : cmd == 0x14 ? P_RESTORE : kind;
-            *out++ = OP(kind, kind >= P_TEXTURE ? a & 0xfffff : a);
+        if (kind != DP_STRIP) {
+            u32 a = *op++ & 0x0fffffff, cmd = kind == DP_CMD ? a >> 20 : 0;
+            if (kind == DP_VERTS || kind == DP_MIX_VERTS) v += a;
+            kind = cmd == 0x2a ? DP_TEXTURE : cmd == 0x2b ? DP_PALETTE : cmd == 0x29 ? DP_ATTR
+                 : cmd == 0x14 ? DP_RESTORE : kind;
+            *out++ = OP(kind, kind >= DP_TEXTURE ? a & 0xfffff : a);
             continue;
         }
-        while (op + n < end && op[n] >> 28 == P_STRIP && (!n || count + (op[n] & 0x0fffffff) <= BATCH_VERTS))
+        while (op + n < end && op[n] >> 28 == DP_STRIP && (!n || count + (op[n] & 0x0fffffff) <= BATCH_VERTS))
             count += op[n++] & 0x0fffffff;
         out = write_batch(out, v, op, n);
         op += n;
@@ -434,6 +457,7 @@ static u32 *join_strips(u32 *out, const u32 *op, const u32 *end, DlVert *v, cons
 
 static void free_program(Program *g) {
     sBytes -= g->bytes;
+    free(g->linked);
     free(g->ops);
     free(g);
 }
@@ -488,7 +512,7 @@ static Program *compile(const u32 *dl, u32 size) {
         } else {
             close_strip(&c);
             flush_color(&c);
-            *c.op++ = OP(P_CMD, (u32)op << 20 | (u32)(p - dl));
+            *c.op++ = OP(DP_CMD, (u32)op << 20 | (u32)(p - dl));
         }
     }
     close_strip(&c);
@@ -505,7 +529,7 @@ static Program *compile(const u32 *dl, u32 size) {
     for (; k < PROBES; k++) { g->probe[k] = g->probe[0]; g->probe_value[k] = g->probe_value[0]; }
 
     /* A batch adds eleven words (a strip has at least three vertices) and up to one colour per vertex. A
-     * skin needs six words, three for each matrix, one per strip and one per vertex. */
+     * skin needs eight words, three for each matrix, one per strip and one per vertex. */
     u32 used_verts = (u32)(c.vert - verts) * sizeof(DlVert);
     c.op = drop_unused_colors(ops, c.op, c.vert);
     u32 *joined = malloc(((u32)(c.op - ops) * 2 + (u32)(c.vert - verts) * 5) * 4);
@@ -526,6 +550,8 @@ static Program *compile(const u32 *dl, u32 size) {
     g->s = c.s; g->t = c.t; g->x = c.x; g->y = c.y; g->z = c.z;
     g->sets_st = c.sets_st;
     g->sets_pos = c.sets_pos;
+    g->linked = gfx3d_link(g->ops, g->op_count, dl, size, g->verts);
+    g->bytes += gfx3d_linked_bytes(g->linked);
     return g;
 }
 
@@ -537,7 +563,7 @@ static bool unchanged(const Program *g) {
     return true;
 }
 
-static void execute(const Program *g) {
+static void __attribute__((noinline)) execute_ops(const Program *g) {
     const u32 *op = g->ops, *end = op + g->op_count, *dl = g->dl;
     const DlVert *v = g->verts;
 
@@ -545,40 +571,44 @@ static void execute(const Program *g) {
         __builtin_prefetch(op + 8);
         u32 a = *op & 0x0fffffff;
         switch (*op >> 28) {
-        case P_CMD: ge_exec(a >> 20, dl + (a & 0xfffff)); break;
-        case P_TEXTURE:
+        case DP_CMD: ge_exec(a >> 20, dl + (a & 0xfffff)); break;
+        case DP_TEXTURE:
             if (ge.teximage != dl[a]) { ge.teximage = dl[a]; ge.hdr_dirty = ge.uv_dirty = true; }
             break;
-        case P_PALETTE:
+        case DP_PALETTE:
             if (ge.pltt != (dl[a] & 0x1fff)) { ge.pltt = dl[a] & 0x1fff; ge.hdr_dirty = true; }
             break;
-        case P_ATTR: ge.attr_next = dl[a]; break;
-        case P_RESTORE: ge_restore(dl[a] & 31); break;
-        case P_BATCH: {
+        case DP_ATTR: ge.attr_next = dl[a]; break;
+        case DP_RESTORE: ge_restore(dl[a] & 31); break;
+        case DP_BATCH: {
             const DlBatch *b = (const DlBatch *)(op + 1);
             gfx3d_batch(b, v);
             v += b->n;
             op += sizeof *b / 4 + b->colors;
             break;
         }
-        case P_SKIN: {
+        case DP_SKIN: {
             const DlSkin *s = (const DlSkin *)(op + 1);
             gfx3d_skin(s, v, dl);
             v += s->n;
             op += a;
             break;
         }
-        case P_BEGIN: gfx3d_imm_begin(a); break;
-        case P_VERTS: gfx3d_imm_verts(v, a); v += a; break;
-        case P_END: gfx3d_imm_end(); break;
-        case P_MIX_BEGIN: gfx3d_mixed_begin(a); break;
-        case P_MIX_VERTS: gfx3d_mixed_verts(v, a); v += a; break;
-        case P_MIX_END: gfx3d_mixed_end(); break;
+        case DP_BEGIN: gfx3d_imm_begin(a); break;
+        case DP_VERTS: gfx3d_imm_verts(v, a); v += a; break;
+        case DP_END: gfx3d_imm_end(); break;
+        case DP_MIX_BEGIN: gfx3d_mixed_begin(a); break;
+        case DP_MIX_VERTS: gfx3d_mixed_verts(v, a); v += a; break;
+        case DP_MIX_END: gfx3d_mixed_end(); break;
         }
     }
+    ge_update_counters();
+}
+
+static void execute(const Program *g) {
+    if (!g->linked || !gfx3d_run(g->linked, g->dl)) execute_ops(g);
     if (g->sets_st) { ge.s = g->s; ge.t = g->t; }
     if (g->sets_pos) { ge.vx = g->x; ge.vy = g->y; ge.vz = g->z; }
-    ge_update_counters();
 }
 
 void gfx3d_dl_call(const u32 *dl, u32 size) {

@@ -43,6 +43,7 @@ static struct {
     bool use_table, has_specular;
     float dir[4][2][4];     /* view space: light vectors and half vectors for the highlight, scaled */
     float color[4][3];      /* 0..1 */
+    u32 color_word[4];      /* the last parameters */
     float amb[4], dif[4], spe[4], emi[4];   /* 0..255 */
     u32 dif_amb, spe_emi;   /* the last parameters */
     u8 shininess[128];
@@ -79,11 +80,6 @@ static void mtx_identity(Mat4 d) {
     d[0][0] = d[1][1] = d[2][2] = d[3][3] = 1.0f;
 }
 
-/* gfx3d_vtx.s. All of them change XMTRX. */
-void mtx_mul(Mat4 d, Mat4 a, Mat4 b);           /* d = a * b: a is applied to a vector first */
-void clip_matrix(Mat4 d, Mat4 pos, Mat4 view);  /* the same for vertices in 1/4096 units; d is in XMTRX then */
-void mtx_use(Mat4 m);
-
 /* Reads a matrix parameter block with 4x4, 4x3 or 3x3 values. */
 static void mtx_read(Mat4 d, const u32 *p, u32 rows, u32 cols) {
     const s32 *s = (const s32 *)p;
@@ -101,12 +97,14 @@ static void mtx_read(Mat4 d, const u32 *p, u32 rows, u32 cols) {
 static void touch_pos(void) { ge.clip_dirty = true; }
 static void touch_vec(void) { ge.light_dirty = true; }
 
+static bool sTexIdentity;       /* known to be so */
+
 static void mtx_changed(void) {
     switch (ge.mode) {
     case 0: ge.view_dirty = ge.clip_dirty = true; break;
     case 1: touch_pos(); break;
     case 2: touch_pos(); touch_vec(); break;
-    case 3: ge.uv_dirty = true; break;
+    case 3: ge.uv_dirty = true; sTexIdentity = false; break;
     }
 }
 
@@ -215,6 +213,15 @@ static void update_view(void) {
     ge.cut[1] = r < 639.5f ? r : r + far;
     ge.cut[2] = t > 0.5f ? t : t - far;
     ge.cut[3] = b < 479.5f ? b : b + far;
+    /* Lengths of the normals of the six planes for vertices in 1/4096 units, as in gfx3d_draw.c. */
+    for (int i = 0; i < 6; i++) {
+        float n[3];
+        for (int r = 0; r < 3; r++) {
+            const float *m = ge.view[r];
+            n[r] = i < 4 ? m[i >> 1] - ge.lim[i] * m[2] : i == 4 ? m[3] : m[2] + m[2] - m[3];
+        }
+        ge.size[i] = __builtin_sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) * (FX * 1.0001f);
+    }
     ge.view_dirty = false;
     if (!++sViewSerial) sViewSerial = 1;
 }
@@ -267,6 +274,12 @@ static void light_changed(void) {
 
 static void __attribute__((noinline)) update_light_colors(void) {
     u32 on = ge.attr & 15, n = 0;
+    split15(sLight.dif, sLight.dif_amb, 255.0f / 31.0f);
+    split15(sLight.amb, sLight.dif_amb >> 16, 255.0f / 31.0f);
+    split15(sLight.spe, sLight.spe_emi, 255.0f / 31.0f);
+    split15(sLight.emi, sLight.spe_emi >> 16, 255.0f / 31.0f);
+    sLight.use_table = (sLight.spe_emi & 0x8000) != 0;
+    sLight.has_specular = (sLight.spe_emi & 0x7fff) != 0;
     float r = sLight.emi[0], g = sLight.emi[1], b = sLight.emi[2];
     for (int i = 0; on; i++, on >>= 1) {
         if (!(on & 1)) continue;
@@ -352,6 +365,106 @@ u32 ge_light_table(u32 *out, const u32 *normals, u32 n) {
     return n;
 }
 
+/* --- for gfx3d_run.c ------------------------------------------------------------------------------ */
+
+static LightRun sRun __attribute__((aligned(32)));
+
+bool ge_simple_light(u32 enabled) { return enabled && !(enabled & (enabled - 1)) && !sLight.shininess[0]; }
+u32 ge_light_color(u32 enabled) { return sLight.color_word[__builtin_ctz(enabled)]; }
+
+void ge_light_colors(LightColors *c, u32 dif_amb, u32 spe_emi, u32 enabled) {
+    const float *k = sLight.color[__builtin_ctz(enabled)];
+    float dif[3], amb[3], spe[3], emi[3];
+    split15(dif, dif_amb, 255.0f / 31.0f);
+    split15(amb, dif_amb >> 16, 255.0f / 31.0f);
+    split15(spe, spe_emi, 255.0f / 31.0f);
+    split15(emi, spe_emi >> 16, 255.0f / 31.0f);
+    for (int i = 0; i < 3; i++) {
+        c->base[i] = emi[i] + amb[i] * k[i] - 0.5f;
+        c->dif[i] = dif[i] * 0.5f * k[i];
+        c->spe[i] = spe[i] * k[i];
+    }
+    c->table = spe_emi & 0x8000 ? sLight.shininess : NULL;
+}
+
+void ge_root_light(float out[2][4], u32 enabled) {
+    light_vectors(out[0], ge.vec[0], sLight.dir[__builtin_ctz(enabled)][0]);
+}
+
+void ge_run_colors(const LightColors *c, u32 alpha) {
+    memcpy(sRun.base, c, sizeof *c);
+    sRun.alpha = alpha;
+}
+
+void ge_run_vectors(const float vec[3][4], const float light[2][4]) {
+    if (vec) light_vectors(sRun.obj, vec[0], light[0]);
+    else memcpy(sRun.obj, light, 32);
+}
+
+void ge_light_run(u32 *out, const u32 *normals, u32 n) { light_run(out, normals, n, &sRun); }
+
+void ge_begin_list(void) {
+    own_matrices();
+    if (ge.view_dirty) update_view();
+}
+
+static Mat4 sRootPos, sRootVec;
+static bool sInNode;
+
+void ge_enter_node(s32 level, const float *pos, const float *vec) {
+    Mat4 *p = level < 0 ? &ge.pos : &sStack[level].pos, *v = level < 0 ? &ge.vec : &sStack[level].vec;
+    if (!sInNode) { mtx_copy(sRootPos, ge.pos); mtx_copy(sRootVec, ge.vec); sInNode = true; }
+    if (level >= 0) sStack[level].clip_serial = sStack[level].light_serial = 0;
+    if (!pos) { mtx_copy(*p, sRootPos); mtx_copy(*v, sRootVec); }
+    else {
+        static Mat4 turn;
+        memcpy(turn, vec, 48);
+        turn[3][0] = turn[3][1] = turn[3][2] = 0.0f; turn[3][3] = 1.0f;
+        mtx_mul(*p, (float (*)[4])pos, sRootPos);
+        mtx_mul(*v, turn, sRootVec);
+    }
+    ge.clip_dirty = ge.light_dirty = true;
+}
+
+void ge_leave_node(void) {
+    ge.level = -1;
+    mtx_copy(ge.pos, sRootPos);
+    mtx_copy(ge.vec, sRootVec);
+    sInNode = false;
+    ge.clip_dirty = ge.light_dirty = true;
+}
+
+void ge_set_tex(const u32 *m) {
+    if (m) mtx_read(ge.tex, m, 4, 4);
+    else if (!sTexIdentity) mtx_identity(ge.tex);
+    sTexIdentity = !m;
+    ge.uv_dirty = true;
+}
+
+bool ge_tex_identity(void) {
+    if (sTexIdentity) return true;
+    const float *t = ge.tex[0];
+    for (int i = 0; i < 16; i++) if (t[i] != (i % 5 ? 0.0f : 1.0f)) return false;
+    return sTexIdentity = true;
+}
+
+void ge_get_material(u32 *dif_amb, u32 *spe_emi) { *dif_amb = sLight.dif_amb; *spe_emi = sLight.spe_emi; }
+u32 ge_rgb15(u32 c) { return rgb15(c); }
+
+static void set_diffuse(u32 c) {
+    if (sLight.dif_amb == c) return;
+    sLight.dif_amb = c;
+    sLight.colors_dirty = true;
+}
+
+static void set_specular(u32 c) {
+    if (sLight.spe_emi == c) return;
+    sLight.spe_emi = c;
+    sLight.colors_dirty = true;
+}
+
+void ge_set_material(u32 dif_amb, u32 spe_emi) { set_diffuse(dif_amb); set_specular(spe_emi); }
+
 /* --- commands ------------------------------------------------------------------------------------- */
 
 static inline void vertex(void) {
@@ -420,21 +533,9 @@ void ge_exec(u32 op, const u32 *p) {
 
     case 0x30:
         if (p[0] & 0x8000) ge.color = rgb15(p[0]);
-        if (sLight.dif_amb == p[0]) break;
-        sLight.dif_amb = p[0];
-        sLight.colors_dirty = true;
-        split15(sLight.dif, p[0], 255.0f / 31.0f);
-        split15(sLight.amb, p[0] >> 16, 255.0f / 31.0f);
+        set_diffuse(p[0]);
         break;
-    case 0x31:
-        if (sLight.spe_emi == p[0]) break;
-        sLight.spe_emi = p[0];
-        split15(sLight.spe, p[0], 255.0f / 31.0f);
-        split15(sLight.emi, p[0] >> 16, 255.0f / 31.0f);
-        sLight.use_table = (p[0] & 0x8000) != 0;
-        sLight.has_specular = (p[0] & 0x7fff) != 0;
-        sLight.colors_dirty = true;
-        break;
+    case 0x31: set_specular(p[0]); break;
     case 0x32: {
         float (*d)[4] = sLight.dir[p[0] >> 30], l[3];
         float x = sext10(p[0]), y = sext10(p[0] >> 10), z = sext10(p[0] >> 20);
@@ -451,10 +552,15 @@ void ge_exec(u32 op, const u32 *p) {
         break;
     }
     case 0x33:
+        if (sLight.color_word[p[0] >> 30] == p[0]) break;
+        sLight.color_word[p[0] >> 30] = p[0];
         split15(sLight.color[p[0] >> 30], p[0], 1.0f / 31.0f);
         sLight.colors_dirty = true;
         break;
-    case 0x34: memcpy(sLight.shininess, p, sizeof sLight.shininess); break;
+    case 0x34:
+        memcpy(sLight.shininess, p, sizeof sLight.shininess);
+        gfx3d_hdr_serial++;     /* gfx3d_run.c looks at the table only with each new header */
+        break;
 
     case 0x40: gfx3d_imm_begin(p[0] & 3); break;
     case 0x41: gfx3d_imm_end(); break;

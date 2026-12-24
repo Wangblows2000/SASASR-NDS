@@ -16,23 +16,18 @@ static inline bool no_room(const void *end) {
 /* Finished headers. They stay valid from frame to frame until a texture is dropped. Entries are in
  * the order of first use, which is about the order of use in the next frame; sHdrIndex is a hash
  * table of entry numbers + 1. */
-typedef struct {
-    u32 teximage, attr;     /* attr: with the fog mode in bits 30 and 31 */
-    u32 info;               /* palette, HI_*, frame number of the last use */
-    GfxTex *tex;
-    u32 hdr[4];
-} HdrEntry;
 #define HI_PLTT 0x1fff
 #define HI_LIST(i) ((i) >> 13 & 3)
 #define HI_HIDDEN 0x8000
 #define HI_SPECIAL 0x10000
 #define HI_FRAME(n) ((n) << 17)
+#define HDR_ATTR 0x1fc8f0           /* what the header depends on: not the polygon ID and the lights */
 #define HDR_MAX 224
-static HdrEntry sHdrCache[HDR_MAX] __attribute__((aligned(32)));
+static GfxHdr sHdrCache[HDR_MAX] __attribute__((aligned(32)));
 static u8 sHdrIndex[512];
 static u32 sHdrCount, sHdrSerial;
-static HdrEntry *sHdrNow;                   /* for the current state */
-static HdrEntry *sHdrLast[GL_COUNT];        /* last header written to each list */
+static GfxHdr *sHdrNow;                   /* for the current state */
+static GfxHdr *sHdrLast[GL_COUNT];        /* last header written to each list */
 u32 gfx3d_hdr_serial = 1;
 
 /* --- polygon state ----------------------------------------------------------------------------------- */
@@ -108,14 +103,15 @@ static void __attribute__((noinline)) update_uv_matrix(void) {
     ge.uv[5] = (ge.tex[2][1] + ge.tex[3][1]) * ih;
 }
 
-static HdrEntry *__attribute__((noinline)) new_header(u32 hash, u32 attr) {
-    static HdrEntry once[2];
+static GfxHdr *__attribute__((noinline)) new_header(u32 hash, u32 attr) {
+    static GfxHdr once[2];
     static u32 turn;
     GfxTex *tex = update_header();      /* may drop another texture */
-    HdrEntry *e = &once[turn ^= 1];     /* never the one that was used last */
+    GfxHdr *e = &once[turn ^= 1];     /* never the one that was used last */
     /* Without texture memory the next use must try again. */
     if (tex || ge.hidden || !(ge.teximage >> 26 & 7)) {
-        if (sHdrSerial != gfx3d_hdr_serial || sHdrCount == HDR_MAX) {
+        if (sHdrCount == HDR_MAX) gfx3d_hdr_serial++;       /* gfx3d_run.c keeps pointers */
+        if (sHdrSerial != gfx3d_hdr_serial) {
             memset(sHdrIndex, 0, sizeof sHdrIndex);
             memset(sHdrLast, 0, sizeof sHdrLast);
             sHdrSerial = gfx3d_hdr_serial;
@@ -136,9 +132,9 @@ static HdrEntry *__attribute__((noinline)) new_header(u32 hash, u32 attr) {
 }
 
 static void find_header(void) {
-    u32 attr = ge.attr | (u32)(R_DISP3DCNT & 0xc0) << 24;
-    u32 hash = ((ge.teximage ^ ge.pltt << 18) * 0x9e3779b1u + ge.attr * 0x85ebca77u) >> 23, i;
-    HdrEntry *e;
+    u32 attr = (ge.attr & HDR_ATTR) | (u32)(R_DISP3DCNT & 0xc0) << 24;
+    u32 hash = ((ge.teximage ^ ge.pltt << 18) * 0x9e3779b1u + attr * 0x85ebca77u) >> 23, i;
+    GfxHdr *e;
     if (sHdrSerial == gfx3d_hdr_serial)
         for (u32 at = hash; (i = sHdrIndex[at]); at = (at + 1) % sizeof sHdrIndex) {
             e = &sHdrCache[i - 1];
@@ -156,18 +152,17 @@ found:
     ge.uv[0] = uv_scale(ge.teximage >> 20); ge.uv[4] = uv_scale(ge.teximage >> 23);
     ge.uv[1] = ge.uv[2] = ge.uv[3] = ge.uv[5] = 0.0f;
     ge.uv_dirty = ge.teximage >> 30 == 1;
-    if ((i ^ HI_FRAME(dc_frame_number)) >> 17) {        /* first use in this frame */
-        e->info = (i & (HI_FRAME(1) - 1)) | HI_FRAME(dc_frame_number);
-        if (e->tex) e->tex->last_used = dc_frame_number;
-    }
 }
 
-static void put_header(void) {
-    if (ge.hdr_dirty) find_header();
-    if (ge.uv_dirty) { ge.uv_dirty = false; if (ge.teximage >> 30 == 1) update_uv_matrix(); }
-    if (ge.hidden) return;
-    HdrEntry *e = sHdrNow, **last = &sHdrLast[HI_LIST(e->info)];
+void gfx3d_put_header(GfxHdr *e) {
+    u32 info = e->info, list = HI_LIST(info);
+    GfxHdr **last = &sHdrLast[list];
+    ge.out = &gfx_out[list];
     if (*last == e) return;
+    if ((info ^ HI_FRAME(dc_frame_number)) >> 17) {     /* first use in this frame */
+        e->info = (info & (HI_FRAME(1) - 1)) | HI_FRAME(dc_frame_number);
+        if (e->tex) e->tex->last_used = dc_frame_number;
+    }
     if (*last) {
         const u32 *a = (*last)->hdr, *b = e->hdr;
         if (a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]) return;
@@ -180,6 +175,22 @@ static void put_header(void) {
     d[4] = d[5] = d[6] = d[7] = 0;
     ge.out->p += 32;
 }
+
+static void put_header(void) {
+    if (ge.hdr_dirty) find_header();
+    if (ge.uv_dirty) { ge.uv_dirty = false; if (ge.teximage >> 30 == 1) update_uv_matrix(); }
+    if (!ge.hidden) gfx3d_put_header(sHdrNow);
+}
+
+GfxHdr *gfx3d_find_header(void) {
+    find_header();
+    if (ge.uv_dirty) update_uv_matrix();
+    ge.uv_dirty = false;
+    return sHdrNow;
+}
+
+bool gfx3d_hdr_lasts(const GfxHdr *e) { return e >= sHdrCache && e < sHdrCache + HDR_MAX; }
+u32 gfx3d_hdr_key(void) { return gfx3d_hdr_serial << 2 | (R_DISP3DCNT >> 6 & 3); }
 
 void gfx3d_begin_prim(void) {
     if (!dc_frame_open) dc_frame_begin();
@@ -442,10 +453,7 @@ int vtx_run_test_tab(VtxRun *r);
  * plane w = 0. The second half are the absolute values for the size of a box. */
 typedef struct { float p[4], a[4]; } Plane3d;
 static Plane3d sPlane[7];
-static struct {
-    float lim[4];
-    float size[6];              /* length of the normal vectors of the planes */
-} sLimits __attribute__((aligned(32)));
+static GfxRange sLimits __attribute__((aligned(32)));
 
 /* gfx3d_vtx.s */
 u32 batch_sphere(const float *center, const void *limits);
@@ -470,11 +478,9 @@ static void __attribute__((noinline)) update_planes(void) {
     ge.planes_dirty = false;
 }
 
-enum { BOX_OUTSIDE, BOX_INSIDE, BOX_CLIP };     /* inside: or a bit over the edges, no clipping */
-
-static u32 __attribute__((noinline)) classify_box(const DlBatch *b) {
+static u32 __attribute__((noinline)) classify_box(const float *box) {
     float low[7];       /* smallest distance of the box from each plane */
-    if (!batch_box(b->center, sPlane, low)) return BOX_OUTSIDE;
+    if (!batch_box(box, sPlane, low)) return BOX_OUTSIDE;
     if (low[4] <= 0.0f || low[5] <= 0.0f) return BOX_CLIP;
     /* How far beyond the edges the picture still needs no clipping. */
     for (int i = 0; i < 4; i++) {
@@ -489,7 +495,23 @@ static u32 __attribute__((noinline)) classify_box(const DlBatch *b) {
 static inline u32 classify(const DlBatch *b) {
     if (ge.planes_dirty) update_planes();
     u32 kind = batch_sphere(b->center, &sLimits);
-    return kind < 2 ? kind : classify_box(b);
+    return kind < 2 ? kind : classify_box(b->center);
+}
+
+void gfx3d_set_range(GfxRange *r, float grow) {
+    float a = ge.lim[0], b = ge.lim[1], c = ge.lim[2], d = ge.lim[3];
+    r->lim[0] = a; r->lim[1] = b; r->lim[2] = c; r->lim[3] = d;
+    a = ge.size[0] * grow; b = ge.size[1] * grow; c = ge.size[2] * grow;
+    r->size[0] = a; r->size[1] = b; r->size[2] = c;
+    a = ge.size[3] * grow; b = ge.size[4] * grow; c = ge.size[5] * grow;
+    r->size[3] = a; r->size[4] = b; r->size[5] = c;
+}
+
+u32 gfx3d_classify(const float *box, const GfxRange *r) {
+    u32 kind = batch_sphere(box, r);
+    if (kind < 2) return kind;
+    if (ge.planes_dirty) update_planes();
+    return classify_box(box);
 }
 
 /* Colour of a DlVert.col word, 0x00rrggbb. */
@@ -702,12 +724,20 @@ static void __attribute__((noinline)) strip_clip(const DlVert *v, const DlVert *
 
 /* --- primitives with matrix changes between their vertices --- */
 
-/* What the loops leave out, for a group of a skin. */
+/* What the loops leave out, for a skin. */
 static void __attribute__((noinline)) finish_special(OutVert *out, const DlVert *v, u32 n, const u32 *tags, u32 last) {
+    const DlVert *first = v;
     for (u32 i = 0; i < n; i++, v++) {
         OutVert *d = (OutVert *)((u8 *)out + v->col);
         float s = v->s, t = v->t;
         if (tags[i] & DLV_LIT) ge.normal = tags[i];
+        else if (tags[i] & DLV_KEEP && tags[i] & DL_LOOSE) {
+            ge.normal = ((const DlLoose *)(tags + n))[tags[i] & (DL_LOOSE_MAX - 1)].tag;
+        } else if (tags[i] & DLV_KEEP) {    /* the normal belongs to the colour */
+            u32 k = 0;
+            while (k < n && first[k].col != (tags[i] & 0xffff) * 32) k++;
+            if (k < n && tags[k] & DLV_LIT) ge.normal = tags[k];
+        }
         if (ge.teximage >> 30 >= 2) map_environment(&s, &t, v->x, v->y, v->z);
         d->u = s * ge.uv[0] + t * ge.uv[1] + ge.uv[2];
         d->v = s * ge.uv[3] + t * ge.uv[4] + ge.uv[5];
@@ -720,46 +750,76 @@ static void __attribute__((noinline)) finish_special(OutVert *out, const DlVert 
     }
 }
 
+static struct { OutVert *out; } sSkin;
+
+u32 *gfx3d_skin_begin(u32 n) {
+    sSkin.out = (OutVert *)ge.out->p;
+    if ((u8 *)(sSkin.out + n) > ge.out->end) sSkin.out = sStage;
+    gather_begin(sSkin.out);
+    return sArgb;
+}
+
+void gfx3d_skin_group(const DlVert *v, u32 n) {
+    if (!n) return;
+    sGather.v = v;
+    sGather.end = v + n;
+    sGather.argb = sArgb;
+    vtx_scatter(&sGather);
+}
+
+u32 gfx3d_loose[DL_LOOSE_MAX];
+
+void gfx3d_skin_keep(const DlVert *v, const u32 *tags, u32 n) {
+    for (u32 i = 0; i < n; i++)
+        if ((tags[i] & (DLV_KEEP | DLV_LIT)) == DLV_KEEP)
+            sSkin.out[v[i].col / 32].argb = tags[i] & DL_LOOSE ? gfx3d_loose[tags[i] & (DL_LOOSE_MAX - 1)] : sSkin.out[tags[i] & 0xffff].argb;
+}
+
+void gfx3d_skin_end(const u32 *strip, u32 count, u32 n) {
+    const u32 *strips_end = strip + count;
+    OutVert *out = sSkin.out;
+    if (!ge.special) ge.color = out[n - 1].argb & 0xffffff;
+    if (full_matrix() && !ge.special) finish_uv(out, out + n);
+    u32 any = finish_codes(out, n);
+    if (!(any & OC_CLIP) && out != sStage) {    /* visible, or a bit over the edges */
+        OutVert *d = out;
+        for (; strip < strips_end; strip++) {
+            d += *strip;
+            d[-1].flags = PVR_CMD_VERTEX_EOL;
+        }
+        ge.out->p = (u8 *)d;
+        ge.vtx_count += n;
+        ge.poly_count += n - 2 * count;
+    } else {
+        if (out != sStage) memcpy(sStage, out, n * sizeof *out);
+        for (u32 at = 0; strip < strips_end; at += *strip++) assemble_strip(sStage, at, at + *strip);
+    }
+}
+
 void gfx3d_skin(const DlSkin *s, const DlVert *v, const u32 *dl) {
     const DlGroup *g = (const DlGroup *)(s + 1), *groups_end = g + s->groups;
-    const u32 *strip = (const u32 *)groups_end, *strips_end = strip + s->strips, *tags = strips_end;
+    const u32 *strip = (const u32 *)groups_end, *tags = strip + s->strips;
     u32 n = s->n, restored = DL_NONE;
 
     gfx3d_begin_prim();
     if (!ge.hidden) {
-        OutVert *out = (OutVert *)ge.out->p;
-        if ((u8 *)(out + n) > ge.out->end) out = sStage;
-        gather_begin(out);
-        for (; g < groups_end; g++) {
+        const DlLoose *loose = (const DlLoose *)(tags + n);
+        gfx3d_skin_begin(n);
+        for (u32 at = 0; g < groups_end; g++, at++) {
             u32 k = g->n, i = 0;
             if (g->restore != DL_NONE) ge_restore((restored = dl[g->restore]) & 31);
             ge_load_clip();
             if (g->lit) i = ge_light_table(sArgb, tags, k);
             for (; i < k; i++) sArgb[i] = (tags[i] & DLV_LIT ? ge_light(tags[i]) : tags[i] & 0xffffff) | ge.alpha;
-            sGather.v = v;
-            sGather.end = v + k;
-            sGather.argb = sArgb;
-            vtx_scatter(&sGather);
-            if (ge.special) finish_special(out, v, k, tags, (n - 1) * 32);
+            for (i = 0; i < s->loose; i++)
+                if (loose[i].group == at) gfx3d_loose[i] = ge_light(loose[i].tag) | ge.alpha;
+            gfx3d_skin_group(v, k);
             v += k;
             tags += k;
         }
-        if (!ge.special) ge.color = out[n - 1].argb & 0xffffff;
-        if (full_matrix() && !ge.special) finish_uv(out, out + n);
-        u32 any = finish_codes(out, n);
-        if (!(any & OC_CLIP) && out != sStage) {    /* visible, or a bit over the edges */
-            OutVert *d = out;
-            for (; strip < strips_end; strip++) {
-                d += *strip;
-                d[-1].flags = PVR_CMD_VERTEX_EOL;
-            }
-            ge.out->p = (u8 *)d;
-            ge.vtx_count += n;
-            ge.poly_count += n - 2 * s->strips;
-        } else {
-            if (out != sStage) memcpy(sStage, out, n * sizeof *out);
-            for (u32 at = 0; strip < strips_end; at += *strip++) assemble_strip(sStage, at, at + *strip);
-        }
+        if (s->keeps) gfx3d_skin_keep(v - n, tags - n, n);
+        if (ge.special) finish_special(sSkin.out, v - n, n, tags - n, (n - 1) * 32);
+        gfx3d_skin_end(strip, s->strips, n);
     }
     if (s->last_normal) ge.normal = s->last_normal;
     if (s->last_restore != DL_NONE && ((restored ^ dl[s->last_restore]) & 31 || restored == DL_NONE))
@@ -832,9 +892,41 @@ void gfx3d_mixed_end(void) {
     else assemble_polygons(sStage, n, sMixType == 0 ? 3 : 4);
 }
 
+/* Transforms a batch that is not outside. colors: table for the numbers in DlVert.col, or NULL. */
+void gfx3d_run_batch(const DlVert *v, u32 n, u32 kind, const u32 *colors) {
+    static VtxRun r __attribute__((aligned(32)));
+    bool matrix = full_matrix();
+    u32 drawn = 0;
+
+    r.v = v;
+    r.end = v + n;
+    r.us = matrix ? 1.0f : ge.uv[0];
+    r.vs = matrix ? 1.0f : ge.uv[4];
+    r.zs = GFX_ZSCALE;
+    r.color = colors ? (u32)(uintptr_t)colors : ge.alpha;
+    memcpy(r.lim, ge.lim, sizeof r.lim);
+    r.mask = OC_ALL;
+    for (;;) {
+        OutVert *start = r.d = (OutVert *)ge.out->p;
+        if (no_room(start + (r.end - r.v))) break;
+        int stopped = 0;
+        if (kind != BOX_CLIP) (colors ? vtx_run_all_tab : vtx_run_all)(&r);
+        else stopped = (colors ? vtx_run_test_tab : vtx_run_test)(&r);
+        if (matrix) finish_uv(start, r.d);
+        ge.out->p = (u8 *)r.d;
+        drawn += (u32)(r.d - start);
+        if (!stopped) break;
+        /* Codes of the sides mean nothing for vertices behind the eye. */
+        if (!(r.all & OC_NEAR) && (r.any & OC_NEAR || !r.all)) strip_clip(r.v, r.next, colors);
+        r.v = r.next;
+        if (r.v == r.end) break;
+    }
+    ge.vtx_count += drawn;
+    ge.poly_count += drawn / 2;
+}
+
 void gfx3d_batch(const DlBatch *b, const DlVert *v) {
     static u32 colors[DL_BATCH_COLORS] __attribute__((aligned(32)));
-    static VtxRun r __attribute__((aligned(32)));
     const u32 *tags = b->colors ? (const u32 *)(b + 1) : NULL;
     u32 kind;
 
@@ -849,36 +941,8 @@ void gfx3d_batch(const DlBatch *b, const DlVert *v) {
         if (b->lit) i = ge_light_table(colors, tags, b->lit);
         for (; i < n; i++) colors[i] = resolve_color(tags[i]) | ge.alpha;
     }
-
-    r.v = v;
-    r.end = v + b->n;
-    if (ge.special) { batch_special(v, r.end, tags, colors); return; }
-
-    bool matrix = full_matrix();
-    u32 drawn = 0;
-    r.us = matrix ? 1.0f : ge.uv[0];
-    r.vs = matrix ? 1.0f : ge.uv[4];
-    r.zs = GFX_ZSCALE;
-    r.color = tags ? (u32)(uintptr_t)colors : ge.alpha;
-    memcpy(r.lim, ge.lim, sizeof r.lim);
-    r.mask = OC_ALL;
-    for (;;) {
-        OutVert *start = r.d = (OutVert *)ge.out->p;
-        if (no_room(start + (r.end - r.v))) break;
-        int stopped = 0;
-        if (kind != BOX_CLIP) (tags ? vtx_run_all_tab : vtx_run_all)(&r);
-        else stopped = (tags ? vtx_run_test_tab : vtx_run_test)(&r);
-        if (matrix) finish_uv(start, r.d);
-        ge.out->p = (u8 *)r.d;
-        drawn += (u32)(r.d - start);
-        if (!stopped) break;
-        /* Codes of the sides mean nothing for vertices behind the eye. */
-        if (!(r.all & OC_NEAR) && (r.any & OC_NEAR || !r.all)) strip_clip(r.v, r.next, tags ? colors : NULL);
-        r.v = r.next;
-        if (r.v == r.end) break;
-    }
-    ge.vtx_count += drawn;
-    ge.poly_count += drawn / 2;
+    if (ge.special) batch_special(v, v + b->n, tags, colors);
+    else gfx3d_run_batch(v, b->n, kind, tags ? colors : NULL);
 }
 
 /* --- frame ------------------------------------------------------------------------------------------------- */

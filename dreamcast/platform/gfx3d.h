@@ -46,6 +46,7 @@ typedef struct {
     s32 level;          /* the position and direction matrix are those of this level of the stack */
     u8 mode;
     u8 pos_sp, proj_sp;
+    float size[6];      /* lengths of the plane normals of the view volume, see gfx3d_set_range */
     bool view_dirty, clip_dirty, light_dirty, uv_dirty;
     bool planes_dirty;  /* ge.clip or ge.lim changed since the planes of gfx3d_draw.c were made */
     u8 vp[4];           /* VIEWPORT command: x1, y1, x2, y2 */
@@ -103,6 +104,31 @@ static inline void ge_ftrv(float *x, float *y, float *z, float *w) {
 
 static inline float ge_recip(float w) { return frsqrt(w * w); }  /* w > 0 */
 
+/* The same for gfx3d_run.c, which finds the light of each material and joint itself. LightColors is the
+ * second half of a LightRun (gfx3d.c). */
+typedef struct { float base[3], dif[3], spe[3]; u32 alpha; const u8 *table; } LightColors;
+bool ge_simple_light(u32 enabled);              /* one light, no unusual table */
+u32 ge_light_color(u32 enabled);                /* the last LIGHT_COLOR parameter */
+void ge_light_colors(LightColors *c, u32 dif_amb, u32 spe_emi, u32 enabled);
+void ge_root_light(float out[2][4], u32 enabled);           /* light vectors in the space of the current matrix */
+void ge_run_colors(const LightColors *c, u32 alpha);        /* used by ge_light_run */
+void ge_run_vectors(const float vec[3][4], const float light[2][4]);
+void ge_light_run(u32 *out, const u32 *normals, u32 n);
+
+void ge_begin_list(void);                       /* ge.pos and ge.vec are the current matrices, ge.view is up to date */
+void ge_enter_node(s32 level, const float *pos, const float *vec);  /* times the root; level -1: current */
+void ge_leave_node(void);
+void ge_set_tex(const u32 *m);                  /* texture matrix, NULL: identity */
+bool ge_tex_identity(void);
+void ge_get_material(u32 *dif_amb, u32 *spe_emi);
+void ge_set_material(u32 dif_amb, u32 spe_emi);
+u32 ge_rgb15(u32 c);
+
+/* gfx3d_vtx.s. All of them change XMTRX. */
+void mtx_mul(Mat4 d, Mat4 a, Mat4 b);           /* d = a * b: a is applied to a vector first */
+void clip_matrix(Mat4 d, Mat4 pos, Mat4 view);  /* the same for vertices in 1/4096 units; d is in XMTRX then */
+void mtx_use(Mat4 m);
+
 /* --- drawing (gfx3d_draw.c) ---------------------------------------------------------------------- */
 typedef struct {
     float x, y, z;
@@ -125,14 +151,20 @@ typedef struct {
 void gfx3d_batch(const DlBatch *b, const DlVert *v);
 /* Primitives with matrix changes between their vertices, the skins of the characters. The vertices are
  * in the order of their matrices. Behind the DlSkin: its groups, the lengths of its strips, and one
- * DlVert.col word per vertex. DlVert.col is the place in the strips * 32 there. */
+ * DlVert.col word per vertex, and the loose colours, DLV_KEEP | DL_LOOSE | number for vertices. DlVert.col is
+ * the place in the strips * 32 there. */
 typedef struct { u32 restore, n, lit; } DlGroup;    /* word offset of the level or DL_NONE; lit: only DLV_LIT */
 typedef struct {
     u32 n, groups, strips;
     u32 last_restore;               /* what the last MTX_RESTORE was, or DL_NONE */
     u32 last_normal;                /* DlVert.col word of the last vertex with a normal, or 0 */
+    u32 keeps;                      /* vertices with DLV_KEEP | place of the vertex that has the colour */
+    u32 loose;                      /* colours that were set before a change of the matrix */
 } DlSkin;
+typedef struct { u32 group, tag; } DlLoose;
 #define DL_NONE 0xffffffffu
+#define DL_LOOSE 0x8000u
+#define DL_LOOSE_MAX 32
 #define DL_GATHER_MAX 192           /* vertices */
 void gfx3d_skin(const DlSkin *s, const DlVert *v, const u32 *dl);
 /* The same one by one, for primitives with other commands between their vertices. */
@@ -143,6 +175,28 @@ void gfx3d_imm_begin(u32 type);
 void gfx3d_imm_vertex(void);                    /* ge.vx.. ; ge.clip must be in XMTRX */
 void gfx3d_imm_verts(const DlVert *v, u32 n);   /* part of a primitive with matrix changes */
 void gfx3d_imm_end(void);
+/* Finished polygon headers, one cache line each. */
+typedef struct {
+    u32 teximage, attr;     /* attr: with the fog mode in bits 30 and 31 */
+    u32 info;               /* palette, HI_*, frame number of the last use */
+    struct GfxTex *tex;
+    u32 hdr[4];
+} GfxHdr;
+GfxHdr *gfx3d_find_header(void);                /* for ge.teximage, pltt and attr; also sets ge.uv, hidden, ... */
+bool gfx3d_hdr_lasts(const GfxHdr *e);          /* the entry stays as long as the key is the same */
+u32 gfx3d_hdr_key(void);
+void gfx3d_put_header(GfxHdr *e);               /* selects its list; ge.hidden is set when there is no room */
+
+enum { BOX_OUTSIDE, BOX_INSIDE, BOX_CLIP };     /* inside: or a bit over the edges, no clipping */
+typedef struct { float lim[4], size[6]; } GfxRange;         /* for batch_sphere */
+void gfx3d_set_range(GfxRange *r, float grow);  /* grow: how much the position matrix changes lengths */
+u32 gfx3d_classify(const float *box, const GfxRange *r);    /* center[3], extent[3], radius */
+void gfx3d_run_batch(const DlVert *v, u32 n, u32 kind, const u32 *colors);
+u32 *gfx3d_skin_begin(u32 n);                   /* returns the place for the colours of a group */
+void gfx3d_skin_group(const DlVert *v, u32 n);
+void gfx3d_skin_keep(const DlVert *v, const u32 *tags, u32 n);
+extern u32 gfx3d_loose[DL_LOOSE_MAX];           /* their colours */
+void gfx3d_skin_end(const u32 *strips, u32 count, u32 n);
 extern u32 gfx3d_list_full;                     /* bit for each list that had no room for a polygon */
 extern u32 gfx3d_hdr_serial;                    /* changes when finished headers become invalid */
 void gfx3d_draw_frame_begin(void);
@@ -151,6 +205,21 @@ void gfx3d_background(float *r, float *g, float *b);
 
 /* --- display lists (gfx3d_dl.c) -------------------------------------------------------------------- */
 void gfx3d_dl_call(const u32 *dl, u32 size);    /* bytes; may keep a compiled copy */
+
+/* Operations of a compiled list: kind in the top 4 bits, argument below. DP_CMD: command << 20 | word offset
+ * of its parameters. DP_STRIP is only used while compiling: strips in a row become a DP_BATCH, which is
+ * followed by a DlBatch and its colour words. DP_TEXTURE to DP_RESTORE are the frequent commands, with only
+ * the word offset. DP_SKIN replaces a series of DP_MIX_* and is followed by a DlSkin; its argument is the
+ * size of that. */
+enum { DP_CMD = 1, DP_STRIP, DP_BEGIN, DP_VERTS, DP_END, DP_BATCH, DP_MIX_BEGIN, DP_MIX_VERTS, DP_MIX_END,
+       DP_TEXTURE, DP_PALETTE, DP_ATTR, DP_RESTORE, DP_SKIN };
+
+/* The fast way (gfx3d_run.c). */
+#define GFX_JOINTS 64
+struct GfxLinked;
+struct GfxLinked *gfx3d_link(const u32 *ops, u32 count, const u32 *dl, u32 size, const DlVert *v);    /* or NULL; free() */
+u32 gfx3d_linked_bytes(const struct GfxLinked *f);
+bool gfx3d_run(struct GfxLinked *f, const u32 *dl);         /* false: nothing is drawn, the state needs the other way */
 
 /* --- textures (gfx3d_tex.c) -------------------------------------------------------------------------- */
 enum { TK_OPAQUE, TK_CUTOUT, TK_ALPHA };
