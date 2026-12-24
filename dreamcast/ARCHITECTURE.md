@@ -90,9 +90,12 @@ or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
 - The three polygon lists are written to main memory and sent by DMA when the picture is complete. The
   PowerVR draws during the next picture.
 - The instruction cache holds 8 KB and has one place for each address. `hot_functions.txt` gives the order
-  of the functions of a race, found with traces of `tools/perf.py`. Functions that it does not name are
+  of the functions of a race, found with traces of `tools/perf.py`, and the room of each, so that a small
+  change of one does not move the others. Functions that it does not name are
   linked behind them, so nothing breaks when it is out of date, but the order should be renewed after larger
   changes.
+- A texture is decoded when it is first drawn. A new part of a track brings many at once, so `gfx3d_tex.c`
+  works in blocks of 4x4 texels: one cache line of the twiddled image.
 - `MainLoop_RunFrame` counts the work of the frame end, which the DS hardware did by itself, and changes to
   two updates per picture when one update would take more than 16 ms.
 - Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
