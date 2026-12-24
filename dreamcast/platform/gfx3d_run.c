@@ -698,6 +698,8 @@ bool gfx3d_run(struct GfxLinked *f, const u32 *dl) {
         u32 kind = all;
         Mat *m = &f->mat[d->mat];
         __builtin_prefetch(d + 1);
+        __builtin_prefetch(&d[1].tags);
+        if (d->faces) __builtin_prefetch(d->faces);
         if (run.mat != m) __builtin_prefetch(m);
         if (d->kind == DRAW_BATCH) {
             use_node(d->node);

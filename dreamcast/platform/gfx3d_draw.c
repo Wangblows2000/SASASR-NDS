@@ -602,27 +602,31 @@ static void gather_begin(OutVert *d) {
 /* Adds the codes of the edges that the hardware does not clip at. Returns all codes or-ed. */
 static u32 finish_codes(const OutVert *s, u32 n) {
     u32 any = sGather.any;
-    if (any & OC_NEAR)
-        for (u32 i = 0; i < n; i++) {
+    if (!(any & (OC_NEAR | OC_LATERAL))) return any;
+    float l = ge.cut[0], r = ge.cut[1], t = ge.cut[2], b = ge.cut[3];
+    for (VtxExtra *e = sExtra, *end = sExtra + n; e < end; e++, s++) {
+        u32 c = e->code;
+        if (!(c & (OC_NEAR | OC_LATERAL))) continue;
+        float x = s->x, y = s->y;
+        if (c & OC_NEAR) {          /* the clipper tests all planes */
+            if (e->w >= 0.0f) continue;
             /* The division was by |w|: behind the eye the edges are mirrored. */
-            if (!(sExtra[i].code & OC_NEAR) || sExtra[i].w >= 0.0f) continue;
-            u32 c = sExtra[i].code & ~OC_LATERAL;
-            if (s[i].x < -ge.lim[0]) c |= OC_L;
-            if (s[i].x > -ge.lim[1]) c |= OC_R;
-            if (s[i].y < -ge.lim[2]) c |= OC_T;
-            if (s[i].y > -ge.lim[3]) c |= OC_B;
-            sExtra[i].code = c;
+            c &= ~OC_LATERAL;
+            if (x < -ge.lim[0]) c |= OC_L;
+            if (x > -ge.lim[1]) c |= OC_R;
+            if (y < -ge.lim[2]) c |= OC_T;
+            if (y > -ge.lim[3]) c |= OC_B;
+        } else {
+            u32 cut = 0;
+            if (x < l) cut = CC_L;
+            if (x > r) cut = CC_R;
+            if (y < t) cut |= CC_T;
+            if (y > b) cut |= CC_B;
+            if (!cut) continue;
+            c |= cut;
+            any |= c;
         }
-    if (!(any & OC_LATERAL)) return any;
-    for (u32 i = 0; i < n; i++) {
-        u32 c = sExtra[i].code;
-        if (!(c & OC_LATERAL) || c & OC_NEAR) continue;    /* near: the clipper tests all planes */
-        if (c & OC_L && s[i].x < ge.cut[0]) c |= CC_L;
-        if (c & OC_R && s[i].x > ge.cut[1]) c |= CC_R;
-        if (c & OC_T && s[i].y < ge.cut[2]) c |= CC_T;
-        if (c & OC_B && s[i].y > ge.cut[3]) c |= CC_B;
-        sExtra[i].code = c;
-        any |= c;
+        e->code = c;
     }
     return any;
 }

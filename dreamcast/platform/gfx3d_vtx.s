@@ -184,86 +184,92 @@
 	mov	r5, r14
 	mov	#0, r12
 	mov	#-1, r13
+	bra	7f
+	nop
 	.align	2
-! T is ready some cycles after a comparison, so they are spread over the calculation.
-1:	fmov.s	@r4+, fr0
-	mov	#44, r3
-	fmov.s	@r4+, fr1
-	add	r4, r3
-	fmov.s	@r4+, fr2
-	fldi1	fr3
-	mov.w	@r4+, r0
-	ftrv	xmtrx, fv0
-	mov.w	@r4+, r2
-	lds	r0, fpul
-	mov.l	@r4+, r1
+! T is ready some cycles after a comparison, so they are spread over the calculation, and the next vertex is
+! loaded and transformed while the last ones finish. r0, r2: s and t.
+1:	lds	r0, fpul
 	mov	r10, r0
-	and	r1, r0
-	pref	@r3
-	or	r11, r0
+	mov.l	@r4+, r1
 	float	fpul, fr4
-	movca.l	r0, @r5
+	mov	r4, r3
 	lds	r2, fpul
-	add	#32, r5
+	and	r1, r0
+	or	r11, r0
+	add	#28, r3
+	float	fpul, fr5
+	pref	@r3
 	mov	#0, r3
+	movca.l	r0, @r5
+	add	#32, r5
 	fcmp/gt	fr14, fr3		! not near: z > 0
 	fmov	fr2, fr13
 	.if \tab
 	extu.w	r1, r0
-	float	fpul, fr5
-	shll2	r0
 	fadd	fr2, fr13
+	shll2	r0
+	fmul	fr2, fr2
 	mov.l	@(r0,r7), r2
 	.else
 	mov	r8, r2
-	float	fpul, fr5
-	and	r1, r2
 	fadd	fr2, fr13
+	and	r1, r2
+	fmul	fr2, fr2
 	or	r7, r2
 	.endif
-	fmul	fr2, fr2
+	mov.l	r9, @-r5
 	rotcl	r3
 	fmul	fr6, fr4
-	mov.l	r9, @-r5
-	fcmp/gt	fr13, fr3		! far: z > 2 w
 	mov.l	r2, @-r5
+	fcmp/gt	fr13, fr3		! far: z > 2 w
 	fsrra	fr2
 	fmul	fr7, fr5
+	mov	#0x20, r0
 	fmul	fr2, fr0
 	rotcl	r3
 	fmul	fr2, fr1
 	fmov.s	fr5, @-r5
 	fmul	fr8, fr2
 	fmov.s	fr4, @-r5
-	fcmp/gt	fr0, fr9
+	fcmp/gt	fr0, fr9		! left
 	fmov.s	fr2, @-r5
-	mov	#0x20, r0
 	fmov.s	fr1, @-r5
 	fmov.s	fr0, @-r5
 	rotcl	r3
-	fcmp/gt	fr10, fr0
+	fcmp/gt	fr10, fr0		! right
+	fmov.s	@r4+, fr0
 	add	#28, r5
+	fldi1	fr3
 	rotcl	r3
-	fcmp/gt	fr1, fr11
+	fcmp/gt	fr1, fr11		! top
 	rotcl	r3
-	fcmp/gt	fr12, fr1
+	fcmp/gt	fr12, fr1		! bottom
+	fmov.s	@r4+, fr1
+	fmov.s	@r4+, fr2
+	mov.w	@r4+, r2
+	ftrv	xmtrx, fv0
 	rotcl	r3
 	xor	r0, r3
+	mov	r2, r0
+	mov.w	@r4+, r2
 	tst	r10, r1
 	or	r3, r12
 	bt/s	1b
 	and	r3, r13
 
-	mov.l	@(12,r15), r0		! end of a strip
-	tst	r0, r12
+	mov.l	@(12,r15), r3		! end of a strip
+	tst	r3, r12
 	bf	4f
 	tst	r13, r13
 	bt	3f
 	mov	r14, r5
-3:	mov.l	r4, @r15
+3:	mov	r4, r3
+	add	#-16, r3		! where the next strip begins
 	mov	#0, r12
+	mov.l	r3, @r15
 	mov	r5, r14
-	cmp/hs	r6, r4
+	cmp/hs	r6, r3
 	bf/s	1b
 	mov	#-1, r13
 	mov.l	@(4,r15), r3		! next part
@@ -273,13 +279,21 @@
 	mov.l	@r3+, r6
 	mov	r0, r4
 	mov.l	r3, @(4,r15)
-	bra	1b
 	mov.l	r4, @r15
+7:	fmov.s	@r4+, fr0
+	fmov.s	@r4+, fr1
+	fmov.s	@r4+, fr2
+	fldi1	fr3
+	mov.w	@r4+, r0
+	ftrv	xmtrx, fv0
+	bra	1b
+	mov.w	@r4+, r2
 6:	bra	5f
 	mov.l	@(8,r15), r3
 
 4:	mov.l	@(8,r15), r3		! stop: give the strip to the caller
 	mov	r14, r5
+	add	#-16, r4
 	mov.l	r4, @(56,r3)
 	mov.l	r12, @(48,r3)
 	mov.l	r13, @(52,r3)
@@ -1222,6 +1236,7 @@ _mtx_use:
 	.globl	_vtx_front
 	.align	5
 _vtx_front:
+	mov.l	r8, @-r15
 	mov.l	@(24,r4), r1
 	fldi0	fr8
 	mov.l	@(16,r4), r6
@@ -1233,7 +1248,10 @@ _vtx_front:
 	mov	#0, r3			! end of the last part
 	mov.w	@r1+, r4
 	add	r1, r4			! planes
+	mov	r4, r8
 	mov.w	@r1+, r0
+	add	#32, r8			! read ahead
+	pref	@r4
 	.align	2
 1:	fmov	@r4+, dr0
 	mov.w	@r1+, r2
@@ -1243,7 +1261,8 @@ _vtx_front:
 	add	r7, r2			! end of the piece
 	mov.w	@r1+, r0
 	add	#-1, r5			! planes left
-	pref	@r4
+	pref	@r8
+	add	#16, r8
 	tst	r5, r5
 	fcmp/gt	fr8, fr3
 	bf/s	3f
@@ -1252,6 +1271,7 @@ _vtx_front:
 	cmp/eq	r3, r7
 	shll2	r5
 	mov	r2, r3
+	add	r5, r8
 	bt/s	4f
 	add	r5, r4
 	add	#8, r6
@@ -1274,7 +1294,8 @@ _vtx_front:
 	add	#-1, r5
 	fmov	@r4+, dr2
 	fipr	fv4, fv0
-	pref	@r4
+	pref	@r8
+	add	#16, r8
 	fcmp/gt	fr8, fr3
 	bf/s	3b
 	tst	r5, r5
@@ -1282,5 +1303,6 @@ _vtx_front:
 	nop
 
 6:	fschg
-	rts
 	mov.l	r0, @r6
+	rts
+	mov.l	@r15+, r8
