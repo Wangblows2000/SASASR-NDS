@@ -104,7 +104,7 @@ typedef struct {
 /* Place of a sign on the bottom edge, 0x1000 = the width of the picture. On the Dreamcast the race
  * times and the map are in the corners, so the signs share the part between them. */
 #ifdef PLATFORM_DC
-#define SIGN_X(side) (0x600 + ((side) * 0x480 >> 12))
+#define SIGN_X(side) (0x600 + ((side) * 0x360 >> 12))
 #else
 #define SIGN_X(side) (side)
 #endif

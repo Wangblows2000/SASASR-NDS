@@ -187,6 +187,11 @@ static inline void MakeRow_0200d458(UnkObj_0200d458 **row, s32 n, s32 m, fx32 y)
     }
 }
 
+#ifdef PLATFORM_DC
+/* The frame of the race times for the lines of the table: gfx2d_layout.c repeats it for each one. */
+static UnkObj_0200d458 *sFrame;
+#endif
+
 void LapTimesPanel_Load(UnkStruct_0200d458_LapTimesPanel_Load *self)
 {
     char name[64];
@@ -242,6 +247,17 @@ void LapTimesPanel_Load(UnkStruct_0200d458_LapTimesPanel_Load *self)
     self->f20 = self->f8;
     self->f24 = 0;
     self->f0 = 0;
+#ifdef PLATFORM_DC
+    {
+        UnkStruct_Handle4 h5;
+        h5.v = NameHash_FromString(&h5, (const s8 *)data_02103374);
+        sFrame = ((UnkObj_0200d458 * (*)(const char *, UnkStruct_Handle4, u8))Sprite_Load)(data_02103374, h5, 2);
+        SetPos_0200d458(sFrame, 0x2000, 0xc5000);
+        Sprite_SetCell((u8 *)sFrame, 0);
+        sFrame->Show(0);
+        sFrame->f24 = 0;
+    }
+#endif
 }
 
 void LapTimesPanel_dtor(LapTimesPanel *p) {
@@ -254,6 +270,12 @@ void LapTimesPanel_dtor(LapTimesPanel *p) {
     if (p->totalLabel != NULL) {
         Sprite_Unload((UnkObj_0203f118 *)p->totalLabel);
     }
+#ifdef PLATFORM_DC
+    if (sFrame != NULL) {
+        Sprite_Unload((UnkObj_0203f118 *)sFrame);
+        sFrame = NULL;
+    }
+#endif
     for (j = 0; j < 8; j++) {
         if (p->totalDigits[j] != NULL) {
             AnimatedSprite_Unload((UnkObj_0203f1b8 *)p->totalDigits[j]);
@@ -317,6 +339,9 @@ void LapTimesPanel_Show(Obj_0200d674_LapTimesPanel_Show *o)
         }
     }
     o->f28->Show();
+#ifdef PLATFORM_DC
+    ((Model_0200d674 *)sFrame)->Show();
+#endif
     for (i = 0; i < 8; i++) {
         o->c[i]->Show();
         o->c[i]->SetMode(0);
@@ -347,6 +372,9 @@ void LapTimesPanel_Hide(UnkStruct_0200d754 *p) {
     s32 j;
     s32 k;
     p->f28->vt[3](p->f28);
+#ifdef PLATFORM_DC
+    ((UnkObj_0200d754 *)sFrame)->vt[3]((UnkObj_0200d754 *)sFrame);
+#endif
     for (j = 0; j < 8; j++) {
         p->f54[j]->vt[3](p->f54[j]);
     }
@@ -376,6 +404,9 @@ void LapTimesPanel_Draw(LapTimesPanel *p) {
                 Sprite_Draw((Obj_0203d2ec *)p->lapDigits[i][k]);
             }
         }
+#ifdef PLATFORM_DC
+        Sprite_Draw((Obj_0203d2ec *)sFrame);        /* last: behind the others */
+#endif
     }
 }
 

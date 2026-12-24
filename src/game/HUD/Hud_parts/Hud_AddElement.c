@@ -35,6 +35,20 @@ void *_Znwm(u32 size);
 /* C++ new-expression shape: operator new, then ctor on non-NULL */
 #define NEWX(sz, ctor, args) ((p = _Znwm(sz)) != NULL ? ctor args : p)
 
+/* Places on the upper screen. A television hides the rim of the picture, so on the Dreamcast both
+ * stay 24 pixels of the 640 away from the sides and 20 of the 480 from the top. */
+#ifdef PLATFORM_DC
+#define LAP_X 0xb6000
+#define LAP_Y 0x14000
+#define ITEM_X 0x9000
+#define ITEM_Y 0x8000
+#else
+#define LAP_X 0xbc000
+#define LAP_Y 0xe000
+#define ITEM_X 0
+#define ITEM_Y 0
+#endif
+
 #pragma thumb on
 
 void Hud_AddElement(Mgr_02007af4 *m, u32 type, s32 arg)
@@ -51,7 +65,7 @@ void Hud_AddElement(Mgr_02007af4 *m, u32 type, s32 arg)
         m->tab[idx]->flag = 1;
         break;
     case 1:
-        m->tab[idx] = NEWX(0x24, ((Item_02007af4 * (*)(void *, const char *, const char *, const char *, s32, s32, s32, s32))HudLapPosition_ctor), (p, data_02103320, data_0210333c, data_02103358, 0, 0xbc000, 0xe000, arg));
+        m->tab[idx] = NEWX(0x24, ((Item_02007af4 * (*)(void *, const char *, const char *, const char *, s32, s32, s32, s32))HudLapPosition_ctor), (p, data_02103320, data_0210333c, data_02103358, 0, LAP_X, LAP_Y, arg));
         m->tab[idx]->flag = 0;
         break;
     case 2:
@@ -71,7 +85,7 @@ void Hud_AddElement(Mgr_02007af4 *m, u32 type, s32 arg)
         m->tab[idx]->flag = 1;
         break;
     case 7:
-        m->tab[idx] = NEWX(0x68, ((Item_02007af4 * (*)(void *, s32, s32))HudItemPanel_ctor), (p, 0, 0));
+        m->tab[idx] = NEWX(0x68, ((Item_02007af4 * (*)(void *, s32, s32))HudItemPanel_ctor), (p, ITEM_X, ITEM_Y));
         m->tab[idx]->flag = 0;
         break;
     case 9:

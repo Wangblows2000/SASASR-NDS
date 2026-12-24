@@ -1,6 +1,9 @@
 // flags: -O4,p -proc arm946e -enum int -char signed -gccext,on -fp soft -interworking -sym on -gccinc -nolink -msgstyle gcc -w off -lang c++ -Cpp_exceptions off
 #include <nitro/types.h>
 #include "game/HUD/HudBattleHealth.h"
+#ifdef PLATFORM_DC
+#include "game/HUD/Hud.h"
+#endif
 #include "engine/Core/NameHash.h"
 #include "engine/Resource/File.h"
 #include "engine/Sprite/Sprite.h"
@@ -62,6 +65,20 @@ HudBattleHealth *HudBattleHealth_ctor(HudBattleHealth *self)
         } else {
             mode = 1;
         }
+#ifdef PLATFORM_DC
+        /* The bar becomes the background of a closed frame (gfx2d_layout.c): out of the way of the
+         * faces and below the frame, which takes the place of the last piece. */
+        o->x = 0xda000;
+        o->y += 0x18000;
+        if (i == 10) {
+            Sprite_Unload((UnkObj_0203f118 *)o);
+            h1.hash = NameHash_FromString(&h1, (const s8 *)data_02103374);
+            o = (Obj_0200a368 *)Sprite_Load(data_02103374, h1, 2);
+            o->x = 0x2000;
+            o->y = 0xc5000;
+            mode = 0;
+        }
+#endif
         Sprite_SetCell((u8 *)o, mode);
         o->v6(0);
         o->f24 = 0;

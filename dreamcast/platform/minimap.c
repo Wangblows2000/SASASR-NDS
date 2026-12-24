@@ -1,6 +1,6 @@
 /* The track map of a race. On the DS it filled the lower screen and scrolled below the local racer.
  * Here it is a small picture in a corner, so the whole track is shown: map and icon positions are
- * scaled to fit a box of the lower screen, the one in which the original shows its arena maps.
+ * scaled to fit a box of the lower screen, as large as the arena maps of the original.
  * gfx2d_layout.c takes that box to its corner of the picture. Icons keep their size. */
 #include <nitro/types.h>
 #include "game/HUD/MinimapBackground.h"
@@ -8,8 +8,8 @@
 #include "dc_vram.h"
 
 /* Box on the lower screen in its pixels; the map stands at its lower right corner. */
-#define BOX_RIGHT 184.0f
-#define BOX_BOTTOM 166.0f
+#define BOX_RIGHT 200.0f                /* the icons need 16 pixels around it, clear of the panels (gfx2d_layout.c) */
+#define BOX_BOTTOM 176.0f
 #define BOX_SIZE 132.0f
 
 static float sScale, sLeft, sTop;       /* screen = (left, top) + scale * map */

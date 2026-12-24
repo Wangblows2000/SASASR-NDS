@@ -419,6 +419,35 @@ def hud_button(rows, x0, y0):
     return rows
 
 
+# The two pictures of the shoulder button of the all-star move: light grey letter on a white key, whose
+# upper right corner is square as on the side of a DS. The trigger of the pad gets the left corner on both
+# sides, and a dark letter in the middle, one pixel further right.
+SHOULDER = (0x060B10BA, 0x81E93858)
+
+
+def trigger(rows):
+    out = []
+    for r in rows:
+        face = [next(d for d in reversed(r[:x]) if d != HUD_LETTER) if c == HUD_LETTER else c for x, c in enumerate(r)]
+        half = face[:len(r) // 2 + 1]
+        line = half + half[-2::-1]
+        for x, c in enumerate(r):
+            if c == HUD_LETTER:
+                line[x + 1] = c555(DARK)
+        out.append(line)
+    return out
+
+# The rows of the pause menu, 24 lines high below two empty ones: left end, middle, right end, plain and
+# chosen. Their white frame has no upper edge; it becomes the mirrored lower one.
+PAUSE_ROWS = (0x5039E45C, 0x35B539D8, 0x713B7B69, 0x3ACF7641, 0x3570713B, 0xF3A66C71)
+
+
+def close_frame(rows):
+    if any(c is not None for r in rows[:2] for c in r) or any(c != 0x7FFF for c in rows[24]):
+        raise Error("row of the pause menu: unexpected picture")
+    return rows[:2] + [rows[25], rows[24]] + rows[4:]
+
+
 # Icon beside menu entries that used the console's radio: it showed the console, now a pad.
 PAD_ICON = ["................",
             "................",
@@ -761,6 +790,14 @@ def main():
         for k in PAD_ICONS:
             if k in have:
                 p.set_pixels(k, pad_icon())
+                pics.append((n, k))
+        for k in SHOULDER:
+            if k in have:
+                p.set_pixels(k, trigger(p.pixels(k)))
+                pics.append((n, k))
+        for k in PAUSE_ROWS:
+            if k in have:
+                p.set_pixels(k, close_frame(p.pixels(k)))
                 pics.append((n, k))
         if n == "OptionsMenu":
             patch_options(p)
