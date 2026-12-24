@@ -534,7 +534,7 @@ MODEL_SHA = "f2244412aeaf474d58e262f636737abca24ee24cd632d86eb8f0a4c4f9649aaa"
 MODEL = "models-cunet/%sscale2.0x_model"        # "" = noise level -1 (no noise reduction at all)
 MARGIN = 24                                     # pixels around a picture that the model sees, more than its reach of 18
 DITHER = 20 / 255                               # a stronger chessboard is a picture of one
-VERSION = 1                                     # a new number makes all pictures again
+VERSION = 2                                     # a new number makes all pictures again
 
 
 def fetch_models():
@@ -630,6 +630,39 @@ def double(a):
     return a.repeat(2, 0).repeat(2, 1)
 
 
+def soften(a):
+    """Twice the size with mixed pixels between, for corrections that must not show the old pixels as blocks"""
+    for axis in (0, 1):
+        pad = [(0, 0)] * a.ndim
+        pad[axis] = (1, 1)
+        p = np.moveaxis(np.pad(a, pad, "edge"), axis, 0)
+        o = np.empty((2 * a.shape[axis],) + p.shape[1:])
+        o[0::2] = p[1:-1] * 0.75 + p[:-2] * 0.25
+        o[1::2] = p[1:-1] * 0.75 + p[2:] * 0.25
+        a = np.moveaxis(o, 0, axis)
+    return a
+
+
+def correct(y, x):
+    """Brings y so close to x that it is x again when it is reduced"""
+    for _ in range(3):
+        y = np.clip(y + soften(x - half(y)), 0, 1)
+    return y
+
+
+def outline(m):
+    """The mask of a cut-out at twice the size (rule of Scale2x): steps along slopes are halved, single pixels,
+    thin lines and straight edges stay as they are"""
+    p = np.pad(m, 1, "edge")
+    up, down, left, right = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
+    o = m.repeat(2, 0).repeat(2, 1)
+    o[0::2, 0::2] = np.where((left == up) & (left != down) & (up != right), left, m)
+    o[0::2, 1::2] = np.where((up == right) & (up != left) & (right != down), right, m)
+    o[1::2, 0::2] = np.where((left == down) & (left != up) & (down != right), left, m)
+    o[1::2, 1::2] = np.where((down == right) & (down != left) & (right != up), right, m)
+    return o
+
+
 def inner(a, scale=1):
     m = MARGIN * scale
     return a[m:-m, m:-m]
@@ -648,19 +681,17 @@ def enlarge(t, context, model):
     y = np.clip(model(rgb), 0, 1)
     seen = inner(solid)
     err = float(np.abs(half(inner(y, 2)) - inner(rgb))[seen].mean() * 255) if seen.any() else 0.0
-    y = np.clip(y + double(rgb - half(y)), 0, 1)        # reduced again it is the original
-    if solid.all() and not soft:
-        alpha = np.ones(y.shape[:2])
-        aerr = 0.0
+    y = correct(y, rgb)
+    aerr = 0.0
+    if soft:
+        x = calm(np.repeat(a[..., 3:], 3, 2))
+        g = model(x).mean(2)
+        aerr = float(np.abs(inner(half(g)) - inner(x[..., 0])).mean() * 255)
+        part = min(1.0, max(0.0, aerr - 0.5) / 1.5)     # foam and the like: the model would draw curls into it
+        alpha = correct(g + (soften(x[..., 0]) - g) * part, x[..., 0])
+        alpha[alpha < 1 / 62] = 0                       # less than half a step of the DS
     else:
-        g = model(np.repeat(a[..., 3:], 3, 2)).mean(2)
-        aerr = float(np.abs(inner(half(g)) - inner(a[..., 3])).mean() * 255)
-        g = np.clip(g + double(a[..., 3] - half(g)), 0, 1)
-        if soft:
-            g[double(a[..., 3]) == 0] *= g[double(a[..., 3]) == 0] > 1 / 31
-            alpha = g
-        else:
-            alpha = (g >= 0.5).astype(float)
+        alpha = outline(solid).astype(float)
     o = np.concatenate([y, alpha[..., None]], 2)
     return (inner(o, 2) * 255 + 0.5).astype(np.uint8), err, aerr
 
