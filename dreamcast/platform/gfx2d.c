@@ -112,26 +112,35 @@ static u32 *reserve(pvr_list_t list, u32 size) {
 /* A convex polygon in screen order, as a strip. */
 typedef struct { float x, y, u, v; } Corner;
 
-static void emit(const Style *s, const Corner *c, int n) {
-    pvr_poly_hdr_t h = *s->hdr;
+/* A strip continues the last header when nothing but the vertices changes. */
+static inline bool use_style(const Style *s) {
+    pvr_poly_hdr_t h;
+    h.cmd = s->hdr->cmd;
+    h.mode2 = s->hdr->mode2;
     h.m0.list_type = s->list;
     h.m2.blend_src = s->blend_src;
     h.m2.blend_dst = s->blend_dst;
     h.m0.oargb_en = s->oargb != 0;
-    /* A strip continues the last header when nothing but the vertices changes. */
-    if (s->hdr != sLastHdr || h.cmd != sLastCmd || h.mode2 != sLastMode2) {
-        const u32 *w = (const u32 *)&h;
-        u32 *d = reserve(s->list, sizeof h);
-        if (!d) return;
-        arch_dcache_alloc_line_with_value(d, w[0]);
-        for (int i = 1; i < 8; i++) d[i] = w[i];
-        sLastHdr = s->hdr;
-        sLastCmd = h.cmd;
-        sLastMode2 = h.mode2;
-    }
-    float z;
-    if (s->list == PVR_LIST_PT_POLY) z = sDepthBehind += 1e-9f;
-    else z = sDepth += 0.0625f;
+    if (s->hdr == sLastHdr && h.cmd == sLastCmd && h.mode2 == sLastMode2) return true;
+    const u32 *w = (const u32 *)s->hdr;
+    pvr_poly_hdr_t *d = (pvr_poly_hdr_t *)reserve(s->list, sizeof h);
+    if (!d) return false;
+    arch_dcache_alloc_line_with_value(d, h.cmd);
+    for (int i = 1; i < 8; i++) ((u32 *)d)[i] = w[i];
+    d->mode2 = h.mode2;
+    sLastHdr = s->hdr;
+    sLastCmd = h.cmd;
+    sLastMode2 = h.mode2;
+    return true;
+}
+
+static inline float next_depth(const Style *s) {
+    return s->list == PVR_LIST_PT_POLY ? (sDepthBehind += 1e-9f) : (sDepth += 0.0625f);
+}
+
+static void emit(const Style *s, const Corner *c, int n) {
+    if (!use_style(s)) return;
+    float z = next_depth(s);
     pvr_vertex_t *v = (pvr_vertex_t *)reserve(s->list, n * sizeof *v);
     if (!v) return;
     for (int i = 0; i < n; i++, v++) {
@@ -141,6 +150,29 @@ static void emit(const Style *s, const Corner *c, int n) {
         v->u = p->u; v->v = p->v;
         v->argb = s->argb; v->oargb = s->oargb;
     }
+}
+
+/* The same for the part from l, t to r, b of the screen of the DS, without a detour through corners. */
+static void emit_part(const Style *s, const Map *map, float l, float t, float e, float b, const DcRegion *r) {
+    if (!use_style(s)) return;
+    float z = next_depth(s);
+    pvr_vertex_t *v = (pvr_vertex_t *)reserve(s->list, 4 * sizeof *v);
+    if (!v) return;
+    float x0 = r->dx + (l - r->x0) * r->sx, x1 = r->dx + (e - r->x0) * r->sx;
+    float y0 = r->dy + (t - r->y0) * r->sy, y1 = r->dy + (b - r->y0) * r->sy;
+    u32 argb = s->argb, oargb = s->oargb;
+    y0 += GFX_TOP; y1 += GFX_TOP;
+#define PUT(px, py, sx, sy, cmd) \
+    arch_dcache_alloc_line_with_value(v, cmd); \
+    v->x = px; v->y = py; v->z = z; \
+    v->u = map->ux * sx + map->uy * sy + map->u0; \
+    v->v = map->vx * sx + map->vy * sy + map->v0; \
+    v->argb = argb; v->oargb = oargb; v++;
+    PUT(x0, y0, l, t, PVR_CMD_VERTEX)
+    PUT(x0, y1, l, b, PVR_CMD_VERTEX)
+    PUT(x1, y0, e, t, PVR_CMD_VERTEX)
+    PUT(x1, y1, e, b, PVR_CMD_VERTEX_EOL)
+#undef PUT
 }
 
 /* Cuts a polygon along one side of the texture: keeps the part where sign * (coord - limit) >= 0. */
@@ -170,6 +202,7 @@ static bool draw_rect(int engine, u32 layer_bit, const Style *s, const Map *map,
         float l = maxf(maxf(x0, w->x0), r->x0), t = maxf(maxf(y0, w->y0), r->y0);
         float e = minf(minf(x1, w->x1), r->x1), b = minf(minf(y1, w->y1), r->y1);
         if (l >= e || t >= b) continue;
+        if (!bounded) { emit_part(s, map, l, t, e, b, r); any = true; continue; }
         Corner c[2][8] = { { { l, t }, { e, t }, { e, b }, { l, b } } };
         int n = 4, k = 0;
         for (int j = 0; j < 4; j++) {
@@ -179,12 +212,10 @@ static bool draw_rect(int engine, u32 layer_bit, const Style *s, const Map *map,
             p->x = r->dx + (p->x - r->x0) * r->sx;
             p->y = r->dy + (p->y - r->y0) * r->sy;
         }
-        if (bounded) {
-            n = cut(c[k], n, c[k ^ 1], false, 0.0f, 1.0f), k ^= 1;
-            n = cut(c[k], n, c[k ^ 1], false, 1.0f, -1.0f), k ^= 1;
-            n = cut(c[k], n, c[k ^ 1], true, 0.0f, 1.0f), k ^= 1;
-            n = cut(c[k], n, c[k ^ 1], true, 1.0f, -1.0f), k ^= 1;
-        }
+        n = cut(c[k], n, c[k ^ 1], false, 0.0f, 1.0f), k ^= 1;
+        n = cut(c[k], n, c[k ^ 1], false, 1.0f, -1.0f), k ^= 1;
+        n = cut(c[k], n, c[k ^ 1], true, 0.0f, 1.0f), k ^= 1;
+        n = cut(c[k], n, c[k ^ 1], true, 1.0f, -1.0f), k ^= 1;
         if (n < 3) continue;
         emit(s, c[k], n);
         any = true;

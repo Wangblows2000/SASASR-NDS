@@ -364,6 +364,7 @@ static struct {
     float grow;                     /* of the root matrix */
     const Mat *mat;                 /* in the registers */
     const LightMat *lit_mat;
+    u32 key;                        /* gfx3d_hdr_key() */
     u32 lit_by;                     /* POLYGON_ATTR bits of the light in run.light */
     u32 live[R_COUNT];              /* the registers before the list */
 } run __attribute__((aligned(32)));
@@ -499,10 +500,12 @@ static void __attribute__((noinline)) make_mat(Mat *m, const u32 *dl) {
 static void use_mat(Mat *m, const u32 *dl) {
     const u16 *at = m->at;
     run.mat = m;
-    if (m->key != gfx3d_hdr_key() || word(at, R_TEX, dl) != m->val[R_TEX]
+    if (m->key != run.key || word(at, R_TEX, dl) != m->val[R_TEX]
         || (word(at, R_PLTT, dl) ^ m->val[R_PLTT]) & 0x1fff || (word(at, R_ATTR, dl) ^ m->val[R_ATTR]) & ATTR_USED
-        || (m->tex_mode == TM_LOAD && add_words(1, &dl[at[R_COUNT]], 16) != m->tex_sum))
+        || (m->tex_mode == TM_LOAD && add_words(1, &dl[at[R_COUNT]], 16) != m->tex_sum)) {
         make_mat(m, dl);
+        run.key = gfx3d_hdr_key();
+    }
     if (m->how == HOW_HIDDEN) return;
     ge.attr = m->val[R_ATTR];
     ge.alpha = m->alpha;
@@ -585,6 +588,7 @@ static void __attribute__((noinline)) draw_special(const Draw *d, const u32 *dl)
     run.lit_mat = NULL;
     run.lit_node = ~0u;
     run.mat = NULL;
+    run.key = gfx3d_hdr_key();
 }
 
 static void draw_batch(const Draw *d, GfxPart *part, u32 kind, const u32 *dl) {
@@ -676,6 +680,7 @@ bool gfx3d_run(struct GfxLinked *f, const u32 *dl) {
     run.mat = NULL;
     run.lit_mat = NULL;
     run.lit_by = 0;
+    run.key = gfx3d_hdr_key();
     run.live[R_TEX] = ge.teximage; run.live[R_PLTT] = ge.pltt; run.live[R_ATTR] = ge.attr_next;
     ge_get_material(&run.live[R_DIF], &run.live[R_SPE]);
     memset(run.done, 0, sizeof run.done);
@@ -691,12 +696,14 @@ bool gfx3d_run(struct GfxLinked *f, const u32 *dl) {
 
     for (; d < end; d++) {
         u32 kind = all;
+        Mat *m = &f->mat[d->mat];
         __builtin_prefetch(d + 1);
+        if (run.mat != m) __builtin_prefetch(m);
         if (d->kind == DRAW_BATCH) {
             use_node(d->node);
             if (kind == BOX_CLIP && (kind = gfx3d_classify(d->center, &sRange)) == BOX_OUTSIDE) continue;
         }
-        Mat *m = &f->mat[d->mat];
+        if (run.mat != m && m->at[R_TEX] != NONE) __builtin_prefetch(&dl[m->at[R_TEX]]);
         part[0].v = d->v; part[0].end = d->v + d->n; part[1].v = NULL;
         if (d->faces && (word(m->at, R_ATTR, dl) & 0xc0) == 0x80) {     /* only front sides are drawn */
             if (run.eye_node != run.node) find_eye();
