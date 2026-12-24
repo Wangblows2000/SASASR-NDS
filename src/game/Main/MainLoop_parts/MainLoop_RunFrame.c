@@ -123,10 +123,18 @@ void MainLoop_RunFrame(void) {
     NetManager_unk_02043120(data_027e018c);
     Display_BeginFrame(gDisplay);
     DebugMenu_unk_0203c90c(gDebugMenu);
-    ScreenManager_Draw(gScreenManager, 1);
 #ifdef PLATFORM_DC
-    LocalSplit_Draw(gRenderList, n);
+    /* Opaque pixels of a translucent polygon hide on the DS what is drawn behind them later; the PVR
+     * can only do that for whole polygons. So the messages of a race are drawn after the race. */
+    if (gMainLoop.fc == 3) {
+        LocalSplit_Draw(gRenderList, n);
+        ScreenManager_Draw(gScreenManager, 1);
+    } else {
+        ScreenManager_Draw(gScreenManager, 1);
+        LocalSplit_Draw(gRenderList, n);
+    }
 #else
+    ScreenManager_Draw(gScreenManager, 1);
     RenderList_Draw(gRenderList, n);
 #endif
     func_0203c91c();

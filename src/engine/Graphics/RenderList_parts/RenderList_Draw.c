@@ -4,8 +4,25 @@
 #ifdef PLATFORM_DC
 #include "local_session.h"
 #define STEPS(e, n) LocalSplit_StepsFor(e, n)   /* two views: animate once per frame */
+
+/* The sky with its translucent clouds is the first item of layer 1 and so was drawn last. The DS keeps
+ * no depth for clear pixels, the PVR does: the clear corners of a translucent object would cut a hole
+ * into the clouds. So the sky comes first here. Returns its index, -1 without one. */
+struct Track;
+extern struct Track *gTrack;
+static int find_sky(void *const *items, int count)
+{
+    int i = -1;
+    if (gTrack != 0) {
+        void *sky = *(void **)((u8 *)gTrack + 0x194);   /* Track.distantObjects */
+        for (i = count - 1; i >= 0 && items[i] != sky; i--) {}
+    }
+    return i;
+}
+#define ITEM(i) ((sky) < 0 ? (i) : (i) == count - 1 ? sky : (i) >= sky ? (i) + 1 : (i))
 #else
 #define STEPS(e, n) (n)
+#define ITEM(i) (i)
 #endif
 
 typedef struct D11c_01fff010 D11c_01fff010;
@@ -317,8 +334,11 @@ void RenderList_Draw(Scene_01fff010_RenderList_Draw *self, s32 n)
             if (count != 0 && kLayerBeginFuncs[layer] != NULL) {
                 kLayerBeginFuncs[layer]();
             }
+#ifdef PLATFORM_DC
+            int sky = layer == 1 ? find_sky((void *const *)self->items[layer], count) : -1;
+#endif
             for (i = count - 1; i >= 0; i--) {
-                e = self->items[layer][i];
+                e = self->items[layer][ITEM(i)];
                 if (e->f4 && (e->f8 < 0 || self->groups[e->f8])) {
                     if (!e->GetBounds(&pos, &radius, &range)) {
                         e->Draw(STEPS(e, n), 0);

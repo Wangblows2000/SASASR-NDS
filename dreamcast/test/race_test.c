@@ -12,7 +12,7 @@
 /* Offsets are used by race_dc.py. */
 volatile struct {
     s32 cmd;            /* 00: 1 start a race with "setup", 2 load mission setup W(setup,0xcc) and start,
-                         *     3 only write the settings of all missions to dc_test_dump */
+                         *     3 only collect the settings of all missions */
     u32 seed;           /* 04 */
     s32 updates;        /* 08: updates per drawn frame while racing, 0 = as the game */
     s32 trace;          /* 0c: fill dc_test_trace */
@@ -27,13 +27,16 @@ volatile struct {
     u32 fuzz;           /* 2c: random state of autopilot 2 */
     u32 keys;           /* 30: DS key bits of autopilot 2 */
     s32 finished;       /* 34: updates since the race is over */
-    s32 vary;           /* 38: every repeated race takes the next of the 24 tracks */
-    s32 unused[65];     /* 3c */
+    s32 vary;           /* 38: 1: every repeated race takes the next of the 24 tracks, 2: the next mission */
+    s32 star;           /* 3c: each racer in turn has full all-star energy for this many updates */
+    s32 unused[64];     /* 40 */
     u8 setup[0x13c];    /* 140 */
 } __attribute__((aligned(32))) dc_test = { .endDelay = 120 };
 
 #define DUMP_UPDATES 2
-u8 dc_test_dump[DUMP_UPDATES][8][0xd80] __attribute__((aligned(32)));
+u8 dc_test_dump[DUMP_UPDATES][8][0x1000] __attribute__((aligned(32)));
+
+u8 dc_test_missions[55][0x13c] __attribute__((aligned(32)));
 
 /* State before each update: Race.state | racers << 8, two random states, camera, 8 words for each racer. */
 #define TRACE_UPDATES 12000
@@ -57,6 +60,7 @@ void Pad_Update(void *);
 void __real_EntityManager_Update(void *);
 void __real_MainLoop_RunFrame(void);
 void __real_Race_Init(void *);
+void __real_MainLoop_EnterState(s32);
 void __real_Race_Update(void *);
 
 static void seed(u32 *r, u32 s) {
@@ -68,18 +72,27 @@ static void seed(u32 *r, u32 s) {
     r[5] = 0;
 }
 
+static int pending;
+
+/* Only now is the old race gone: its objects read the settings when they are destroyed. */
+void __wrap_MainLoop_EnterState(s32 state) {
+    if (pending && state == 3) memcpy(gGameData + 0xacc, (void *)dc_test.setup, 0x13c);
+    pending = 0;
+    __real_MainLoop_EnterState(state);
+}
+
 static void start(void) {
     int c = dc_test.cmd;
     dc_test.cmd = 0;
     seed(gRandom, dc_test.seed);
-    if (c == 3) {
+    if (c == 3 || (dc_test.vary == 2 && gFrontEndParams)) {
         for (int m = 0; m < 55; m++) {
             GameData_ResetRaceSetup(gGameData);
             W(gGameData, 0xacc + 0xcc) = m;
             ScriptRace_LoadMission();
-            memcpy(&dc_test_dump[0][0][m * 0x13c], gGameData + 0xacc, 0x13c);
+            memcpy(dc_test_missions[m], gGameData + 0xacc, 0x13c);
         }
-        return;
+        if (c == 3) return;
     }
     if (c == 2) {
         int m = W(dc_test.setup, 0xcc);
@@ -91,7 +104,7 @@ static void start(void) {
             memcpy((void *)dc_test.setup, gGameData + 0xacc, 0x13c);
         }
     }
-    memcpy(gGameData + 0xacc, (void *)dc_test.setup, 0x13c);
+    pending = 1;
     dc_test.tick = dc_test.finished = 0;
     dc_test.races++;
     MainLoop_SetNextState(3);
@@ -105,7 +118,7 @@ static u32 checksum(const u8 *p, int n) {
 
 void __wrap_Race_Init(void *race) {
     struct mallinfo m = mallinfo();
-    dbglog(DBG_INFO, "T init race %ld type %ld track %ld/%ld heap %d (%d from system), game heaps %ld %ld\n", dc_test.races, W(gGameData, 0xb08),
+    dbglog(DBG_INFO, "T init race %ld type %ld mission %ld track %ld/%ld heap %d (%d from system), game heaps %ld %ld\n", dc_test.races, W(gGameData, 0xb08), W(gGameData, 0xb98),
            W(gGameData, 0xb88), W(gGameData, 0xb8c), m.uordblks, m.arena, W(gHeaps, 4) - W(gHeaps, 0), W(gHeaps, 0x14) - W(gHeaps, 0x10));
     if (dc_test.races) {
         seed(gRandom, dc_test.seed);
@@ -138,11 +151,19 @@ void __wrap_Race_Update(void *race) {
             *k++ = checksum(r + 0x9dc, 0xc0);
         }
     }
+    if (dc_test.dumpFrom && t >= dc_test.dumpFrom && t < dc_test.dumpFrom + DUMP_UPDATES && n < 8) {
+        u8 *d = dc_test_dump[t - dc_test.dumpFrom][7];          /* the camera manager and its current camera */
+        memcpy(d, (void *)W(race, 0x48), 0x100);
+        memcpy(d + 0x100, (void *)W(W(race, 0x48), 0x1c), 0x100);
+    }
     if (dc_test.dumpFrom && t >= dc_test.dumpFrom && t < dc_test.dumpFrom + DUMP_UPDATES)
         for (i = 0; i < n; i++) {
             u8 *d = dc_test_dump[t - dc_test.dumpFrom][i];
             memcpy(d, gRacers[i], 0xc74);
             memcpy(d + 0xc74, (void *)W(gRacers[i], W(gRacers[i], 0x834) ? 0x6a0 : 0x6a4), 0xb4);
+            memcpy(d + 0xd28, (void *)W(gRacers[i], 0x764), 0x120);     /* RacerAnimator and AnimPlayer */
+            s32 model = W(gRacers[i], B(gRacers[i], 0xc50) ? 0xc4c : 0x40);
+            if (model) memcpy(d + 0xe48, (void *)W(model, 0x10), 0xb0);
         }
     dc_test.tick++;
     __real_Race_Update(race);
@@ -160,7 +181,9 @@ void __wrap_Race_Update(void *race) {
     if (dc_test.repeat && ((dc_test.stopAt && t >= dc_test.stopAt) || dc_test.finished > dc_test.endDelay)) {
         dc_test.repeat--;
         dc_test.seed++;
-        if (dc_test.vary) {
+        if (dc_test.vary == 2) {
+            memcpy((void *)dc_test.setup, dc_test_missions[(W(dc_test.setup, 0xcc) + 1) % 55], 0x13c);
+        } else if (dc_test.vary) {
             s32 k = W(dc_test.setup, 0xbc) * 3 + W(dc_test.setup, 0xc0) + 1;
             W(dc_test.setup, 0xbc) = k % 24 / 3;
             W(dc_test.setup, 0xc0) = k % 3;
@@ -177,6 +200,8 @@ void __wrap_EntityManager_Update(void *m) {
         gRandom[0] = dc_test.seed + dc_test.tick * 0x9e3779b9;
         gRandom[1] = gRandom[0] ^ 0x5bd1e995;
     }
+    if (dc_test.star && W(gRace, 0x774) > 0)
+        W(gRacers[dc_test.tick / dc_test.star % W(gRace, 0x774)], 0x928) = 10000;
     if (dc_test.autopilot == 1 && W(gRace, 0x77c) == 1)         /* closes the text before a mission */
         W(gPad, 0) = dc_test.tick % 32 == 0;
     if (dc_test.autopilot == 2) {
@@ -218,4 +243,16 @@ void __wrap_MainLoop_RunFrame(void) {
         if (gMainLoop[2] || dc_test.cmd) return;
     }
     __real_MainLoop_RunFrame();
+}
+
+/* The game waits for ever when a file cannot be read; say which one. */
+int __real_FileReader_LoadById(void *reader, u32 *id, int text, int compressed);
+int __wrap_FileReader_LoadById(void *reader, u32 *id, int text, int compressed) {
+    int ok = __real_FileReader_LoadById(reader, id, text, compressed);
+    if (!ok) {
+        struct mallinfo m = mallinfo();
+        dbglog(DBG_INFO, "T load failed: file %lx %ld, text %d, compressed %d, reader %lx %lx %lx %lx, heap %d of %d\n", id[0], id[1], text, compressed,
+               W(reader, 0), W(reader, 4), W(reader, 8), W(reader, 12), m.uordblks, m.arena);
+    }
+    return ok;
 }

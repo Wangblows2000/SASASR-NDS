@@ -14,3 +14,18 @@ In this order:
    - Keep hard transparency edges, tiling borders and palettes intact; check the texture memory (8 MB)
      and the frame rate again, and use compressed textures where needed.
 6. Deliver two CDI images: one with the original textures and one with the enlarged ones.
+
+## Taken from the Sonic Rush port
+
+Its `dreamcast-port` branch (docs/dreamcast/) was compared with this one on 23 December 2026. Loop points
+of the music, room above full scale, the reader thread, running out of music data, clipping between the
+two views and the depth of the background are already solved here. Worth using later:
+
+- Larger textures: 4-bit and 8-bit paletted textures whose 16-colour palettes are shared by content
+  (GRAPHICS.md, section 3) need a quarter or half of the memory of the 16-bit textures used here. The
+  palette memory may only be written when no picture that uses it is being drawn. Its `vram_budget.py`
+  lists the need of each stage before anything is built.
+- Delivery: its Windows and Linux kits hold the program and the converters, but no game data, and make the
+  CDI from the owner's own ROM. The same is possible here, because the build already starts from the ROM.
+
+It has not been tried on a real console either, so it answers none of the open hardware questions.

@@ -8,6 +8,7 @@
 #include "gfx3d.h"
 #include "dc_notice.h"
 #include <arch/timer.h>
+#include <kos/dbglog.h>
 #include <kos/genwait.h>
 #include <string.h>
 
@@ -15,7 +16,7 @@
  * two views of a race on the grid need about 500 KB of opaque polygons. */
 static const struct { pvr_list_t list; u32 size, reserve; } kLists[GL_COUNT] = {
     [GL_OP] = { PVR_LIST_OP_POLY, 640 * 1024, 16 * 1024 },
-    [GL_PT] = { PVR_LIST_PT_POLY, 160 * 1024, 32 * 1024 },
+    [GL_PT] = { PVR_LIST_PT_POLY, 320 * 1024, 32 * 1024 },
     [GL_TR] = { PVR_LIST_TR_POLY, 256 * 1024, 80 * 1024 },
 };
 
@@ -29,6 +30,18 @@ volatile u32 dc_frame_end_us;       /* work at the end of the last frame, read b
 static struct { u8 *start; u32 size; } sDrawn[2][GL_COUNT];
 static u32 sBuffer;                 /* buffer being filled */
 static bool sVideoReady;
+
+u32 dc_list_most[GL_COUNT];         /* most bytes of 3D polygons in one frame, for tests */
+
+/* A full list loses polygons; the test tools look for this message. */
+static void check_list(int i) {
+    static bool said[GL_COUNT];
+    u32 size = sDrawn[sBuffer][i].size;
+    if (size > dc_list_most[i]) dc_list_most[i] = size;
+    if (said[i] || gfx_out[i].p + 4 * 32 <= gfx_out[i].end) return;
+    said[i] = true;
+    dbglog(DBG_WARNING, "vertex list %d full: polygons are missing\n", i);
+}
 
 #define R_SWAP R32(0x540)
 #define SHOWS_3D() ((R32(0x000) & 0x108) == 0x108)      /* layer 0 is on and shows the 3D picture */
@@ -53,9 +66,7 @@ void dc_video_init(void) {
     vid_set_mode(DM_640x480, PM_RGB565);
     pvr_init_params_t params = {
         .opb_sizes = { PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_16 },
-        /* The TA stores 28 bytes for a vertex and 12 for a strip of up to six triangles: with the
-         * vertices that such strips share, about 40 bytes for a triangle. */
-        .vertex_buf_size = 1024 * 1024,
+        .vertex_buf_size = 1216 * 1024,      /* room for all lists when they are full */
         .dma_enabled = 1,
         .autosort_disabled = 1,
         .opb_overflow_count = 2,
@@ -130,6 +141,7 @@ void dc_frame_end(void) {
     }
     for (int i = 0; i < GL_COUNT; i++) {
         sDrawn[sBuffer][i].size = gfx_out[i].p - sDrawn[sBuffer][i].start;
+        check_list(i);
         pvr_vertbuf_written(kLists[i].list, sDrawn[sBuffer][i].size);
     }
     gfx2d_draw();

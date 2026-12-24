@@ -12,7 +12,7 @@
   --laps N  --pickup N (only this item kind)  --difficulty N  --traps 0|1
   --items 0|1      item boxes; without items both versions run the same race frame by frame for long
   --auto           racer 0 drives itself, so a whole lap can be watched
-  --two            split screen, racers 0 and 1 human (--auto has no effect), at most 4 racers;
+  --two            split screen, racers 0 and 1 human, with --auto both drive themselves; at most 4 racers;
                    needs --reuse and a state 9 that was saved in the lobby of the two-player game
   --intro          with the flight over the track before the start
   --seed N         start of the random numbers: the same race every time
@@ -131,6 +131,8 @@ def steps(a):
     s += extra
     s += [f"poke:gRandom:{a.seed}", "poke:gRandom+4:0"]
     s += ["poke:gMainLoop+16:3", "pokeb:gMainLoop+2:1", "until:gMainLoop+12:3", "atleast:*gRace+0x7a8:1"]
+    if a.two and a.auto:
+        s += ["drive:0", "drive:1"]
     default = [x for k in range(300, 3001, 300) for x in (f"atleast:*gRace+0x7a8:{k}", f"shot:{k:04d}")]
     return s + (a.steps or default)
 

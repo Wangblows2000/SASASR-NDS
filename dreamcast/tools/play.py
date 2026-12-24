@@ -23,6 +23,8 @@ Steps run in order; frames are counted in Dreamcast vblanks:
   atleast:SYMBOL[+OFF]:VALUE[:MAX]  the same for a counter that may step over the value
   poke:SYMBOL[+OFF]:VALUE    pokeb:SYMBOL[+OFF]:VALUE   write a word or a byte
   copy:TO:FROM           copy one word of memory
+  drive:N                exchange the controller of racer N for the one that drives a human after the finish: the car
+                         drives itself but stays that of a player; once more gives it back
   save:N  load:N         emulator state 0..9 in DIR/emu; only valid for the same build of the game
   threads                print every thread with its call stack (guessed from return addresses)
 The serial console of the game goes to DIR/console.txt.
@@ -42,7 +44,7 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-B = ROOT / "build/dc"
+B = ROOT / os.environ.get("DC_BUILD", "build/dc")
 BTN = dict(A=4, B=2, X=0x400, Y=0x200, START=8, UP=0x10, DOWN=0x20, LEFT=0x40, RIGHT=0x80)
 
 LUA = r"""
@@ -123,11 +125,18 @@ local function vblank()
         return
       elseif k == "dump" then
         local f = io.open(out .. s[4] .. ".bin", "wb")
-        for j = 0, s[3] - 1 do f:write(string.char(mem.read8(at(s[2]) + j))) end
+        local b, n = at(s[2]), s[3]
+        local words = b % 4 == 0 and n - n % 4 or 0
+        for j = 0, words - 1, 4 do f:write(string.pack("<I4", mem.read32(b + j))) end
+        for j = words, n - 1 do f:write(string.char(mem.read8(b + j))) end
         f:close() i = i + 1
       elseif k == "poke" then mem.write32(at(s[2]), s[3]) i = i + 1
       elseif k == "pokeb" then mem.write8(at(s[2]), s[3]) i = i + 1
       elseif k == "copy" then mem.write32(at(s[2]), mem.read32(at(s[3]))) i = i + 1
+      elseif k == "drive" then
+        local r = mem.read32(s[2])
+        local a, b = mem.read32(r + 0x6a0), mem.read32(r + 0x6a4)
+        mem.write32(r + 0x6a0, b) mem.write32(r + 0x6a4, a) i = i + 1
       elseif k == "until" or k == "atleast" then
         s.n = (s.n or 0) + 1
         local v = mem.read32(at(s[3]))
@@ -251,6 +260,8 @@ def parse(steps):
             o.append([k, addr(a[0]), int(a[1], 0)])
         elif k == "copy":
             o.append([k, addr(a[0]), addr(a[1])])
+        elif k == "drive":
+            o.append([k, addr("gRacers") + 4 * int(a[0])])
         elif k in ("until", "atleast"):
             o.append([k, q(a[0]), addr(a[0]), int(a[1], 0), a[2] if len(a) > 2 else 3600])
         else:

@@ -54,7 +54,8 @@ typedef enum Layout {
     LAYOUT_ARENA,       /* as RACE, for the maps that do not scroll */
     LAYOUT_RESULTS,     /* lap time table */
     LAYOUT_SPLIT,       /* two views, see add_half */
-    LAYOUT_SPLIT_ARENA, LAYOUT_SPLIT_PAUSED
+    LAYOUT_SPLIT_ARENA,
+    LAYOUT_PAUSED       /* nothing of the HUD may lie over the pause menu and its question */
 } Layout;
 
 /* Elements that share places on the lower screen. A row with a mask is used when the race has one
@@ -130,8 +131,8 @@ static const HalfRow kHalf[] = {
     { 0, MAIN, DC_LAYER_SPLIT_EFFECT, HUD_ANY, { 0, 0, 256, 192, 0, 0, 2.5f, 1.25f, 0 } },
     { 0, MAIN, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 0, 0, 128, 192, 12, 8, 1.5f, 1.5f, 0 } },
     { 0, MAIN, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 184, 6, 256, 192, 520, 8, 1.5f, 1.5f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 0, 0, 128, 32, 12, 194, 1.25f, 1.25f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 128, 0, 256, 32, 12, 160, 1.25f, 1.25f, 0 } },
+    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 0, 0, 128, 32, 9, 160, 1.25f, 1.25f, 0 } },
+    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 128, 0, 256, 32, 12, 194, 1.25f, 1.25f, 0 } },
     { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_BATTLE, { 0, 0, 52, 192, 12, 100, 0.7f, 0.7f, 0 } },
     { LAYOUT_SPLIT, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 38, 32, 196, 176, 511, 122, 0.8f, 0.8f, 0 } },
     { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 60, 38, 196, 176, 529, 128, 0.8f, 0.8f, 0 } },
@@ -204,11 +205,9 @@ int dc_layout_select(void) {
             s32 i;
             const TrackTable *t = gTrackTable;
             layout = t->infos.entries[t->current].info.theme >= TRACK_THEME_SMBA ? LAYOUT_ARENA : LAYOUT_RACE;
-            if (dc_split != NULL && dc_split->active) {
-                /* The pause menu covers both views; nothing of the HUD may lie over it. */
-                if (gRace->paused) layout = LAYOUT_SPLIT_PAUSED;
-                else layout = layout == LAYOUT_ARENA ? LAYOUT_SPLIT_ARENA : LAYOUT_SPLIT;
-            }
+            if (gRace->paused) layout = LAYOUT_PAUSED;
+            else if (dc_split != NULL && dc_split->active)
+                layout = layout == LAYOUT_ARENA ? LAYOUT_SPLIT_ARENA : LAYOUT_SPLIT;
             for (i = 0; i < h->elementCount; i++)
                 if (h->elements[i] != NULL) hud |= h->elements[i]->mask & (HUD_RACE_TIMER | HUD_BATTLE | HUD_MISSION);
         }
