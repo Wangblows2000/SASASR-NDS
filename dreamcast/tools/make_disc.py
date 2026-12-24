@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import cdi
+import cdi       # START
 
 ROOT = Path(__file__).resolve().parents[2]
 B = ROOT / os.environ.get("DC_BUILD", "build/dc")
@@ -101,7 +101,12 @@ def make_cdi(raw, ip, name="sasr.cdi"):
     boot, image, out = B / "1st_read.scrambled", B / "cdi.iso", B / name
     run(tool("scramble"), raw, boot)
     iso(image, boot, ip, cdi.START)
-    sectors = cdi.write(image, out)
+    with open(image, "ab") as f:        # empty sectors behind the data: drives read ahead
+        f.write(bytes(2048 * 150))
+    sectors = cdi.START + image.stat().st_size // 2048
+    # The image that burning programs and consoles are known to accept comes from cdi4dc
+    # (https://github.com/Kazade/img4dc). Emulators also take images whose session records are incomplete.
+    run(os.environ.get("CDI4DC", "cdi4dc"), image, out)
     image.unlink()
     boot.unlink()
     size = sectors * 2048 / 1e6

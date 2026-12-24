@@ -39,3 +39,6 @@ two-player race, and both CDI images as far as the name entry. Still open:
 - Two views fall to 30 pictures a second on the heaviest tracks (0-0, 0-2, 4-0, 4-1 and stretches of others).
 - The full sweep, the menu tour and `test/ui_check.py` have not been repeated on the merged code.
 - The last review of the menu pictures gave a list of small possible faults that was not worked through.
+- The first CDI images did not start on a real console (it opened its CD player). Their session record named the
+  data session as plain CD-ROM instead of CD-ROM XA. `make_disc.py --cdi` now writes the image with `cdi4dc`
+  (build https://github.com/Kazade/img4dc, put it in the path or name it in `CDI4DC`). To be confirmed on a console.
