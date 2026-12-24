@@ -29,3 +29,13 @@ two views and the depth of the background are already solved here. Worth using l
   CDI from the owner's own ROM. The same is possible here, because the build already starts from the ROM.
 
 It has not been tried on a real console either, so it answers none of the open hardware questions.
+
+## State at the end of the interface work
+
+All work branches are merged. After the last merge only a short test was run: three races, one mission, one
+two-player race, and both CDI images as far as the name entry. Still open:
+
+- Nothing has been run on a real Dreamcast.
+- Two views fall to 30 pictures a second on the heaviest tracks (0-0, 0-2, 4-0, 4-1 and stretches of others).
+- The full sweep, the menu tour and `test/ui_check.py` have not been repeated on the merged code.
+- The last review of the menu pictures gave a list of small possible faults that was not worked through.
