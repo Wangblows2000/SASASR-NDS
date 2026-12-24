@@ -105,6 +105,8 @@ or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
   change of one does not move the others. Functions that it does not name are
   linked behind them, so nothing breaks when it is out of date, but the order should be renewed after larger
   changes.
+  The variables begin at a fixed place of the 16 KB data cache (`gen_build.py`), for up to 21 KB of memory:
+  without that, 8 KB more code made a race 2 to 5 % slower.
 - A texture is decoded when it is first drawn. A new part of a track brings many at once, so `gfx3d_tex.c`
   works in blocks of 4x4 texels: one cache line of the twiddled image.
 - `MainLoop_RunFrame` counts the work of the frame end, which the DS hardware did by itself, and changes to
@@ -114,8 +116,30 @@ or 480i with NTSC timing for RGB and TV cables, also on PAL consoles.
 - Cost in the timing model, updates 8 to 1207 of a race of the computer on all 24 tracks and 3 arenas: one view
   with 6 racers takes 39 to 58 % of a vertical blank on average, two views with 4 racers 70 to 105 %. The start
   grid and the open parts of some tracks (0-2, 0-0, 4-1, 4-0 most of all, written theme-track) stay above 100 %
-  with two views and run at 30 pictures per second. The first use of display lists and textures gives single
-  slow updates.
+  with two views and run at 30 pictures per second.
+- `prepare.c` runs at the end of `Race_Init`: it translates the display lists of all loaded models and decodes their
+  textures, so that this work does not fall into the race. It stops when 1 MB of main or 768 KB of texture memory is
+  left. Lists whose vertices depend on state that is only known when they are drawn, and textures that the game
+  changes, still cost their time at first use.
+
+### Enlarged textures
+
+`make_disc.py --hires` makes a second disc, `build/dc/sasr-hires.cdi`, that also has `hires/*.hrp`: textures of the
+game enlarged offline to twice the size. Without these files `hires_on` stays false and nothing changes.
+
+- `tools/pack_textures.py` packs the pictures in `build/dc/hires/png`. The name of a picture is a 64-bit FNV-1a hash
+  of the original's kind, format, size, texels and palette (`enlarged` in `gfx3d_tex.c`, `enlarged_sprite` and
+  `enlarged_layer` in `gfx2d.c`). The caches compute it when they make a texture and use the enlarged one if there is
+  one. Texture coordinates are relative to the size, so only the header changes.
+- Most are VQ textures, 2 bits per texel and up to 2 KB of code book (`tools/texture_vq.c`, own code). Small ones, and
+  those that VQ would change visibly, have 16 bits per texel. Square 3D textures have mipmaps with a bias of 0.5.
+- `hires.c`: a race reads three kinds of files while it loads. Those of the track and of its characters go to texture
+  memory; `race.hrp`, what all races share, stays in main memory and is copied from when used. Nothing is read
+  during a race. Menus load only the table of `menu.hrp` and read a picture when it is first shown.
+- If memory runs out, the end of a file is left out and the originals are used.
+
+### Interrupts and disc
+
 - Interrupt handlers that wake a thread call `thd_schedule`. Otherwise the thread waits for the next timer
   tick, up to 10 ms, and misses the vertical blank.
 - `disc_order.txt` is the order of the files on the disc. A seek takes longer than reading 100 KB.

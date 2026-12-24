@@ -32,7 +32,9 @@ def sources():
 def write_order(path):
     """Linker statements that put the functions and variables of hot_functions.txt first."""
     lines = (l.split("#")[0].split() for l in (ROOT / "dreamcast/hot_functions.txt").read_text().splitlines())
-    parts = {".text": ["  *_kos_startup.o(.text)\n"], ".bss": []}
+    # The variables, and the heap behind them, keep their place in the data cache (16 KB) when the code grows: the
+    # stack, which is used together with them, does not move either. Costs up to 21 KB.
+    parts = {".text": ["  *_kos_startup.o(.text)\n"], ".bss": ["  . = ALIGN(0x4000);\n  . += 0x12a0;\n"]}
     for l in lines:
         if l:
             kind = ".bss" if l[0] == "var" else ".text"

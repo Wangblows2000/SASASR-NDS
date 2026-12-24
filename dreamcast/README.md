@@ -29,6 +29,10 @@ alone, `dreamcast/tools/rebuild.sh` compiles and renews the disc in seconds.
 For a CD-R, `. dreamcast/env.sh && python3 dreamcast/tools/make_disc.py --cdi`
 writes `build/dc/sasr.cdi` (31 minutes of a 74-minute disc) after a build.
 
+For the disc with enlarged textures, put the pictures into `build/dc/hires`, then run
+`python3 dreamcast/tools/pack_textures.py` (some minutes) and `make_disc.py --hires`, which writes
+`build/dc/sasr-hires.cdi`. The other images stay as they are.
+
 ## Run and test
 
 ```bash
