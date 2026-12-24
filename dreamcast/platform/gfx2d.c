@@ -155,8 +155,8 @@ static void emit(const Style *s, const Corner *c, int n) {
 
 /* A rectangle for the PVR: left and right, top and bottom, each with its texture coordinate. */
 typedef struct { float x0, x1, y0, y1, u0, u1, v0, v1; } Rect;
-#define KEPT_RECTS 4
-static Rect sRects[KEPT_RECTS];     /* the last ones of emit_part, from index 0 on for each sprite */
+#define KEPT_RECTS 3                /* 128 bytes for Kept: its table is a multiple of the data cache */
+static Rect sRects[4];     /* the last ones of emit_part, from index 0 on for each sprite */
 static u32 sRectCount;
 
 static inline void put_rect(const Style *s, const Rect *q) {
@@ -180,7 +180,7 @@ static inline void put_rect(const Style *s, const Rect *q) {
 
 /* The part from l, t to e, b of the screen of the DS. */
 static void emit_part(const Style *s, const Map *map, float l, float t, float e, float b, const DcRegion *r) {
-    Rect *q = &sRects[sRectCount & (KEPT_RECTS - 1)];
+    Rect *q = &sRects[sRectCount & 3];
     q->x0 = r->dx + (l - r->x0) * r->sx; q->x1 = r->dx + (e - r->x0) * r->sx;
     q->y0 = r->dy + (t - r->y0) * r->sy + GFX_TOP; q->y1 = r->dy + (b - r->y0) * r->sy + GFX_TOP;
     if (map->uy == 0.0f && map->vx == 0.0f) {
@@ -792,7 +792,8 @@ static void store_doubled(pvr_ptr_t vram, const u16 *px, int w, int h) {
     }
 }
 
-static void build_sprite(Sprite *s, const ObjLayout *o, u32 pal, bool doubled) {
+/* Not a part of draw_sprites, which has a fixed room among the functions of a race (hot_functions.txt). */
+static void __attribute__((noinline)) build_sprite(Sprite *s, const ObjLayout *o, u32 pal, bool doubled) {
     static u16 px[64 * 64] __attribute__((aligned(32)));
     const u8 *mem = dc_vram_obj[s->engine];
     const u16 *colors = dc_pal_obj[s->engine] + (o->bpp8 || o->bitmap ? 0 : pal * 16);
@@ -964,13 +965,10 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
     if (!count) return;
     const u16 *oam = set ? set->oam : dc_oam[engine];
     u32 blend = set ? set->blend : REG16(engine, 0x50), weights = set ? set->weights : REG16(engine, 0x52);
-    u32 shaded = 0;
     int mixed = 0;
     u8 mixed_index[8];
     Fade normal = layer_fade(engine, 0x10, false), blended = layer_fade(engine, 0x10, true);
     u32 disp = REG32(engine, 0) & 0x700070;
-    bool shades = false;
-    for (int k = 0; k < count; k++) if (regions[k].shade > 0.0f) shades = true;
     u32 env = add_words((u32)engine << 1 | behind | disp << 8, regions, count * sizeof *regions);
     env = add_words(env, sCells[engine], sCellCount[engine] * sizeof(Cell));
     env = add_words(add_words(env, &normal, sizeof normal), &blended, sizeof blended);
@@ -999,7 +997,7 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
         }
 
         u32 kind = dc_layout_kind(engine, x, y, bw, bh);
-        bool keep = !affine && !twice && !shades && mode != 1;
+        bool keep = !affine && !twice && mode != 1;
         sRectCount = 0;
 again:;
         Sprite *s = NULL;
@@ -1038,11 +1036,6 @@ again:;
                 } else {
                     set_style(&style, &normal, 16, 0);
                 }
-            }
-            if (r->shade > 0.0f && !(shaded >> k & 1)) {
-                shaded |= 1u << k;
-                fill(r->dx, r->dy, r->dx + (r->x1 - r->x0) * r->sx, r->dy + (r->y1 - r->y0) * r->sy,
-                     level(r->shade * normal.scale) << 24);
             }
             draw_rect(engine, 0x10, &style, &m, affine, x, y, x + bw, y + bh, r);
         }
@@ -1099,7 +1092,7 @@ static bool upload_bitmap(u32 block) {
 }
 
 static void draw_bitmap(void) {
-    static const DcRegion kFull = { 0, 0, SCREEN_W, SCREEN_H, 0, 0, 2.5f, 2.5f, 0 };
+    static const DcRegion kFull = { 0, 0, SCREEN_W, SCREEN_H, 0, 0, 2.5f, 2.5f };
     if (!upload_bitmap(REG32(0, 0) >> 18 & 3)) return;
     sBitmap.used_frame = sFrame;
     Fade f = { 1.0f, 0.0f };
@@ -1146,7 +1139,7 @@ static void fade_halves(void) {
 }
 
 /* Backgrounds and sprites of an engine from the lowest priority to the highest. */
-static void draw_engine(int engine) {
+static void __attribute__((noinline)) draw_engine(int engine) {
     u32 disp = REG32(engine, 0), planes = disp >> 8 & 0x1f;
     bool has_3d = engine == 0 && disp & 8;
     int priority_3d = has_3d && planes & 1 ? REG16(0, 8) & 3 : 4;
@@ -1208,10 +1201,9 @@ void gfx2d_draw(void) {
         fade_3d(on && (disp & 0x108) == 0x108, true);
         fade_halves();
         /* In a race the lower screen comes last: the rainbow and the speed lines were on the upper one only. */
-        bool race = dc_layout_is_race();
-        if (race && on) draw_engine(0);
-        if (REG32(1, 0) >> 16 & 3) draw_engine(1);
-        if (!race && on) draw_engine(0);
+        int first = dc_layout_is_race() ? 0 : 1;
+        for (int e = first; e >= 0 && e < 2; e += first ? -1 : 1)
+            if (REG32(e, 0) >> 16 & 3) draw_engine(e);
     }
     pvr_vertbuf_written(PVR_LIST_TR_POLY, sUsed[0]);
     pvr_vertbuf_written(PVR_LIST_PT_POLY, sUsed[1]);

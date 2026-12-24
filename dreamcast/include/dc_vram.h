@@ -40,7 +40,6 @@ extern u32 dc_stamp_pal_ext[2];
 typedef struct DcRegion {
     float x0, y0, x1, y1;
     float dx, dy, sx, sy;
-    float shade;                        /* darkness of a panel drawn below the region, 0..1 */
     u32 pick;                           /* DC_PICK_*: only sprites of this kind, 0 all */
     u32 whole;                          /* sprites whose centre lies in the rectangle, never cut */
 } DcRegion;

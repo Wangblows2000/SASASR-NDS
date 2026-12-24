@@ -97,15 +97,22 @@ static const Row kRows[] = {
 
 #define ROW_COUNT ((int)(sizeof kRows / sizeof kRows[0]))
 #define LAYERS_PER_ENGINE DC_LAYER_COUNT
-#define MAX_REGIONS 18
 
-static DcRegion sRegions[2][LAYERS_PER_ENGINE][MAX_REGIONS];
-static u8 sRegionCount[2][LAYERS_PER_ENGINE];
+/* One list per layer: long ones for the three sprite layers of the lower screen, which hold the panels of a
+ * race. The size of the whole matters: what lies behind it, with the heap, has a good place in the data cache. */
+#define SHORT_LIST 3
+#define LONG_LIST 19
+#define FIRST_LONG (LAYERS_PER_ENGINE + DC_LAYER_OBJ)   /* SUB: DC_LAYER_OBJ, the two of DC_LAYER_SPLIT_OBJ */
+static DcRegion sRegions[(2 * LAYERS_PER_ENGINE - 3) * SHORT_LIST + 3 * LONG_LIST];
+
+static BOOL is_long(int i) { return i >= FIRST_LONG && i < FIRST_LONG + 3; }
+
+static u8 sRegionCount[2][LAYERS_PER_ENGINE], sFirst[2][LAYERS_PER_ENGINE];   /* its length, its place in sRegions */
 static s32 sCurrent = -1;               /* layout and elements the lists were made for */
 
 static void add_region(int engine, int layer, const DcRegion *region) {
     u8 *n = &sRegionCount[engine][layer];
-    if (*n < MAX_REGIONS) sRegions[engine][layer][(*n)++] = *region;
+    if (*n < (is_long(engine * LAYERS_PER_ENGINE + layer) ? LONG_LIST : SHORT_LIST)) sRegions[sFirst[engine][layer] + (*n)++] = *region;
 }
 
 /* --- HUD of a race ---
@@ -294,14 +301,18 @@ u32 dc_layout_kind(int engine, int x, int y, int w, int h) {
     return DC_PICK_MAP;
 }
 
-static void make_lists(Layout layout, u32 hud) {
-    int i, engine, layer;
-    s32 key = (s32)(layout << 16 | hud);
-    if (key == sCurrent && sBar[0] == sBarNow[0] && sBar[1] == sBarNow[1]) return;
-    sCurrent = key;
+/* Only when something has changed; not a part of dc_layout_select, which runs in every picture and has
+ * a fixed room (hot_functions.txt). */
+static void __attribute__((noinline)) make_lists(Layout layout, u32 hud) {
+    int i, engine, layer, first = 0;
+    sCurrent = (s32)(layout << 16 | hud);
     for (i = 0; i < 2; i++) sBar[i] = sBarNow[i];
     for (engine = 0; engine < 2; engine++)
-        for (layer = 0; layer < LAYERS_PER_ENGINE; layer++) sRegionCount[engine][layer] = 0;
+        for (layer = 0; layer < LAYERS_PER_ENGINE; layer++) {
+            sRegionCount[engine][layer] = 0;
+            sFirst[engine][layer] = (u8)first;
+            first += is_long(engine * LAYERS_PER_ENGINE + layer) ? LONG_LIST : SHORT_LIST;
+        }
     if (layout == LAYOUT_RACE || layout == LAYOUT_ARENA || layout == LAYOUT_SPLIT || layout == LAYOUT_SPLIT_ARENA)
         add_hud(layout, hud);
     if (layout == LAYOUT_RESULTS) add_lap_table((int)(hud >> HUD_RACERS));
@@ -316,7 +327,7 @@ static void make_lists(Layout layout, u32 hud) {
 
 const DcRegion *dc_layout_regions(int engine, int layer, int *count) {
     *count = sRegionCount[engine][layer];
-    return sRegions[engine][layer];
+    return &sRegions[sFirst[engine][layer]];
 }
 
 int dc_layout_select(void) {
@@ -353,7 +364,7 @@ int dc_layout_select(void) {
             if (hud & HUD_BATTLE) hud |= (u32)gRace->racerCount << HUD_RACERS;
         }
     }
-    make_lists(layout, hud);
+    if ((s32)(layout << 16 | hud) != sCurrent || sBar[0] != sBarNow[0] || sBar[1] != sBarNow[1]) make_lists(layout, hud);
     sBarNow[0] = sBarNow[1] = NO_BAR;
     return DC_SHOW_2D;
 }

@@ -23,7 +23,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 SIZE = (((8, 8), (16, 16), (32, 32), (64, 64)), ((16, 8), (32, 8), (32, 16), (64, 32)), ((8, 16), (8, 32), (16, 32), (32, 64)))
-REGION = 44                             # bytes of a DcRegion
+REGION = 40                             # bytes of a DcRegion
+SHORT_LIST, LONG_LIST = 3, 19            # as in gfx2d_layout.c
 MARGIN_X, MARGIN_Y = 24, 20
 MEMORY = (("oam", "dc_oam", 0x800), ("obj", "dc_vram_obj", 0x10000), ("pal", "dc_pal_obj", 0x400), ("reg", "dc_reg", 0x2000),
           ("count", "sRegionCount", 0), ("regions", "sRegions", 0))
@@ -56,12 +57,10 @@ class Picture:
         self.layers = len(count) // 2
         s = Path(f"{base}.split.bin")
         self.split = s.read_bytes() if s.exists() and s.read_bytes()[0] == 1 else None
-        each = len(regions) // (2 * self.layers)
-        self.regions = {}
-        for e in range(2):
-            for l in range(self.layers):
-                at = (e * self.layers + l) * each
-                self.regions[e, l] = [struct.unpack_from("<9f2I", regions, at + i * REGION) for i in range(count[e * self.layers + l])]
+        self.regions, at = {}, 0
+        for i in range(2 * self.layers):
+            self.regions[divmod(i, self.layers)] = [struct.unpack_from("<8f2I", regions, (at + k) * REGION) for k in range(count[i])]
+            at += LONG_LIST if self.layers + OBJ <= i < self.layers + OBJ + 3 else SHORT_LIST
 
     def sprite(self, engine, a0, a1, a2):
         """x, y, rows of colours (None: transparent) as on the DS screen"""
@@ -159,9 +158,9 @@ def check(p, verbose):
         where = "" if player < 0 else f" (view {player + 1})"
         for engine in range(2):
             regions = p.regions_of(engine, layer)
-            battle = any(r[9] == CHECKER for r in regions)
-            tops = sorted({r[5] for r in regions if r[9] == FRAME})     # panels are counted from the top
-            table = any(r[9] == TEXT and r[3] == 192 for r in regions)
+            battle = any(r[8] == CHECKER for r in regions)
+            tops = sorted({r[5] for r in regions if r[8] == FRAME})     # panels are counted from the top
+            table = any(r[8] == TEXT and r[3] == 192 for r in regions)
             for i, affine, x, y, px, a0 in p.sprites(engine, player):
                 if a0 & 0xc00 == RAINBOW or affine:     # effects; turned sprites are only on the map and on the item
                     continue
@@ -172,7 +171,7 @@ def check(p, verbose):
                 opaque = [(x + k, y + j) for j, l in enumerate(px) for k, c in enumerate(l) if c and 0 <= x + k < 256 and 0 <= y + j < 192]
                 shown = set()
                 for r in regions:
-                    x0, y0, x1, y1, dx, dy, sx, sy, _, pick, whole = r
+                    x0, y0, x1, y1, dx, dy, sx, sy, pick, whole = r
                     if pick and pick != kind:
                         continue
                     if whole:
