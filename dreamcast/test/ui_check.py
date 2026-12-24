@@ -108,7 +108,7 @@ def run(a):
             shutil.copy(a.vmu, card)
         steps = re.sub(r"(?<!\S)s:(\S+)", r"shot:\1 dump:dc_ui_trace:108008:\1 dump:dc_ui_trace_done:4:\1_d", TOURS[t]).split()
         import os
-        r = subprocess.run([sys.executable, play, "--out", work, "--timeout", str(a.timeout), *steps], text=True, capture_output=True,
+        r = subprocess.run([sys.executable, play, "--image", a.image, "--out", work, "--timeout", str(a.timeout), *steps], text=True, capture_output=True,
                            env=dict(os.environ, EMU_LANGUAGE=str(a.language)))
         for ln in (r.stdout + r.stderr[-600:]).splitlines():
             if not re.match(r"(shot|save|load|done) ", ln) and ln:
@@ -187,6 +187,7 @@ def main():
     p.add_argument("what", choices=("run", "check", "list"))
     p.add_argument("--out", type=Path, default=ROOT / "build/dc/ui")
     p.add_argument("--vmu", type=Path)
+    p.add_argument("--image", type=Path, default=ROOT / "build/dc/gdi/sasr.gdi", help="the disc with enlarged textures: build/dc/gdi-hires/sasr.gdi")
     p.add_argument("--language", type=int, default=1)
     p.add_argument("--timeout", type=int, default=280)
     p.add_argument("-v", action="store_true")

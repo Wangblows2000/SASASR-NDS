@@ -58,7 +58,9 @@ middle. `kFrames` holds the visible edges of the frames whose scene differs from
 the usual one, by the key of the group; `fit` places them in their column.
 Nothing is cut at the edges of the former screens while a page is a menu, and
 small pictures are stored at twice their size with repeated pixels, so that
-their strokes stay equally thick (`gfx3d_menu`).
+their strokes stay equally thick (`gfx3d_menu`). `stand` puts the texts of a card at
+one distance from its frame and in the middle of their strip, after measuring
+them as the game does; `own_texels` keeps the filter inside each glyph.
 
 `dreamcast/test/ui_check.py` visits the pages of a test build (`DC_TEST=1`) and
 saves pictures and draw lists (`run`); `check` reports sprites that are cut or

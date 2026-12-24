@@ -488,25 +488,41 @@ void dc_ui_begin(int list, int merged) {
 
 /* Width of the widest line and number of lines of a text, broken and narrowed as in UiRenderer_DrawText. */
 static float __attribute__((noinline, cold)) measure(const UiObject *leaf, int *lines) {
+    /* Fixed texts are measured once; those made at run time (source) each time. */
+    static struct Measured { const UiTextDef *def; const char *text; u32 key, start; int room; float width; int lines; } sKnown[32];
     const UiTextDef *def = ((const UiText *)leaf)->textDef;
+    const char *text = ((const UiText *)leaf)->source == NULL ? (const char *)def->text : NULL;
+    struct Measured *known = &sKnown[((u32)def >> 2 ^ (u32)def >> 7) & 31];
+    u32 start = 0;
     const u16 *p = sMeasureText;
     float width, limit = (float)(def->maxWidth >> 4);
-    (void)UiText_GetLineWidth((UnkObj_02066600_UiText_GetLineWidth *)leaf);    /* leaves the text in sMeasureText */
-    if (def->wrapToScissor) {
+    int room = 0;
+    if (def->wrapToScissor) {       /* narrower while the card comes in */
         Vec2_02068da4 lo, hi;
         UiRenderer_GetClipRect((Obj_02068da4 *)def->scissor, &lo, &hi);
-        UiFontList_WrapText(gUiFonts, def->font, sMeasureText, sMeasureText, hi.x - lo.x, 0x1000);
+        room = hi.x - lo.x;
     }
+    if (text != NULL) {
+        for (int i = 0; i < 4 && text[i] != 0; i++) start = start << 8 | (u8)text[i];
+        if (known->def == def && known->text == text && known->key == leaf->mapNode.key && known->start == start && known->room == room) {
+            *lines = known->lines;
+            return known->width;
+        }
+    }
+    (void)UiText_GetLineWidth((UnkObj_02066600_UiText_GetLineWidth *)leaf);    /* leaves the text in sMeasureText */
+    if (def->wrapToScissor) UiFontList_WrapText(gUiFonts, def->font, sMeasureText, sMeasureText, room, 0x1000);
     width = (float)UiFontList_GetTextWidth(gUiFonts, def->font, p);
     if (def->fitToWidth && width > limit) width = limit;
     for (*lines = *p != 0; *p != 0; p++)
         if (*p == '\n' && p[1] != 0) (*lines)++;
+    if (text != NULL) *known = (struct Measured){ def, text, leaf->mapNode.key, start, room, width, *lines };
     return width;
 }
 
 static void __attribute__((noinline, cold)) stand(const UiObject *leaf, const UiObject *root) {
     const UiObject *card = (const UiObject *)leaf->parent;
     const UiText *t = (const UiText *)leaf;
+    if (sList != 1 && root->mapNode.key != GROUP_STANDINGS && !(sText && (sLeaf == TEXT_SPACE || sLeaf == TEXT_DELETE || sLeaf == TEXT_DONE))) return;
     float x = leaf->current.x / 16.0f, y = leaf->current.y * 0.75f / 16.0f, w, room;
     float scale = root->current.scaleX / 4096.0f;
     int lines;
@@ -552,10 +568,17 @@ static void __attribute__((noinline, cold)) menu_object(const UiObject *leaf, co
     sLeaf = leaf->mapNode.key;
     sText = leaf->vtable == (void *)UiText_vtable;
     if (root != sRoot) {
+        /* The row of a group is looked for once: 32 groups are remembered, -1 stands for a group without one. */
+        static struct { u32 group; int row; } sRows[32];
+        u32 n = (sObject ^ sObject >> 5 ^ sObject >> 16) & 31;
         sRoot = root;
-        sFrame = &sOther[sList != 0 ? CARD : sAlone ? SOLE : LIST];
-        for (i = 0; i < FRAME_COUNT; i++)
-            if (kFrames[i].group == sObject) sFrame = &sFrames[i];
+        if (sRows[n].group != sObject) {
+            sRows[n].group = sObject;
+            sRows[n].row = -1;
+            for (i = 0; i < FRAME_COUNT; i++)
+                if (kFrames[i].group == sObject) sRows[n].row = i;
+        }
+        sFrame = sRows[n].group != 0 && sRows[n].row >= 0 ? &sFrames[sRows[n].row] : &sOther[sList != 0 ? CARD : sAlone ? SOLE : LIST];
     }
     sShift = sLeaf == PAD_LEFT ? 0.4f : 0.0f;       /* closes the seam in the middle */
     sDrop = sLeaf == LOBBY_SIGN_1 || sLeaf == LOBBY_SIGN_2 ? -1.5f : 0.0f;
@@ -725,8 +748,8 @@ static UnkStruct_020691d8 *__attribute__((noinline, cold)) own_texels(const UnkS
         ct = t == (s32)v[0].tex >> 16 ? -4 : -12;
         tmp[i] = v[i];
         tmp[i].tex = (u32)((s + cs) & 0xffff) | (u32)(t + ct) << 16;
-        tmp[i].x = (u16)((s16)v[i].x + cs * dx / ds);
-        tmp[i].y = (u16)((s16)v[i].y + ct * dy / dt);
+        tmp[i].x = (u16)((s16)v[i].x + (dx == ds ? cs : cs * dx / ds));
+        tmp[i].y = (u16)((s16)v[i].y + (dy == dt ? ct : ct * dy / dt));
     }
     return tmp;
 }

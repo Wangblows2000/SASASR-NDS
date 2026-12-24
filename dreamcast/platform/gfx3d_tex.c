@@ -420,7 +420,7 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
                 hires_upload(t, e->vram);
             }
             e->mode3 = hires_mode3(t, e->vram);
-            e->kind = t->kind;
+            e->kind = gfx3d_menu && t->kind == TK_CUTOUT ? TK_ALPHA : t->kind;     /* as below */
             e->grow = t->grow;
             e->mipmaps = (t->mode & HM_MIPMAP) != 0;
             e->next = *head;
