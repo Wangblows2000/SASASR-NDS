@@ -695,7 +695,8 @@ def enlarge(t, context, model):
         a = border(t.rgba(), t.wrap)
     a = a / 255.0
     solid = a[..., 3] > 0
-    soft = t.fmt in (1, 6)
+    v = t.rgba()[..., 3]
+    soft = t.fmt in (1, 6) and bool(((v > 0) & (v < 255)).any())    # else the game draws it among the solid things
     rgb = calm(spread(a[..., :3], solid))
     y = np.clip(model(rgb), 0, 1)
     seen = inner(solid)

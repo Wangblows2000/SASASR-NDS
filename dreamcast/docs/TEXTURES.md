@@ -82,6 +82,8 @@ Tools: ncnn (BSD 3-clause), NumPy (BSD), Pillow (MIT-CMU); only for the comparis
 6. Soft transparency (formats 1 and 6) goes through the model on its own and is held back in the same way. Where the
    model strays from the original (foam, noise) or most of the picture is half transparent (glows, flashes) simple
    mixing takes its place, or it would draw curls and make hard stars of soft ones.
+   A picture in these formats that is only clear or solid counts as a cut-out: with soft edges the game would draw it
+   after the glass in front of it (the question mark in the item box).
 
 The original stays (no PNG) for one colour, for completely transparent parts, when the model differs by more than 12
 of 255 on average, or when nothing differs from the mixing of the PowerVR by 3 or more. Pictures down to 8x8 are

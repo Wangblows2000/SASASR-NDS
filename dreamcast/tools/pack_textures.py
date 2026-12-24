@@ -34,7 +34,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 B = ROOT / os.environ.get("DC_BUILD", "build/dc")
-VERSION = 4
+VERSION = 5
 P1555, P565, P4444, VQ, MIP = 0, 1, 2, 8, 16
 BITS = {P1555: (5, 5, 5, 1), P565: (5, 6, 5, 0), P4444: (4, 4, 4, 4)}
 LUMA = np.sqrt(np.array([0.299, 0.587, 0.114], np.float32) * 3)     # weight of an error in r, g, b
@@ -139,7 +139,7 @@ def encode(path, kind, fmt, opt):
     h, w = a.shape[:2]
     if w & (w - 1) or h & (h - 1) or not 8 <= w <= 1024 or not 8 <= h <= 1024:
         raise ValueError(f"{path}: {w}x{h}")
-    soft = kind == 0 and fmt in (1, 6)
+    soft = kind == 0 and fmt in (1, 6) and bool(((a[..., 3] > 7) & (a[..., 3] < 248)).any())
     if not soft:
         a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
     lo, partial = a[..., 3].min(), ((a[..., 3] > 7) & (a[..., 3] < 248)).any()
