@@ -32,6 +32,7 @@ typedef struct {
     const u8 *table;
 } LightRun;
 void light_run(u32 *out, const u32 *normals, u32 n, const LightRun *l);
+void light_table(u32 *out, const u32 *normals, u32 n, const LightRun *l);
 /* Rows of m times the vectors v and v + 4, to out and out + 4. */
 void light_vectors(float *out, const float *m, const float *v);
 
@@ -377,6 +378,8 @@ u32 ge_light_table(u32 *out, const u32 *normals, u32 n) {
 /* --- for gfx3d_run.c ------------------------------------------------------------------------------ */
 
 static LightRun sRun __attribute__((aligned(32)));
+static Mat4 sRunColors;         /* its colours as the matrix of light_table */
+static bool sRunDirty;
 
 bool ge_simple_light(u32 enabled) { return enabled && !(enabled & (enabled - 1)) && !sLight.shininess[0]; }
 u32 ge_light_color(u32 enabled) { return sLight.color_word[__builtin_ctz(enabled)]; }
@@ -403,6 +406,7 @@ void ge_root_light(float out[2][4], u32 enabled) {
 void ge_run_colors(const LightColors *c, u32 alpha) {
     memcpy(sRun.base, c, sizeof *c);
     sRun.alpha = alpha;
+    sRunDirty = true;
 }
 
 void ge_run_vectors(const float vec[3][4], const float light[2][4]) {
@@ -410,7 +414,20 @@ void ge_run_vectors(const float vec[3][4], const float light[2][4]) {
     else memcpy(sRun.obj, light, 32);
 }
 
-void ge_light_run(u32 *out, const u32 *normals, u32 n) { light_run(out, normals, n, &sRun); }
+void ge_light_run(u32 *out, const u32 *normals, u32 n) {
+    if (n < 6 || !sRun.table) { light_run(out, normals, n, &sRun); return; }
+    if (sRunDirty) {
+        sRunDirty = false;
+        for (int i = 0; i < 3; i++) {
+            sRunColors[0][i] = sRun.dif[i];
+            sRunColors[1][i] = sRun.spe[i] * (1.0f / 255.0f);
+            sRunColors[2][i] = sRun.base[i];
+        }
+    }
+    mtx_use(sRunColors);
+    light_table(out, normals, n, &sRun);
+    mtx_use(ge.clip);
+}
 
 void ge_begin_list(void) {
     own_matrices();

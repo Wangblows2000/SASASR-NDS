@@ -554,10 +554,12 @@ static void __attribute__((noinline)) batch_special(const DlVert *v, const DlVer
 
 /* Other texture matrices: the loops wrote s and t. */
 static void finish_uv(OutVert *d, const OutVert *end) {
+    float a = ge.uv[0], b = ge.uv[1], c = ge.uv[2], e = ge.uv[3], f = ge.uv[4], g = ge.uv[5];
     for (; d < end; d++) {
         float s = d->u, t = d->v;
-        d->u = s * ge.uv[0] + t * ge.uv[1] + ge.uv[2];
-        d->v = s * ge.uv[3] + t * ge.uv[4] + ge.uv[5];
+        __builtin_prefetch(d + 2);
+        d->u = s * a + t * b + c;
+        d->v = s * e + t * f + g;
     }
 }
 

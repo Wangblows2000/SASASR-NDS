@@ -740,6 +740,180 @@ _light_run:
 8:	.float	127.0
 	.float	0.00392156862745098
 
+! --- void light_table(u32 *out, const u32 *tags, u32 n, const LightRun *l) ---
+! The same as light_run for many colours of a material with a shininess table. XMTRX has the columns half of
+! diffuse, specular / 255 and base colour less 0.5; the rest is 0. Each round looks at one normal and, while the
+! FPU works on it, packs the colour of the normal before. So there is one round more than normals: the first one
+! writes out[-1], which gets its old value back, and the last one reads behind the tags for nothing.
+	.section .text.gfx3d_light_table, "ax"
+	.globl	_light_table
+	.align	5
+_light_table:
+	mov.l	r8, @-r15
+	mov	#22, r8
+	mov.l	r9, @-r15
+	mov	#12, r9
+	mov.l	r10, @-r15
+	mov	#-1, r10
+	mov.l	r11, @-r15
+	mov	#68, r0
+	mov.l	r12, @-r15
+	shld	r8, r10			! 0xffc00000
+	mov.l	r13, @-r15
+	mov	#-1, r12
+	mov.l	r14, @-r15
+	extu.b	r12, r12
+	fmov.s	fr12, @-r15
+	shll8	r12			! 0xff00
+	fmov.s	fr13, @-r15
+	add	#-4, r4
+	fmov.s	fr14, @-r15
+	add	#1, r6
+	fmov.s	fr15, @-r15
+	mov.l	r4, @-r15
+	mov.l	@r4, r1
+	mov.l	r1, @-r15
+	mov.l	@(r0,r7), r11		! alpha
+	mov	#0x4b, r0
+	fmov.s	@r7+, fr4
+	shll8	r0
+	fmov.s	@r7+, fr5
+	or	#0x40, r0
+	fmov.s	@r7+, fr6
+	shll16	r0
+	mov.l	r0, @-r15		! 1.5 * 2^23
+	add	#4, r7
+	fmov.s	@r7+, fr8
+	fldi0	fr7
+	fmov.s	@r7+, fr9
+	fldi0	fr11
+	fmov.s	@r7+, fr10
+	mov.l	@(28+16,r7), r7		! table
+	fldi0	fr3
+	mov.l	@r5+, r13
+	fldi0	fr12
+	fldi0	fr13
+	fldi0	fr14
+	fldi0	fr15
+	.align	2
+1:	mov	r13, r0
+	shld	r8, r0
+	mov	r13, r1
+	lds	r0, fpul
+	shld	r9, r1
+	float	fpul, fr0
+	and	r10, r1
+	mov	r13, r2
+	lds	r1, fpul
+	shll2	r2
+	float	fpul, fr1
+	and	r10, r2
+	lds	r2, fpul
+	add	#-1, r6
+	float	fpul, fr2
+	mov.l	@r5+, r13
+	fipr	fv0, fv4		! fr7: normal * light
+	fipr	fv0, fv8		! fr11: normal * half
+	fmov.s	@r15, fr2
+	fadd	fr2, fr12		! the colour before, as an integer in the low bits
+	fadd	fr2, fr13
+	fmov	fr7, fr0
+	fadd	fr2, fr14
+	fabs	fr0
+	fldi1	fr2
+	fadd	fr7, fr0		! twice the light, 0 behind the surface
+	fmov	fr11, fr1
+	fabs	fr1
+	fcmp/gt	fr2, fr7
+	fmov.s	fr12, @-r15
+	fmul	fr11, fr1		! square, with the sign
+	fmov.s	fr13, @-r15
+	fmov.s	fr14, @-r15
+	mov.l	@r15+, r2
+	bt	8f
+7:	fadd	fr1, fr1
+	mov.l	@r15+, r1
+	mov	r2, r3
+	mov.l	@r15+, r0
+	extu.w	r1, r1
+	fldi1	fr14
+	or	r1, r3
+	fmov	fr0, fr12
+	fcmp/gt	fr2, fr1
+	or	r0, r3
+	bt/s	5f
+	fsub	fr2, fr1
+	fldi0	fr1
+2:	fmov	fr1, fr13
+	tst	r12, r3
+	ftrv	xmtrx, fv12
+	bf/s	4f
+	shll8	r1
+3:	extu.b	r2, r2
+	shll16	r0
+	or	r2, r1
+	or	r11, r0
+	tst	r6, r6
+	or	r1, r0
+	mov.l	r0, @r4
+	bf/s	1b
+	add	#4, r4
+
+	add	#4, r15
+	mov.l	@r15+, r1
+	mov.l	@r15+, r4
+	fmov.s	@r15+, fr15
+	fmov.s	@r15+, fr14
+	fmov.s	@r15+, fr13
+	fmov.s	@r15+, fr12
+	mov.l	@r15+, r14
+	mov.l	@r15+, r13
+	mov.l	@r15+, r12
+	mov.l	@r15+, r11
+	mov.l	@r15+, r10
+	mov.l	@r15+, r9
+	mov.l	@r15+, r8
+	rts
+	mov.l	r1, @r4
+
+! Highlight, at most 1, through the table.
+5:	fcmp/gt	fr2, fr1
+	mov	#127, r14
+	bf	6f
+	fmov	fr2, fr1
+6:	lds	r14, fpul
+	float	fpul, fr2
+	fmul	fr2, fr1
+	ftrc	fr1, fpul
+	sts	fpul, r14
+	add	r7, r14
+	mov.b	@r14, r14
+	extu.b	r14, r14
+	lds	r14, fpul
+	bra	2b
+	float	fpul, fr1
+
+! Light over 1.
+8:	fldi1	fr0
+	bra	7b
+	fadd	fr0, fr0
+
+! A component is over 255; green has been shifted.
+4:	mov	#-1, r3
+	extu.w	r0, r0
+	extu.b	r3, r3
+	extu.w	r2, r2
+	cmp/hi	r3, r0
+	bf	5f
+	mov	r3, r0
+5:	cmp/hi	r3, r2
+	bf	6f
+	mov	r3, r2
+6:	cmp/hi	r12, r1
+	bf	3b
+	bra	3b
+	mov	r12, r1
+
 ! --- void light_vectors(float *out, const float *m, const float *v) ---
 ! Dot products of the first three rows of m with v[0..3] to out[0..2], and with v[4..7] to out[4..6].
 	.section .text.gfx3d_light_vectors, "ax"
