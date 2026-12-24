@@ -50,6 +50,6 @@ two-player race, and both CDI images as far as the name entry. Still open:
   otherwise drawing sometimes locks up. The licence screen has no opaque polygon, and KOS gives its first, empty tile
   another sorting. The emulator does not show it. `video.c` now does both, uses 15 rows of tiles instead of 16, sends
   no texture during a list transfer, and resets the drawing unit when a picture is unfinished after half a second.
-  To be confirmed on a console.
+  Confirmed: the v4 image runs on a real console.
 - `boot.c` shows the start-up step ("LOADING 4/9"), the registers after an exception or `arch_panic`, and after 25
   seconds without a new picture where the main thread waits and the state of the PVR.
