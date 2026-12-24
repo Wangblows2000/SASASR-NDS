@@ -29,6 +29,7 @@
 #include "game/Race/Race.h"
 #include "game/Track/TrackTable.h"
 #include "dc_vram.h"
+#include "local_session.h"
 
 extern ScreenManager *gScreenManager;
 extern Race *gRace;
@@ -284,6 +285,7 @@ static const struct { u32 group; const Place *place; } kGroups[] = {
 #define OBJECT_CONTINUE 0x9bcb8d2b
 #define OBJECT_STAR_PROMPT_1 0xcbcd81d2     /* one for each controls setting */
 #define OBJECT_STAR_PROMPT_2 0x89d577e9
+#define OBJECT_CLOCK 0xc60fe87a
 
 static u32 sObject;             /* key of the outermost object that is drawn */
 static u8 sList;                /* 0 lower screen, 1 upper screen */
@@ -392,6 +394,9 @@ static const Place *choose(const Box *b, s32 layer) {
         return &kFull;
     }
     if (sMerged >= HALF) {
+        /* The black bar of a player who has finished would cut through the clock and "hurry up", which
+         * only the other one needs. */
+        if (w < 250.0f && (sObject == OBJECT_CLOCK || b->y0 < 20.0f) && LocalSession_GetHud(sMerged - HALF)->finished) return NULL;
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
         return b->x1 < 64.0f && b->y0 > 130.0f ? &kHalfPrompt[sMerged - HALF] : &kHalfMessages[sMerged - HALF];
     }
