@@ -3,6 +3,7 @@
 #include "base.h"
 #ifdef PLATFORM_DC
 #include "local_session.h"
+extern "C" void dc_prepare_models(void);    /* platform/prepare.c */
 #endif
 
 typedef struct AnimPlayer AnimPlayer;
@@ -1830,6 +1831,7 @@ extern "C" void Race_Init(Scene_02030384_Race_Init *o)
     }
 #ifdef PLATFORM_DC
     LocalSplit_Init();
+    dc_prepare_models();
 #endif
 }
 

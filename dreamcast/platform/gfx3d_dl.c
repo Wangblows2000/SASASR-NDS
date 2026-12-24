@@ -659,6 +659,54 @@ static void execute(const Program *g) {
     if (g->sets_pos) { ge.vx = g->x; ge.vy = g->y; ge.vz = g->z; }
 }
 
+static void add_program(Program *g) {
+    Program **head = &sTable[bucket(g->dl)];
+    trim(g->bytes);
+    sBytes += g->bytes;
+    g->last_used = dc_frame_number;
+    g->next = *head;
+    *head = g;
+}
+
+/* Makes the textures that a list names. Returns false when its vertices depend on registers that are only
+ * known when it is drawn. */
+static bool prepare_textures(const u32 *dl, u32 size, u32 min_video) {
+    Reader r = { dl, dl, dl + size / 4, 0 };
+    const u32 *p;
+    u32 tex = 0, pltt = 0, attr = 0, done = 0, done_pltt = 0;
+    bool has_tex = false, has_pltt = false, has_attr = false, has_st = false, has_pos = false, fixed = true;
+    s32 op;
+    while ((op = next_command(&r, &p)) >= 0) {
+        if (op == 0x2a) { tex = p[0]; has_tex = true; }
+        else if (op == 0x2b) { pltt = p[0] & 0x1fff; has_pltt = true; }
+        else if (op == 0x29) { attr = p[0]; has_attr = true; }
+        else if (op == 0x22) has_st = true;
+        else if (is_vertex((u32)op)) {
+            if (op <= 0x24) has_pos = true;
+            if (!has_pos || (!has_st && (!has_tex || (tex >> 26 & 7)))) fixed = false;
+        } else if (op == 0x40) {
+            u32 fmt = tex >> 26 & 7;
+            if (!has_tex || !fmt || (!has_pltt && fmt != 7)) continue;
+            if (has_attr && (!(attr & 0x1f0000) || !(attr & 0xc0) || (attr >> 4 & 3) == 3)) continue;  /* not drawn */
+            if ((tex == done && pltt == done_pltt) || pvr_mem_available() < min_video) continue;
+            gfx3d_tex_get(tex, pltt << (fmt == 2 ? 3 : 4));
+            done = tex; done_pltt = pltt;
+        }
+    }
+    return fixed;
+}
+
+/* While the game loads: what a list needs when it is drawn for the first time. */
+void gfx3d_dl_prepare(const u32 *dl, u32 size, u32 min_main, u32 min_video) {
+    if (size < 4) return;
+    bool fixed = prepare_textures(dl, size, min_video);
+    if (!fixed || size < MIN_SIZE || sBytes + size * 3 > BUDGET || dc_memory_free() < min_main) return;
+    for (Program *g = sTable[bucket(dl)]; g; g = g->next)
+        if (g->dl == dl && g->size == size) return;     /* gfx3d_dl_call finds out whether it still fits */
+    Program *g = compile(dl, size);
+    if (g) add_program(g);
+}
+
 void gfx3d_dl_call(const u32 *dl, u32 size) {
     if (size < 4) return;
     if (size < MIN_SIZE) {
@@ -666,8 +714,7 @@ void gfx3d_dl_call(const u32 *dl, u32 size) {
         return;
     }
     if (!dc_frame_open) dc_frame_begin();
-    Program **head = &sTable[bucket(dl)];
-    for (Program **p = head; *p; p = &(*p)->next) {
+    for (Program **p = &sTable[bucket(dl)]; *p; p = &(*p)->next) {
         Program *g = *p;
         if (g->dl != dl || g->size != size) continue;
         if (g->last_used == dc_frame_number || unchanged(g)) {      /* one look for each frame */
@@ -684,11 +731,7 @@ void gfx3d_dl_call(const u32 *dl, u32 size) {
         ge_run(dl[0], dl + 1, dl + size / 4);
         return;
     }
-    trim(g->bytes);
-    sBytes += g->bytes;
-    g->last_used = dc_frame_number;
-    g->next = *head;
-    *head = g;
+    add_program(g);
     execute(g);
 }
 

@@ -229,6 +229,8 @@ void gfx3d_background(float *r, float *g, float *b);
 /* --- display lists (gfx3d_dl.c) -------------------------------------------------------------------- */
 void gfx3d_dl_call(const u32 *dl, u32 size);    /* bytes; may keep a compiled copy */
 
+void gfx3d_dl_prepare(const u32 *dl, u32 size, u32 min_main, u32 min_video);    /* min: memory that stays free */
+
 /* Operations of a compiled list: kind in the top 4 bits, argument below. DP_CMD: command << 20 | word offset
  * of its parameters. DP_STRIP is only used while compiling: strips in a row become a DP_BATCH, which is
  * followed by a DlBatch and its colour words. DP_TEXTURE to DP_RESTORE are the frequent commands, with only
@@ -259,6 +261,7 @@ typedef struct GfxTex {
 GfxTex *gfx3d_tex_get(u32 teximage, u32 pltt);    /* NULL: no texture memory left */
 void gfx3d_tex_init(void);
 void gfx3d_tex_frame_begin(void);
+void gfx3d_tex_check(void);             /* drops what was made before the last writes to texture memory */
 void gfx3d_tex_keep(void);              /* the last picture is shown again: keep its textures */
 
 #endif /* GFX3D_H */

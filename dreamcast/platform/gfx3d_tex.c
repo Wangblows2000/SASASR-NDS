@@ -287,13 +287,17 @@ static void invalidate(u32 space, u32 lo, u32 hi) {
     ge.hdr_dirty = true;
 }
 
-void gfx3d_tex_frame_begin(void) {
-    free_retired(3);
+void gfx3d_tex_check(void) {
     if (sGeneration != dc_tex_generation) {     /* written without the GX_Load* functions */
         sGeneration = dc_tex_generation;
         invalidate(0, 0, sizeof dc_vram_tex);
         invalidate(1, 0, sizeof dc_vram_texpltt);
     }
+}
+
+void gfx3d_tex_frame_begin(void) {
+    free_retired(3);
+    gfx3d_tex_check();
 }
 
 void gfx3d_tex_keep(void) {
