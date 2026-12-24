@@ -132,7 +132,8 @@ game enlarged offline to twice the size. Without these files `hires_on` stays fa
   `enlarged_layer` in `gfx2d.c`). The caches compute it when they make a texture and use the enlarged one if there is
   one. Texture coordinates are relative to the size, so only the header changes.
 - Most are VQ textures, 2 bits per texel and up to 2 KB of code book (`tools/texture_vq.c`, own code). Small ones, and
-  those that VQ would change visibly, have 16 bits per texel. Square 3D textures have mipmaps with a bias of 0.5.
+  those that VQ would change visibly, have 16 bits per texel. Square 3D textures have mipmaps with a
+  bias of 0.25; the smaller levels keep the grain of the picture (`levels_of`), or distant grass becomes a flat green.
 - `hires.c`: a race reads three kinds of files while it loads. Those of the track and of its characters go to texture
   memory; `race.hrp`, what all races share, stays in main memory and is copied from when used. Nothing is read
   during a race. Menus load only the table of `menu.hrp` and read a picture when it is first shown.

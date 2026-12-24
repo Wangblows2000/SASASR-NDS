@@ -534,7 +534,7 @@ MODEL_SHA = "f2244412aeaf474d58e262f636737abca24ee24cd632d86eb8f0a4c4f9649aaa"
 MODEL = "models-cunet/%sscale2.0x_model"        # "" = noise level -1 (no noise reduction at all)
 MARGIN = 24                                     # pixels around a picture that the model sees, more than its reach of 18
 DITHER = 20 / 255                               # a stronger chessboard is a picture of one
-VERSION = 2                                     # a new number makes all pictures again
+VERSION = 3                                     # a new number makes all pictures again
 
 
 def fetch_models():
@@ -650,6 +650,25 @@ def correct(y, x):
     return y
 
 
+def restrain(y, x):
+    """Holds the model back. No pixel leaves the range of the 3x3 original pixels around it, so there are no halos
+    and no contrast that was not there. The share of pixels that wanted to leave it by more than 10 of 255 tells how
+    much the model makes up on this picture (it slants or bends the bars of small grids): up to three quarters are
+    then simple mixing."""
+    x = np.clip(x, 0, 1)
+    p = np.pad(x, ((1, 1), (1, 1), (0, 0)), "edge")
+    near = np.stack([p[i:i + x.shape[0], j:j + x.shape[1]] for i in range(3) for j in range(3)])
+    low, high = double(near.min(0)), double(near.max(0))
+    beyond = np.maximum(y - high, low - y).max(2)
+    share = float((inner(beyond, 2) > 10 / 255).mean())
+    part = min(0.75, max(0.0, share - 0.04) / 0.16)
+    y = np.clip(y, low, high)
+    y = y + (soften(x) - y) * part
+    for _ in range(3):
+        y = np.clip(y + soften(x - half(y)), low, high)
+    return y, share
+
+
 def outline(m):
     """The mask of a cut-out at twice the size (rule of Scale2x): steps along slopes are halved, single pixels,
     thin lines and straight edges stay as they are"""
@@ -681,14 +700,18 @@ def enlarge(t, context, model):
     y = np.clip(model(rgb), 0, 1)
     seen = inner(solid)
     err = float(np.abs(half(inner(y, 2)) - inner(rgb))[seen].mean() * 255) if seen.any() else 0.0
-    y = correct(y, rgb)
+    y, _ = restrain(y, rgb)
     aerr = 0.0
     if soft:
         x = calm(np.repeat(a[..., 3:], 3, 2))
         g = model(x).mean(2)
         aerr = float(np.abs(inner(half(g)) - inner(x[..., 0])).mean() * 255)
         part = min(1.0, max(0.0, aerr - 0.5) / 1.5)     # foam and the like: the model would draw curls into it
-        alpha = correct(g + (soften(x[..., 0]) - g) * part, x[..., 0])
+        v = inner(x[..., 0])                            # glows: it would make a hard star of a soft one
+        half_clear = ((v > 0.06) & (v < 0.94)).sum() / max(1, (v > 0.06).sum())
+        part = max(part, min(1.0, max(0.0, half_clear - 0.3) / 0.3))
+        g, _ = restrain((g + (soften(x[..., 0]) - g) * part)[..., None], x[..., :1])
+        alpha = g[..., 0]
         alpha[alpha < 1 / 62] = 0                       # less than half a step of the DS
     else:
         alpha = outline(solid).astype(float)
