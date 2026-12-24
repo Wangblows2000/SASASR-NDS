@@ -41,7 +41,14 @@ typedef struct DcRegion {
     float x0, y0, x1, y1;
     float dx, dy, sx, sy;
     float shade;                        /* darkness of a panel drawn below the region, 0..1 */
+    u32 pick;                           /* DC_PICK_*: only sprites of this kind, 0 all */
+    u32 whole;                          /* sprites whose centre lies in the rectangle, never cut */
 } DcRegion;
+
+/* Kinds of sprites on the lower screen of a race, told apart by their place (dc_layout_kind). A
+ * panel is put together from pieces of a frame, and what stands in it is moved in one piece. */
+enum { DC_PICK_ALL, DC_PICK_FRAME, DC_PICK_TEXT, DC_PICK_FACES, DC_PICK_CHECKER, DC_PICK_MAP };
+u32 dc_layout_kind(int engine, int x, int y, int w, int h); /* box of a sprite; 0: the layout has no kinds */
 
 /* The last ones exist only with two views (dc_split): sprites of player 1 and 2, effects over the
  * whole view of player 1 and 2, and the map of player 2 (that of player 1 is BG2). */

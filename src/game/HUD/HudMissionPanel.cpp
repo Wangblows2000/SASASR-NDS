@@ -5,6 +5,9 @@
 #include "engine/Sprite/Sprite.h"
 #include "engine/Sprite/SpriteLoader.h"
 #include "game/HUD/HudAimStars.h"
+#ifdef PLATFORM_DC
+#include "game/HUD/Hud.h"
+#endif
 #include "game/HUD/HudTimeLimit.h"
 
 typedef struct Obj_0203d2ec Obj_0203d2ec;
@@ -48,11 +51,17 @@ extern "C" UnkStruct_020096ec_HudMissionPanel_ctor *HudMissionPanel_ctor(UnkStru
     void *p;
     UnkObj_020096ec *o;
     s->vt = HudMissionPanel_vtable;
+#ifdef PLATFORM_DC
+    a1 = (s32)data_02103374;    /* the closed frame of the race times, at its place (gfx2d_layout.c) */
+#endif
     v.hash = NameHash_FromString(&v, (const s8 *)a1);
     o = ((UnkObj_020096ec * (*)(s32, NameHash, s32))Sprite_Load)(a1, v, 2);
     s->f10 = o;
     o->f10 = x;
     o->f14 = y;
+#ifdef PLATFORM_DC
+    o->f10 = 0x2000;
+#endif
     Sprite_SetCell((u8 *)s->f10, 0);
     s->f10->f6(0);
     s->f10->f24 = 0;

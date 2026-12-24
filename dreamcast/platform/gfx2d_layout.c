@@ -54,114 +54,205 @@ typedef enum Layout {
     LAYOUT_RACE,
     LAYOUT_ARENA,       /* as RACE, for the maps that do not scroll */
     LAYOUT_RESULTS,     /* lap time table */
-    LAYOUT_SPLIT,       /* two views, see add_half */
+    LAYOUT_SPLIT,       /* two views */
     LAYOUT_SPLIT_ARENA,
     LAYOUT_PAUSED       /* nothing of the HUD may lie over the pause menu and its question */
 } Layout;
 
-/* Elements that share places on the lower screen. A row with a mask is used when the race has one
- * of these elements; the numbers are the types of Hud_AddElement. */
+/* Elements of the lower screen; the numbers are the types of Hud_AddElement. */
 #define HUD_RACE_TIMER (1 << 2)
 #define HUD_BATTLE (1 << 3)
 #define HUD_MISSION (1 << 4)
-#define HUD_NO_BATTLE (1 << 5)      /* set by dc_layout_select when HUD_BATTLE is not */
-#define HUD_ANY 0
+#define HUD_RACERS 8                    /* bits from here on: number of racers in a battle */
 
 typedef struct Row {
     u8 layout, engine;
     u8 layers;                          /* bit per DC_LAYER_* */
-    u8 hud;
     DcRegion region;
 } Row;
 
 #define L(layer) (1 << DC_LAYER_##layer)
 #define L_ALL 0x1f
-#define FULL_SCREEN { 0, 0, 256, 192, 0, 0, 2.5f, 2.5f, 0 }
+#define FULL_SCREEN { 0, 0, 256, 192, 0, 0, 2.5f, 2.5f }
 
 static const Row kRows[] = {
-    { LAYOUT_PLAIN, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+    { LAYOUT_PLAIN, MAIN, L_ALL, FULL_SCREEN },
 
-    { LAYOUT_NOTICE, SUB, L(BG0), HUD_ANY, FULL_SCREEN },
+    { LAYOUT_NOTICE, SUB, L(BG0), FULL_SCREEN },
 
     /* White page with the logo in its middle, where the main screen has the loading text. The page
      * colour fills the picture and the logo moves up. */
-    { LAYOUT_LOADING, SUB, L(BG3), HUD_ANY, { 0, 0, 8, 8, 0, 0, 80, 60, 0 } },
-    { LAYOUT_LOADING, SUB, L(BG3), HUD_ANY, { 40, 56, 216, 136, 144, 8, 2, 2, 0 } },
-    { LAYOUT_LOADING, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
+    { LAYOUT_LOADING, SUB, L(BG3), { 0, 0, 8, 8, 0, 0, 80, 60 } },
+    { LAYOUT_LOADING, SUB, L(BG3), { 40, 56, 216, 136, 144, 8, 2, 2 } },
+    { LAYOUT_LOADING, MAIN, L_ALL, FULL_SCREEN },
 
-    { LAYOUT_RACE, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
-    { LAYOUT_ARENA, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
-    { LAYOUT_RESULTS, MAIN, L_ALL, HUD_ANY, FULL_SCREEN },
-
-    /* The timer bar is as wide as the screen; its halves (race time, lap time) are stacked. They share
-     * the frame line at 128..130. The frame of the map begins right below and beside both bars. */
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 0, 0, 131, 27, 8, 390, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_RACE_TIMER, { 128, 0, 256, 27, 14, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_MISSION, { 0, 0, 194, 25, 8, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_MISSION, { 0, 0, 194, 25, 8, 430, 1.5f, 1.5f, 0 } },
-    { LAYOUT_ARENA, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
-    { LAYOUT_RACE, SUB, L(OBJ), HUD_BATTLE, { 0, 0, 52, 192, 559, 0, 1.4f, 1.4f, 0 } },
-
-    /* The whole map, up to 132 pixels wide and high with its lower right corner at (184, 166), see
-     * minimap.c; that of an arena is at (69..184, 50..166). Around it is room for the icons, but the
-     * health bar reaches to 43. */
-    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_NO_BATTLE, { 38, 31, 196, 176, 436, 291, 1.3f, 1.3f, 0 } },
-    { LAYOUT_RACE, SUB, L(BG2) | L(OBJ), HUD_BATTLE, { 44, 31, 196, 176, 443.8f, 291, 1.3f, 1.3f, 0 } },
-    { LAYOUT_ARENA, SUB, L(BG2) | L(OBJ), HUD_ANY, { 60, 38, 196, 176, 465, 300, 1.3f, 1.3f, 0 } },
+    { LAYOUT_RACE, MAIN, L_ALL, FULL_SCREEN },
+    { LAYOUT_ARENA, MAIN, L_ALL, FULL_SCREEN },
+    { LAYOUT_RESULTS, MAIN, L_ALL, FULL_SCREEN },
 
     /* The wide gap between the names and the times is left out. */
-    { LAYOUT_RESULTS, SUB, L(OBJ), HUD_ANY, { 12, 14, 52, 184, 460, 130, 1.25f, 1.25f, 0.5f } },
-    { LAYOUT_RESULTS, SUB, L(OBJ), HUD_ANY, { 150, 14, 244, 184, 510, 130, 1.25f, 1.25f, 0.5f } },
+    { LAYOUT_RESULTS, SUB, L(OBJ), { 12, 14, 52, 184, 460, 130, 1.25f, 1.25f, .shade = 0.5f } },
+    { LAYOUT_RESULTS, SUB, L(OBJ), { 150, 14, 244, 184, 510, 130, 1.25f, 1.25f, .shade = 0.5f } },
 };
 
 #define ROW_COUNT ((int)(sizeof kRows / sizeof kRows[0]))
 #define LAYERS_PER_ENGINE DC_LAYER_COUNT
-#define MAX_REGIONS 6
+#define MAX_REGIONS 18
 
 static DcRegion sRegions[2][LAYERS_PER_ENGINE][MAX_REGIONS];
 static u8 sRegionCount[2][LAYERS_PER_ENGINE];
 static s32 sCurrent = -1;               /* layout and elements the lists were made for */
 
-/* Two views of 640 x 240, one above the other. The car is in the middle of the lower half of a view
- * and the road ahead above it, so everything goes to the corners: item at the top left, position and
- * lap at the top right, times at the bottom left, map at the bottom right. y0 is the top of the view. */
-typedef struct HalfRow {
-    u8 layout;                          /* 0: both */
-    u8 engine, layer;                   /* layer of player 1 */
-    u8 hud;
-    DcRegion region;
-} HalfRow;
-
-static const HalfRow kHalf[] = {
-    { 0, MAIN, DC_LAYER_SPLIT_EFFECT, HUD_ANY, { 0, 0, 256, 192, 0, 0, 2.5f, 1.25f, 0 } },
-    { 0, MAIN, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 0, 0, 128, 192, 12, 8, 1.5f, 1.5f, 0 } },
-    { 0, MAIN, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 184, 6, 256, 192, 520, 8, 1.5f, 1.5f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 0, 0, 131, 27, 9, 160, 1.25f, 1.25f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_RACE_TIMER, { 128, 0, 256, 27, 12, 194, 1.25f, 1.25f, 0 } },
-    { 0, SUB, DC_LAYER_SPLIT_OBJ, HUD_BATTLE, { 0, 0, 52, 192, 12, 100, 0.7f, 0.7f, 0 } },
-    { LAYOUT_SPLIT, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 38, 32, 196, 176, 511, 122, 0.8f, 0.8f, 0 } },
-    { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_SPLIT_OBJ, HUD_ANY, { 60, 38, 196, 176, 529, 128, 0.8f, 0.8f, 0 } },
-    { LAYOUT_SPLIT, SUB, DC_LAYER_BG2, HUD_ANY, { 38, 32, 196, 176, 511, 122, 0.8f, 0.8f, 0 } },
-    { LAYOUT_SPLIT_ARENA, SUB, DC_LAYER_BG2, HUD_ANY, { 60, 38, 196, 176, 529, 128, 0.8f, 0.8f, 0 } },
-};
-
-static void add_region(int engine, int layer, const DcRegion *region, float down) {
+static void add_region(int engine, int layer, const DcRegion *region) {
     u8 *n = &sRegionCount[engine][layer];
-    if (*n >= MAX_REGIONS) return;
-    sRegions[engine][layer][*n] = *region;
-    sRegions[engine][layer][(*n)++].dy += down;
+    if (*n < MAX_REGIONS) sRegions[engine][layer][(*n)++] = *region;
 }
 
-static void add_halves(Layout layout, u32 hud) {
-    int i, player;
-    for (player = 0; player < 2; player++) {
-        for (i = 0; i < (int)(sizeof kHalf / sizeof kHalf[0]); i++) {
-            const HalfRow *row = &kHalf[i];
-            int layer = row->layer != DC_LAYER_BG2 ? row->layer + player : player ? DC_LAYER_MAP2 : DC_LAYER_BG2;
-            if ((row->layout && row->layout != layout) || (row->hud && !(row->hud & hud))) continue;
-            add_region(row->engine, layer, &row->region, player * 240.0f);
+/* --- HUD of a race ---
+ *
+ * Television sets hide the rim of the picture: what has to be read keeps these distances. One view
+ * and two views have the same elements in the same corners, two views at a smaller scale: item at
+ * the top left, position and lap at the top right, times or mission stars at the bottom left, map at
+ * the bottom right, health in a battle above the map.
+ *
+ * All panels are made of the frame of the race times, a bar of 252 x 24 pixels at (2, 5) with four
+ * cells: x 2..42 a label, ..127 digits, ..158 a label, ..254 digits. A panel takes its left end, as
+ * much of the middle as it needs and its right end; the pieces meet where the checker of the
+ * background goes on. The game loads this frame for mission stars and health too (HudMissionPanel,
+ * HudBattleHealth), where the original has bars that are open on the sides of the next screen edge. */
+#define SAFE_LEFT 24.0f
+#define SAFE_RIGHT 616.0f
+#define SAFE_TOP 20.0f
+#define SAFE_BOTTOM 20.0f               /* distance */
+
+#define BAR_X 2.0f                      /* the frame on the lower screen */
+#define BAR_Y 5.0f
+#define BAR_H 24.0f
+#define BAR_RIGHT 254.0f
+#define BAR_CUT 113.0f                  /* the left piece ends here, at a light square of the checker */
+
+typedef struct HudPlace {
+    int player;                         /* -1: one view */
+    float bottom;                       /* of the view */
+    float panel, map;                   /* scales */
+    float gap;                          /* between two panels */
+} HudPlace;
+
+static int obj_layer(const HudPlace *p) { return p->player < 0 ? DC_LAYER_OBJ : DC_LAYER_SPLIT_OBJ + p->player; }
+
+/* A rectangle of the lower screen, its corner at x, y of the picture. */
+static void add_piece(const HudPlace *p, u32 pick, float x0, float y0, float x1, float y1, float x, float y, float sx, float sy) {
+    DcRegion r = { x0, y0, x1, y1, x, y, sx, sy, .pick = pick };
+    add_region(SUB, obj_layer(p), &r);
+}
+
+/* The sprites with their centre in x0..x1, y0..y1, so that the point at_x, at_y comes to x, y. */
+static void add_whole(const HudPlace *p, u32 pick, float x0, float y0, float x1, float y1,
+                      float at_x, float at_y, float x, float y, float s) {
+    DcRegion r = { x0, y0, x1, y1, x - (at_x - x0) * s, y - (at_y - y0) * s, s, s, .pick = pick, .whole = 1 };
+    add_region(SUB, obj_layer(p), &r);
+}
+
+/* A frame of one line at y. right: where its right piece begins on the bar, at a light square. */
+static void add_bar(const HudPlace *p, float y, float right) {
+    float s = p->panel;
+    add_piece(p, DC_PICK_FRAME, BAR_X, BAR_Y, BAR_CUT, BAR_Y + BAR_H, SAFE_LEFT, y, s, s);
+    add_piece(p, DC_PICK_FRAME, right, BAR_Y, BAR_RIGHT, BAR_Y + BAR_H, SAFE_LEFT + (BAR_CUT - BAR_X) * s, y, s, s);
+}
+
+/* The labels and digits of the two times stand 125 pixels apart. */
+#define BEST_X 125.0f
+
+static void add_times(const HudPlace *p) {
+    float s = p->panel, best = p->bottom - BAR_H * s, time = best - p->gap - BAR_H * s;
+    add_bar(p, time, 241.0f);
+    add_bar(p, best, 241.0f);
+    add_whole(p, DC_PICK_TEXT, 0, 0, 126, 30, BAR_X, BAR_Y, SAFE_LEFT, time, s);
+    add_whole(p, DC_PICK_TEXT, 126, 0, 256, 30, BAR_X + BEST_X, BAR_Y, SAFE_LEFT, best, s);
+}
+
+/* Ten stars, x 51..190, in the middle of a cell that is longer than that of a time. */
+static void add_stars(const HudPlace *p) {
+    float s = p->panel, y = p->bottom - BAR_H * s;
+    add_bar(p, y, 177.0f);
+    add_whole(p, DC_PICK_TEXT, 0, 0, 48, 30, BAR_X + 3, BAR_Y - 1, SAFE_LEFT, y, s);
+    add_whole(p, DC_PICK_TEXT, 48, 0, 256, 30, BAR_X + 7, BAR_Y, SAFE_LEFT, y, s);
+}
+
+/* Health in a battle: the original has the faces one below the other over the whole height of the
+ * screen (see HudBattleHealth_ctor for their places). They move together in a frame of 42 pixels. */
+#define FACES_STEP 28.0f
+#define FACES_W 42.0f
+#define FACES_TOP_CUT 9.0f              /* end of the upper edge of the frame, lower edge from here */
+#define FACES_BOTTOM_CUT 23.0f
+
+static void add_faces(const HudPlace *p, int count) {
+    float s = p->panel, x = SAFE_RIGHT - FACES_W * s, y = SAFE_TOP, step = count < 6 ? FACES_STEP : 24.0f;
+    float inner = step * count, first = count == 6 ? 24.0f : 84.0f - 10.0f * count, every = count == 6 ? 29.0f : 82.0f - 9.0f * count;
+    float middle = y + (FACES_TOP_CUT - BAR_Y) * s, below = middle + inner * s;
+    int i;
+    add_piece(p, DC_PICK_FRAME, BAR_X, BAR_Y, 28, FACES_TOP_CUT, x, y, s, s);
+    add_piece(p, DC_PICK_FRAME, 238, BAR_Y, BAR_RIGHT, FACES_TOP_CUT, x + 26 * s, y, s, s);
+    add_piece(p, DC_PICK_FRAME, BAR_X, 13, 7, 19, x, middle, s, s * inner / 6.0f);
+    add_piece(p, DC_PICK_FRAME, 249, 13, BAR_RIGHT, 19, x + 37 * s, middle, s, s * inner / 6.0f);
+    add_piece(p, DC_PICK_FRAME, BAR_X, FACES_BOTTOM_CUT, 28, BAR_Y + BAR_H, x, below, s, s);
+    add_piece(p, DC_PICK_FRAME, 238, FACES_BOTTOM_CUT, BAR_RIGHT, BAR_Y + BAR_H, x + 26 * s, below, s, s);
+    /* four squares of 8 pixels side by side; the strip of the original has three whole ones and a half */
+    add_piece(p, DC_PICK_CHECKER, 219, 41, 243, 41 + inner, x + 5 * s, middle, s, s);
+    add_piece(p, DC_PICK_CHECKER, 227, 41, 235, 41 + inner, x + 29 * s, middle, s, s);
+    for (i = 0; i < count; i++) {
+        float at = first + every * i;
+        add_whole(p, DC_PICK_FACES, 0, at - every * 0.5f, 48, at + every * 0.5f, 24, at, x + 21 * s, middle + (i + 0.5f) * step * s, s);
+    }
+}
+
+/* The whole map with its lower right corner at (200, 176), see minimap.c, and room around it for the
+ * icons; that of an arena is a card at (69..184, 50..166) with the icons inside. */
+static void add_map(const HudPlace *p, BOOL arena) {
+    float s = p->map, right = arena ? 184.0f : 200.0f, bottom = arena ? 166.0f : 176.0f, room = arena ? 0.0f : 16.0f;
+    float x = SAFE_RIGHT - room * s, y = p->bottom - room * s;
+    DcRegion r = { right - 140, bottom - 140, right + 8, bottom + 8, x - 140 * s, y - 140 * s, s, s };
+    add_region(SUB, p->player == 1 ? DC_LAYER_MAP2 : DC_LAYER_BG2, &r);
+    add_whole(p, DC_PICK_MAP, 0, 0, 256, 192, right, bottom, x, y, s);
+}
+
+static void add_hud(Layout layout, u32 hud) {
+    static const HudPlace kPlaces[3] = {
+        { -1, 480.0f - SAFE_BOTTOM, 1.5f, 1.3f, 6.0f },
+        { 0, 240.0f - SAFE_BOTTOM, 1.25f, 0.8f, 5.0f },
+        { 1, 480.0f - SAFE_BOTTOM, 1.25f, 0.8f, 5.0f },
+    };
+    BOOL split = layout == LAYOUT_SPLIT || layout == LAYOUT_SPLIT_ARENA;
+    int i;
+    for (i = split ? 1 : 0; i < (split ? 3 : 1); i++) {
+        const HudPlace *p = &kPlaces[i];
+        if (hud & HUD_RACE_TIMER) add_times(p);
+        if (hud & HUD_MISSION) add_stars(p);
+        if (hud & HUD_BATTLE) add_faces(p, (int)(hud >> HUD_RACERS));
+        add_map(p, layout == LAYOUT_ARENA || layout == LAYOUT_SPLIT_ARENA);
+        if (split) {
+            /* The sprites of the upper screen: item, position and lap. */
+            float top = p->player * 240.0f;
+            DcRegion effect = { 0, 0, 256, 192, 0, top, 2.5f, 1.25f };
+            DcRegion item = { 0, 0, 128, 192, 10, top + 8, 1.5f, 1.5f }, place = { 128, 0, 256, 192, 439, top - 2, 1.5f, 1.5f };
+            add_region(MAIN, DC_LAYER_SPLIT_EFFECT + p->player, &effect);
+            add_region(MAIN, DC_LAYER_SPLIT_OBJ + p->player, &item);
+            add_region(MAIN, DC_LAYER_SPLIT_OBJ + p->player, &place);
         }
     }
+}
+
+u32 dc_layout_kind(int engine, int x, int y, int w, int h) {
+    s32 layout = sCurrent >> 16;
+    float cx = x + w * 0.5f, cy = y + h * 0.5f;
+    if (engine != SUB || layout < LAYOUT_RACE || layout == LAYOUT_RESULTS || layout == LAYOUT_PAUSED) return DC_PICK_ALL;
+    if ((y == 5 && h == 16) || (y == 21 && h == 8)) return DC_PICK_FRAME;
+    if (cy < 28.0f) return DC_PICK_TEXT;
+    if (sCurrent & HUD_BATTLE) {
+        if (cx < 48.0f) return DC_PICK_FACES;
+        if (cx >= 217.0f) return DC_PICK_CHECKER;
+    }
+    return DC_PICK_MAP;
 }
 
 static void make_lists(Layout layout, u32 hud) {
@@ -171,12 +262,13 @@ static void make_lists(Layout layout, u32 hud) {
     sCurrent = key;
     for (engine = 0; engine < 2; engine++)
         for (layer = 0; layer < LAYERS_PER_ENGINE; layer++) sRegionCount[engine][layer] = 0;
-    if (layout == LAYOUT_SPLIT || layout == LAYOUT_SPLIT_ARENA) add_halves(layout, hud);
+    if (layout == LAYOUT_RACE || layout == LAYOUT_ARENA || layout == LAYOUT_SPLIT || layout == LAYOUT_SPLIT_ARENA)
+        add_hud(layout, hud);
     for (i = 0; i < ROW_COUNT; i++) {
         const Row *row = &kRows[i];
-        if (row->layout != layout || (row->hud && !(row->hud & hud))) continue;
+        if (row->layout != layout) continue;
         for (layer = 0; layer < LAYERS_PER_ENGINE; layer++) {
-            if (row->layers >> layer & 1) add_region(row->engine, layer, &row->region, 0.0f);
+            if (row->layers >> layer & 1) add_region(row->engine, layer, &row->region);
         }
     }
 }
@@ -215,7 +307,7 @@ int dc_layout_select(void) {
                 layout = layout == LAYOUT_ARENA ? LAYOUT_SPLIT_ARENA : LAYOUT_SPLIT;
             for (i = 0; i < h->elementCount; i++)
                 if (h->elements[i] != NULL) hud |= h->elements[i]->mask & (HUD_RACE_TIMER | HUD_BATTLE | HUD_MISSION);
-            if (!(hud & HUD_BATTLE)) hud |= HUD_NO_BATTLE;
+            if (hud & HUD_BATTLE) hud |= (u32)gRace->racerCount << HUD_RACERS;
         }
     }
     make_lists(layout, hud);

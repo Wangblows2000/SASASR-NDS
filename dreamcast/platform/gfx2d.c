@@ -155,7 +155,8 @@ static void emit(const Style *s, const Corner *c, int n) {
 
 /* A rectangle for the PVR: left and right, top and bottom, each with its texture coordinate. */
 typedef struct { float x0, x1, y0, y1, u0, u1, v0, v1; } Rect;
-static Rect sLastRect;              /* the last one of emit_part */
+#define KEPT_RECTS 4
+static Rect sRects[KEPT_RECTS];     /* the last ones of emit_part, from index 0 on for each sprite */
 static u32 sRectCount;
 
 static inline void put_rect(const Style *s, const Rect *q) {
@@ -179,7 +180,7 @@ static inline void put_rect(const Style *s, const Rect *q) {
 
 /* The part from l, t to e, b of the screen of the DS. */
 static void emit_part(const Style *s, const Map *map, float l, float t, float e, float b, const DcRegion *r) {
-    Rect *q = &sLastRect;
+    Rect *q = &sRects[sRectCount & (KEPT_RECTS - 1)];
     q->x0 = r->dx + (l - r->x0) * r->sx; q->x1 = r->dx + (e - r->x0) * r->sx;
     q->y0 = r->dy + (t - r->y0) * r->sy + GFX_TOP; q->y1 = r->dy + (b - r->y0) * r->sy + GFX_TOP;
     if (map->uy == 0.0f && map->vx == 0.0f) {
@@ -222,8 +223,8 @@ static bool draw_rect(int engine, u32 layer_bit, const Style *s, const Map *map,
     for (int i = 0; i < sCellCount[engine]; i++) {
         const Cell *w = &sCells[engine][i];
         if (!(w->layers & layer_bit)) continue;
-        float l = maxf(maxf(x0, w->x0), r->x0), t = maxf(maxf(y0, w->y0), r->y0);
-        float e = minf(minf(x1, w->x1), r->x1), b = minf(minf(y1, w->y1), r->y1);
+        float l = maxf(x0, w->x0), t = maxf(y0, w->y0), e = minf(x1, w->x1), b = minf(y1, w->y1);
+        if (!r->whole) l = maxf(l, r->x0), t = maxf(t, r->y0), e = minf(e, r->x1), b = minf(b, r->y1);
         if (l >= e || t >= b) continue;
         if (!bounded) { emit_part(s, map, l, t, e, b, r); any = true; continue; }
         Corner c[2][8] = { { { l, t }, { e, t }, { e, b }, { l, b } } };
@@ -777,7 +778,21 @@ static ObjLayout obj_layout(int engine, u32 a0, u32 a2, int w) {
     return o;
 }
 
-static void build_sprite(Sprite *s, const ObjLayout *o, u32 pal) {
+/* The same picture with every pixel twice as wide and high. Filtered at a scale between 1 and 2 it keeps all
+ * strokes equally thick, which the plain one does not. */
+static void store_doubled(pvr_ptr_t vram, const u16 *px, int w, int h) {
+    static u16 line[8 * 128] __attribute__((aligned(32)));
+    for (int ty = 0; ty < h / 4; ty++) {
+        for (int y = 0; y < 8; y++) {
+            const u16 *src = px + ((ty * 8 + y) >> 1) * w;
+            u16 *out = line + y * w * 2;
+            for (int x = 0; x < w; x++) out[x * 2] = out[x * 2 + 1] = src[x];
+        }
+        store_row(vram, line, ty, w * 2, h * 2);
+    }
+}
+
+static void build_sprite(Sprite *s, const ObjLayout *o, u32 pal, bool doubled) {
     static u16 px[64 * 64] __attribute__((aligned(32)));
     const u8 *mem = dc_vram_obj[s->engine];
     const u16 *colors = dc_pal_obj[s->engine] + (o->bpp8 || o->bitmap ? 0 : pal * 16);
@@ -804,7 +819,13 @@ static void build_sprite(Sprite *s, const ObjLayout *o, u32 pal) {
     }
     for (int y = 0; y < h; y++)
         fill_edges(y ? px + (y - 1) * w : NULL, px + y * w, y + 1 < h ? px + (y + 1) * w : NULL, w);
-    for (int ty = 0; ty < h / 8; ty++) store_row(s->vram, px + ty * 8 * w, ty, w, h);
+    if (doubled) {
+        store_doubled(s->vram, px, w, h);
+        w *= 2;
+        h *= 2;
+    } else {
+        for (int ty = 0; ty < h / 8; ty++) store_row(s->vram, px + ty * 8 * w, ty, w, h);
+    }
     texture_header(&s->hdr, s->vram, w, h, PVR_TXRFMT_ARGB1555 | PVR_TXRFMT_TWIDDLED, true);
 }
 
@@ -829,13 +850,13 @@ static const HiresTex *__attribute__((noinline)) enlarged_sprite(int engine, con
     return hires_find(&k);
 }
 
-static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
+static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h, bool doubled) {
     u32 disp = REG32(engine, 0);
     u32 mode = (disp >> 4 & 7) | (disp >> 20 & 7) << 3;     /* mapping */
     bool bitmap = (a0 >> 10 & 3) == 3, bpp8 = a0 >> 13 & 1;
     u32 pal = bitmap || bpp8 ? 0 : a2 >> 12;
     u32 key = (a2 & 0x3ff) | pal << 10 | (a0 >> 14) << 14 | (a1 >> 14) << 16 | (u32)bpp8 << 18
-        | (u32)bitmap << 19 | mode << 20 | (u32)engine << 26;
+        | (u32)bitmap << 19 | mode << 20 | (u32)engine << 26 | (u32)doubled << 27;
     Sprite *s = sHash[hash_of(key)];
     while (s && s->key != key) s = s->next;
     if (s && s->checked != dc_vram_stamp && sprite_changed(s)) {
@@ -845,7 +866,7 @@ static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
     if (!s) {
         ObjLayout o = obj_layout(engine, a0, a2, w);
         const HiresTex *t = hires_on ? enlarged_sprite(engine, &o, pal, w, h) : NULL;
-        s = new_sprite(!t ? w * h * 2 : t->copy ? t->bytes : 0);
+        s = new_sprite(!t ? w * h * (doubled ? 8 : 2) : t->copy ? t->bytes : 0);
         if (!s) return NULL;
         s->engine = engine;
         s->w = w;
@@ -856,7 +877,7 @@ static Sprite *get_sprite(int engine, u32 a0, u32 a1, u32 a2, int w, int h) {
         if (t) {
             enlarged_header(&s->hdr, t, s->vram, true);
             s->rows = o.bitmap ? 0 : o.bpp8 ? 0xffff : 1u << pal;
-        } else build_sprite(s, &o, pal);
+        } else build_sprite(s, &o, pal, doubled);
         s->key = key;
         s->next = sHash[hash_of(key)];
         sHash[hash_of(key)] = s;
@@ -901,8 +922,8 @@ typedef struct {
     u32 a01, a2, env, key;          /* key: of the sprite then */
     Sprite *s;                      /* NULL: nothing to draw */
     u32 argb, oargb;
-    u8 list, blend_src, blend_dst, valid;
-    Rect rect;
+    u8 list, blend_src, blend_dst, rects;       /* rects: 0 not valid, else their number + 1 */
+    Rect rect[KEPT_RECTS];
 } __attribute__((aligned(32))) Kept;
 #define KEPT_MAX 256
 static Kept sKept[KEPT_MAX];
@@ -921,7 +942,7 @@ static bool draw_kept(const Kept *k) {
     s->checked = dc_vram_stamp;
     s->used_frame = sFrame;
     Style style = { k->list, &s->hdr, k->blend_src, k->blend_dst, k->argb, k->oargb };
-    put_rect(&style, &k->rect);
+    for (int i = 0; i < k->rects - 1; i++) put_rect(&style, &k->rect[i]);
     return true;
 }
 
@@ -960,7 +981,7 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
         u32 mode = a0 >> 10 & 3, shape = a0 >> 14, a01 = a0 | a1 << 16;
         Kept *kept = &sKept[sKeptAt < KEPT_MAX - 1 ? sKeptAt++ : KEPT_MAX - 1];
         __builtin_prefetch(kept + 1);
-        if (kept->a01 == a01 && kept->a2 == a2 && kept->env == env && kept->valid && draw_kept(kept)) continue;
+        if (kept->a01 == a01 && kept->a2 == a2 && kept->env == env && kept->rects && draw_kept(kept)) continue;
         int w = kSize[shape][a1 >> 14][0], h = kSize[shape][a1 >> 14][1];
         int bw = w, bh = h;                             /* the box on the screen */
         if (affine && a0 & 0x200) bw *= 2, bh *= 2;
@@ -977,17 +998,22 @@ static void draw_sprites(int engine, u32 priority, bool behind, int layer, const
             if (mixed < 8) mixed_index[mixed++] = (u8)i;
         }
 
+        u32 kind = dc_layout_kind(engine, x, y, bw, bh);
         bool keep = !affine && !twice && !shades && mode != 1;
-        u32 before = sRectCount;
+        sRectCount = 0;
 again:;
         Sprite *s = NULL;
         Style style = { .list = behind ? PVR_LIST_PT_POLY : PVR_LIST_TR_POLY };
         Map m = { 0 };
         for (int k = 0; k < count; k++) {
             const DcRegion *r = &regions[k];
-            if (x + bw <= r->x0 || x >= r->x1 || y + bh <= r->y0 || y >= r->y1) continue;
+            if (r->pick && r->pick != kind) continue;
+            if (r->whole) {
+                float cx = x + bw * 0.5f, cy = y + bh * 0.5f;
+                if (cx < r->x0 || cx >= r->x1 || cy < r->y0 || cy >= r->y1) continue;
+            } else if (x + bw <= r->x0 || x >= r->x1 || y + bh <= r->y0 || y >= r->y1) continue;
             if (!s) {
-                s = get_sprite(engine, a0, a1, a2, w, h);
+                s = get_sprite(engine, a0, a1, a2, w, h, r->sx > 1.0f && r->sx < 2.0f);
                 if (!s) { keep = false; break; }     /* no texture memory: try again */
                 style.hdr = &s->hdr;
                 float iw = 1.0f / w, ih = 1.0f / h;
@@ -1025,9 +1051,10 @@ again:;
             y -= 256;
             goto again;
         }
-        if (keep && sRectCount - before < 2) {
-            *kept = (Kept){ a01, a2, env, s ? s->key : 0, sRectCount == before ? NULL : s, style.argb, style.oargb,
-                            style.list, style.blend_src, style.blend_dst, true, sLastRect };
+        if (keep && sRectCount <= KEPT_RECTS) {
+            *kept = (Kept){ a01, a2, env, s ? s->key : 0, sRectCount ? s : NULL, style.argb, style.oargb,
+                            style.list, style.blend_src, style.blend_dst, sRectCount + 1 };
+            memcpy(kept->rect, sRects, sRectCount * sizeof(Rect));
         }
     }
 }
