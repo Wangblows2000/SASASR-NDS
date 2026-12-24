@@ -4,8 +4,10 @@
   sweep.py [--out DIR] [tracks] [missions] [split] [NAME ...]     default: tracks and missions
   NAME: t0-t26 one track, m1-m56 one mission, s0-s26 one track with two players
 
-"split" runs a few tracks with two players who both drive themselves, for 1500 frames with six pictures in one. The lobby is opened once through the menus,
-which needs a memory card with a licence: --vmu FILE (T0000_vmu_save_A1.bin of an earlier run).
+"split" runs all tracks with two players who both drive themselves, for 1500 frames with six pictures in one.
+The lobby is opened once through the menus, which needs a memory card with a licence: --vmu FILE
+(T0000_vmu_save_A1.bin of an earlier run). It ends at once when the lobby is not open, and a race with
+only one view counts as a fault.
 
 Tracks run 600 race frames with 6 racers and --auto, missions 200 frames. Every character drives at
 least once as racer 0. One emulator at a time; all runs start from one emulator state, which is made
@@ -38,7 +40,7 @@ def options(name):
     return ["--track", str(n), "--char", chars, "--racers", "6"], 600
 
 
-LOBBY = "wait:1600 press:START wait:420 press:B wait:200 press:B wait:200 press:DOWN wait:20 press:B wait:200 press:B wait:240 shot:lobby save:9"
+LOBBY = "wait:1600 press:START wait:420 press:B wait:200 press:B wait:200 press:DOWN wait:20 press:B wait:200 press:B wait:240 shot:lobby peek:*data_027e018c+0x28 save:9"   # NetManager.link: a game with a friend is open
 
 
 def open_lobby(work, vmu):
@@ -49,9 +51,13 @@ def open_lobby(work, vmu):
         shutil.copy(vmu, data / "T0000_vmu_save_A1.bin")
     r = subprocess.run([sys.executable, ROOT / "dreamcast/tools/play.py", "--out", work, "--timeout", "280", *LOBBY.split()],
                        capture_output=True, text=True)
-    if "save 9" not in r.stdout:
-        sys.exit("the lobby was not reached\n" + r.stdout)
-    shutil.copy(work / "lobby.png", work.parent / "lobby.png")
+    if (work / "lobby.png").exists():
+        shutil.copy(work / "lobby.png", work.parent / "lobby.png")
+    link = re.search(r"^peek \*data_027e018c\S* frame \d+: (\w+)", r.stdout, re.M)
+    if "save 9" not in r.stdout or not link or not 0x8c000000 <= int(link[1], 16) < 0x8d000000:
+        (work / "state_of").unlink(missing_ok=True)
+        sys.exit(f"the lobby of the two-player game was not reached (see {work.parent / 'lobby.png'}); "
+                 + (f"does {vmu} hold a licence?" if vmu else "it needs a card with a licence: --vmu FILE") + "\n" + r.stdout)
 
 
 def sheet(files, to):
@@ -80,6 +86,8 @@ def run(name, out, vmu=None):
     drive = [x for n in many[:-1] for x in (f"atleast:*gRace+0x7a8:{n}:{frames * 3 + 600}", f"shot:at{n}")]
     cmd = [sys.executable, RACE, *opt, "--auto", "--out", work, "--timeout", "200", *(["--reuse"] if reuse else []), *drive,
            f"atleast:*gRace+0x7a8:{frames}:{frames * 3 + 600}", "shot:end", "peek:*gRace+0x7a8", "peek:dc_list_most:3"]
+    if name[0] == "s":
+        cmd += ["peek:dc_split", "peek:*dc_split"]
     start = time.time()
     r = subprocess.run(list(map(str, cmd)), capture_output=True, text=True)
     con = work / "console.txt"
@@ -91,6 +99,10 @@ def run(name, out, vmu=None):
     if re.search(r"^done", text, re.M):     # the emulator itself may crash while it is being closed
         text = re.sub(r"\n[^\n]*(?:SIGSEGV|Fatal error : segfault|on X server)[^\n]*", "", text)
     faults = list(dict.fromkeys(m[0].strip()[:150] for m in re.finditer(FAULTS, text)))
+    if name[0] == "s":
+        views = [int(v, 16) for v in re.findall(r"^peek \*?dc_split frame \d+: (\w+)", text, re.M)]
+        if len(views) < 2 or not views[0] or not views[1] & 255:
+            faults.append("not a race with two views")
     pic = work / "end.png"
     if not pic.exists():
         faults.append("no picture")
@@ -114,7 +126,7 @@ def main():
     names = []
     for n in a.names:
         names += {"tracks": [f"t{i}" for i in range(27)], "missions": [f"m{i}" for i in range(1, 57)],
-                  "split": ["s0", "s6", "s13", "s20", "s25"]}.get(n, [n])
+                  "split": [f"s{i}" for i in range(27)]}.get(n, [n])
     bad = [n for n in names if not run(n, out, a.vmu)]
     print(f"{len(names) - len(bad)} of {len(names)} without faults", *bad)
     sys.exit(bool(bad))
