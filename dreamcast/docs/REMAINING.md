@@ -41,4 +41,12 @@ two-player race, and both CDI images as far as the name entry. Still open:
 - The last review of the menu pictures gave a list of small possible faults that was not worked through.
 - The first CDI images did not start on a real console (it opened its CD player). Their session record named the
   data session as plain CD-ROM instead of CD-ROM XA. `make_disc.py --cdi` now writes the image with `cdi4dc`
-  (build https://github.com/Kazade/img4dc, put it in the path or name it in `CDI4DC`). To be confirmed on a console.
+  (build https://github.com/Kazade/img4dc, put it in the path or name it in `CDI4DC`). Confirmed: the console
+  starts the disc as a game.
+- With those images (v2) a real console stayed at a black screen. The cause is not known; it does not happen in the
+  emulator. Looked for there without a finding: unaligned accesses (8 bytes too), illegal delay slots, use of the
+  rest of a line after `movca.l`, accesses outside main memory and the devices, leftovers in main and video memory at
+  power-on, TV and RGB cable, 50 and 60 Hz. Changed: every line of a vertex list is written back before its
+  transfer. `boot.c` now shows the start-up step ("LOADING 4/9"), the registers after an exception or
+  `arch_panic`, and where the main thread waits after 25 seconds without a picture. A blue border and nothing else
+  means that KOS did not reach its video set-up. The next report from a console should name what is on the screen.

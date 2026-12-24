@@ -449,7 +449,10 @@ static void wait_for_disc(void)
 {
     static const char kText[] = "PLEASE INSERT THE GAME DISC";
     bfont_draw_str(vram_s + 640 * 228 + (640 - 12 * (sizeof kText - 1)) / 2, 640, true, kText);
-    while (!index_disc()) thd_sleep(300);
+    while (!index_disc()) {
+        dc_boot_alive();
+        thd_sleep(300);
+    }
     vid_clear(0, 0, 0);
 }
 

@@ -34,6 +34,11 @@ extern volatile u32 dc_vblank_count;
 /* Depth (1/w, larger is nearer) ranges on the PVR: 3D uses (0,1]; 2D layers use DC_Z_2D and up. */
 #define DC_Z_2D 100.0f
 
+/* --- start-up messages (boot.c) ---------------------------------------------------------------- */
+void dc_boot_begin(void);
+void dc_boot_step(const char *name); /* what is started next */
+void dc_boot_alive(void);            /* there is a reason to show no new picture */
+
 /* --- 3D (gfx3d.c) ----------------------------------------------------------------------------- */
 void gfx3d_init(void);
 void gfx3d_frame_begin(void);

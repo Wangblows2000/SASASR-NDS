@@ -34,17 +34,27 @@ int main(int argc, char **argv)
     (void)argc;
     (void)argv;
     dc_video_init();
+    dc_boot_begin();
+    dc_boot_step("GRAPHICS");
     gfx3d_init();
     gfx2d_init();
     input_init();
+    dc_boot_step("MEMORY");
     NitroStartUp();
+    dc_boot_step("SOUND");
     snd_init_dc();
+    dc_boot_step("DISC");
     FS_Init(0);
+    dc_boot_step("VMU");
     vmu_screen_init();
+    dc_boot_step("SAVE");
     save_init();
+    dc_boot_step("FONT");
     notice_init();
+    dc_boot_step("CARD");
     notice_at_start();
     if (dc_was_restarted()) dc_skip_intro();
+    dc_boot_step("GAME");
     for (size_t i = 0; i < sizeof kStaticInit / sizeof kStaticInit[0]; i++) {
         kStaticInit[i]();
     }
