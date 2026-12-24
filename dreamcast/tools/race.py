@@ -129,7 +129,8 @@ def steps(a):
         s += [g(0xb24 + i * 4, 1 if i > a.two or a.auto and not a.two else 0), g(0xb44 + i * 4, chars[i]), g(0xb64 + i * 4, i if a.two else 0)]
     s += [f"pokeb:*gGameData+0xbcf:{int(a.intro)}", f"pokeb:*gGameData+0xbd0:0"]
     s += extra
-    s += [f"poke:gRandom:{a.seed}", "poke:gRandom+4:0"]
+    # the second generator only decides on looks (a racer's gesture, some traps, the sound of a pickup)
+    s += [x for g in ("gRandom", "data_0211514c") for x in (f"poke:{g}:{a.seed}", f"poke:{g}+4:0")]
     s += ["poke:gMainLoop+16:3", "pokeb:gMainLoop+2:1", "until:gMainLoop+12:3", "atleast:*gRace+0x7a8:1"]
     if a.two and a.auto:
         s += ["drive:0", "drive:1"]
