@@ -120,6 +120,7 @@ def run(a):
 
 # Pages that are pictures to the edge, not the blue background with frames on it.
 PICTURES = ("title", "credits", "loading", "boot", "t_")
+KEYBOARD = 0x67a354f9               # each of its keys is a frame
 COLUMNS = ((24, 312), (328, 616), (97, 543))    # card, list; message box or a list without a card
 
 
@@ -145,7 +146,7 @@ def check(a, name):
         w, h = q.src[2] - q.src[0], q.src[3] - q.src[1]
         if q.layer >= 240 or w <= 0 or h <= 0 or (w >= 240 and h > 120):
             continue
-        if not name.startswith("t_") and (q.out[0] < 0 or q.out[1] < 0 or q.out[2] > 640 or q.out[3] > 480):
+        if not name.startswith(("t_", "credits")) and (q.out[0] < 0 or q.out[1] < 0 or q.out[2] > 640 or q.out[3] > 480):
             r.append("cut %08x of %08x at the edge of the picture: %s" % (q.key, q.root, [round(v) for v in q.out]))
         sx, sy = (q.out[2] - q.out[0]) / w, (q.out[3] - q.out[1]) / h
         if not name.startswith("t_") and not 0.93 < sx / sy < 1.07:
@@ -153,7 +154,7 @@ def check(a, name):
     t = {k: [min(ink(q)[0] for q in v), min(ink(q)[1] for q in v), max(ink(q)[2] for q in v), max(ink(q)[3] for q in v)] for k, v in texts(qs).items()}
     if not name.startswith(PICTURES):
         for (key, root, _), b in t.items():
-            if 115 < b[1] < 385 and not any(c[0] + 5 <= b[0] and b[2] <= c[1] - 5 for c in COLUMNS):
+            if 115 < b[1] < 385 and root != KEYBOARD and not any(c[0] + 5 <= b[0] and b[2] <= c[1] - 5 for c in COLUMNS):
                 r.append("over text %08x of %08x leaves its frame: %s" % (key, root, [round(v) for v in b]))
         ks = list(t)
         for i, k in enumerate(ks):

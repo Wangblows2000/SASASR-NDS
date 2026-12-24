@@ -363,6 +363,7 @@ static Place sFrames[FRAME_COUNT], sOther[COLUMN_COUNT];
 #define BUTTON_OK 0xdf2fd7b4            /* the pictures of the buttons in front of them */
 #define BUTTON_HINT_RIGHT 0xd407420e
 #define TEXT_DELETE 0xdbc8cdbf          /* key of the name entry: higher than its neighbours, an accent would touch the key above */
+#define GROUP_STANDINGS 0xef78218e
 #define PAD_LEFT 0x49a1305d             /* half of the pad on the controls page */
 #define GROUP_TITLE 0xd9eec602
 #define GROUP_TITLE_2 0xba26571f        /* second line */
@@ -459,6 +460,8 @@ void dc_ui_begin(int list, int merged) {
 #define TEXT_INSET 9.0f
 static float inset(const UiObject *leaf, const UiObject *root) {
     float x = leaf->current.x / 16.0f, scale = root->current.scaleX / 4096.0f;
+    /* The signs for a gained or lost position stood beside the table, where the list is now. */
+    if (root->mapNode.key == GROUP_STANDINGS && x >= 236.0f) return -75.0f * scale;
     if (sList != 1 || (const UiObject *)leaf->parent != root || root->mapNode.key == GROUP_TITLE || root->mapNode.key == GROUP_TITLE_2) return 0.0f;
     if (sText) return x >= 4.0f && x < TEXT_INSET ? (TEXT_INSET - x) * scale : 0.0f;
     return leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f ? (0.3f - x) * scale : 0.0f;
