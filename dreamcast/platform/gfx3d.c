@@ -194,6 +194,15 @@ static void mtx_pop(s32 n) {
 bool gfx3d_menu;
 static float sMenuEnd = 480.0f;
 
+/* A page is put together from two screens: their old edges cut nothing. */
+static void __attribute__((noinline, cold)) menu_limits(void) {
+    const float far = 2048.0f, end = GFX_TOP + sMenuEnd;
+    ge.lim[0] = 0.0f; ge.lim[1] = 640.0f; ge.lim[2] = GFX_TOP; ge.lim[3] = end;
+    ge.cut[0] = -far; ge.cut[1] = 640.0f + far;
+    ge.cut[2] = GFX_TOP - far;
+    ge.cut[3] = sMenuEnd < 480.0f ? end : end + far;
+}
+
 static void update_view(void) {
     static Mat4 port;
     float sx = ge.out_w * (1.0f / 256.0f), sy = ge.out_h * (1.0f / 192.0f);
@@ -213,17 +222,14 @@ static void update_view(void) {
     mtx_mul(ge.view, ge.proj, port);
 
     t += GFX_TOP; b += GFX_TOP;
-    if (gfx3d_menu) {       /* a page is put together from two screens: their old edges cut nothing */
-        l = 0.0f; r = 640.0f;
-        t = GFX_TOP; b = GFX_TOP + sMenuEnd;
-    }
     ge.lim[0] = l; ge.lim[1] = r; ge.lim[2] = t; ge.lim[3] = b;
-    memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* The hardware clips at the edge of the picture; only inner edges need geometric clipping. */
     ge.cut[0] = l > 0.5f ? l : l - far;
     ge.cut[1] = r < 639.5f ? r : r + far;
     ge.cut[2] = t > ge.row[0] + 0.5f ? t : t - far;
     ge.cut[3] = b < ge.row[1] - 0.5f ? b : b + far;
+    if (gfx3d_menu) menu_limits();
+    memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* Lengths of the normals of the six planes for vertices in 1/4096 units, as in gfx3d_draw.c. */
     for (int i = 0; i < 6; i++) {
         float n[3];

@@ -408,9 +408,14 @@ static void set_view(float x, float y, float scale, float down) {
     gfx3d_set_viewport(x, y, 256.0f * scale, 192.0f * down);
 }
 
-static void set_place(const Place *p) {
+static void __attribute__((noinline, cold)) set_menu_place(const Place *p) {
     gfx3d_set_menu_end(p == &kCredits ? CREDITS_END : 480.0f);
     set_view(p->x + sShift * p->scale, p->y + sDrop * p->scale, p->scale, p->down > 0.0f ? p->down : p->scale);
+}
+
+static void set_place(const Place *p) {
+    if (sMerged == MERGED) set_menu_place(p);
+    else set_view(p->x, p->y, p->scale, p->scale);
 }
 
 static void fit(Place *p, const Frame *f) {
@@ -452,6 +457,7 @@ void dc_ui_begin(int list, int merged) {
     sPlaced = 0;
     sFrame = NULL;
     sRoot = NULL;
+    sShift = sDrop = 0.0f;
     set_place(&kFull);
 }
 
@@ -467,23 +473,26 @@ static float inset(const UiObject *leaf, const UiObject *root) {
     return leaf->vtable == (void *)UiTexture_vtable && x > -12.5f && x < -7.5f ? (0.3f - x) * scale : 0.0f;
 }
 
-/* Called before an object is drawn. */
-void dc_ui_object(const struct UiObject *object) {
+/* The part of dc_ui_object for the menus. Apart from it, so that a race does not carry it through the cache. */
+static void __attribute__((noinline, cold)) menu_object(const UiObject *leaf, const UiObject *root) {
     int i;
-    const UiObject *leaf = object;
-    while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
     sLeaf = leaf->mapNode.key;
     sText = leaf->vtable == (void *)UiText_vtable;
-    sShift = sMerged == MERGED && leaf != object ? inset(leaf, object) : 0.0f;
+    sShift = sLeaf == PAD_LEFT ? 0.4f : leaf != root ? inset(leaf, root) : 0.0f;    /* 0.4 closes the seam in the middle */
     sDrop = sLeaf == TEXT_DELETE ? 1.5f : 0.0f;
-    if (sLeaf == PAD_LEFT) sShift = 0.4f;   /* closes the seam in the middle */
-    if (object == sRoot) return;
-    sRoot = object;
-    sObject = object->mapNode.key;
-    if (sMerged != MERGED) return;
+    if (root == sRoot) return;
+    sRoot = root;
     sFrame = &sOther[sList != 0 ? CARD : sAlone ? SOLE : LIST];
     for (i = 0; i < FRAME_COUNT; i++)
         if (kFrames[i].group == sObject) sFrame = &sFrames[i];
+}
+
+/* Called before an object is drawn. */
+void dc_ui_object(const struct UiObject *object) {
+    const UiObject *leaf = object;
+    while (object->parent != NULL) object = (const UiObject *)object->parent;   /* starts with its UiObject */
+    sObject = object->mapNode.key;
+    if (sMerged == MERGED) menu_object(leaf, object);
 }
 
 void dc_ui_begin_half(int player) {
@@ -496,6 +505,7 @@ int dc_ui_continue(void) {
 
 void dc_ui_end(void) {
     sListsDrawn++;
+    sShift = sDrop = 0.0f;
     set_place(&kFull);
 }
 

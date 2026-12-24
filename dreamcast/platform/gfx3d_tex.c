@@ -444,6 +444,8 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
         if (!evict_one()) { free(e); return NULL; }
     e->kind = decode(&s, (u16 *)sStage);
     if (e->grow) double_texels((u16 *)sStage, bytes / 8);
+    /* Pages of the menus: cut-outs are blended, so that filtering gives them smooth edges. */
+    if (gfx3d_menu && e->kind == TK_CUTOUT) e->kind = TK_ALPHA;
     pvr_txr_load(sStage, e->vram, bytes);
 
     pvr_poly_hdr_mode3_t m = {
