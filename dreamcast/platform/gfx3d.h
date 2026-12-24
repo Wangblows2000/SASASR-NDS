@@ -10,8 +10,11 @@
  * opaque, punch-through and translucent polygons can be mixed freely. */
 enum { GL_OP, GL_PT, GL_TR, GL_COUNT };
 
-/* The picture begins in this line of the frame buffer (see video.c). Add it to every y for the PVR. */
-#define GFX_TOP 16
+/* The picture begins in this line of the frame buffer. Add it to every y for the PVR. With 16 the edge between
+ * two views would lie between two rows of tiles, but the picture would take 16 rows. The tile accelerator is only
+ * known to work with 15 (480 lines). */
+#define GFX_TOP 0
+#define GFX_ROWS ((480 + 2 * GFX_TOP) / 32)     /* rows of tiles */
 
 typedef struct {
     u8 *p;      /* next free byte, 32-byte aligned */
@@ -223,7 +226,7 @@ extern u32 gfx3d_list_full;                     /* bit for each list that had no
 extern u32 gfx3d_hdr_serial;                    /* changes when finished headers become invalid */
 void gfx3d_draw_frame_begin(void);
 extern bool gfx3d_menu;
-void gfx3d_clip_rows(int first, int end);       /* rows of 32 lines that the PVR draws polygons in; 0, 16: no limit */
+void gfx3d_clip_rows(int first, int end);       /* rows of 32 lines that the PVR draws polygons in; 0, GFX_ROWS: no limit */
 void gfx3d_apply_fog(void);
 void gfx3d_background(float *r, float *g, float *b);
 

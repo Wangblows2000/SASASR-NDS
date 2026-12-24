@@ -43,10 +43,13 @@ two-player race, and both CDI images as far as the name entry. Still open:
   data session as plain CD-ROM instead of CD-ROM XA. `make_disc.py --cdi` now writes the image with `cdi4dc`
   (build https://github.com/Kazade/img4dc, put it in the path or name it in `CDI4DC`). Confirmed: the console
   starts the disc as a game.
-- With those images (v2) a real console stayed at a black screen. The cause is not known; it does not happen in the
-  emulator. Looked for there without a finding: unaligned accesses (8 bytes too), illegal delay slots, use of the
-  rest of a line after `movca.l`, accesses outside main memory and the devices, leftovers in main and video memory at
-  power-on, TV and RGB cable, 50 and 60 Hz. Changed: every line of a vertex list is written back before its
-  transfer. `boot.c` now shows the start-up step ("LOADING 4/9"), the registers after an exception or
-  `arch_panic`, and where the main thread waits after 25 seconds without a picture. A blue border and nothing else
-  means that KOS did not reach its video set-up. The next report from a console should name what is on the screen.
+- With the images v2 and v3 a real console played the sound of the opening movie, but no picture ever replaced
+  "LOADING 9/9", and at last the main thread waited for ever in `sem_wait` (KOS, for the transfer of a vertex list).
+  That fits a PVR that never finishes its first picture. Sega's notes on the chip name the case: with pre-sorted
+  translucent polygons a full-screen opaque polygon has to be registered, and all tiles must have the same sorting;
+  otherwise drawing sometimes locks up. The licence screen has no opaque polygon, and KOS gives its first, empty tile
+  another sorting. The emulator does not show it. `video.c` now does both, uses 15 rows of tiles instead of 16, sends
+  no texture during a list transfer, and resets the drawing unit when a picture is unfinished after half a second.
+  To be confirmed on a console.
+- `boot.c` shows the start-up step ("LOADING 4/9"), the registers after an exception or `arch_panic`, and after 25
+  seconds without a new picture where the main thread waits and the state of the PVR.

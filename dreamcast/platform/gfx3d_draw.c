@@ -171,7 +171,7 @@ found:
 static u32 sRows, sRowsOf[GL_COUNT];        /* first | last << 8 | 1 << 16, 0: no limit */
 
 void gfx3d_clip_rows(int first, int end) {
-    u32 rows = first > 0 || end < 16 ? (u32)first | (u32)(end - 1) << 8 | 1 << 16 : 0;
+    u32 rows = first > 0 || end < GFX_ROWS ? (u32)first | (u32)(end - 1) << 8 | 1 << 16 : 0;
     if (rows == sRows) return;
     sRows = rows;
     memset(sHdrLast, 0, sizeof sHdrLast);

@@ -276,10 +276,10 @@ void gfx3d_set_viewport(float x, float y, float w, float h) {
     /* The PVR can leave out whole tiles: it does so at an edge between two tiles. */
     int first = (int)y + GFX_TOP, end = (int)(y + h) + GFX_TOP;
     first = first % 32 ? 0 : first / 32;
-    end = end % 32 ? 16 : end / 32;
+    end = end % 32 ? GFX_ROWS : end / 32;
     gfx3d_clip_rows(first, end);
     ge.row[0] = first ? first * 32.0f : GFX_TOP;
-    ge.row[1] = end < 16 ? end * 32.0f : GFX_TOP + 480;
+    ge.row[1] = end < GFX_ROWS ? end * 32.0f : GFX_TOP + 480;
     ge.out_x = x; ge.out_y = y; ge.out_w = w; ge.out_h = h;
     ge.view_dirty = ge.clip_dirty = true;
 }

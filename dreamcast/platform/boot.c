@@ -12,13 +12,14 @@
 #include <kos/thread.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include "../hardware/pvr/pvr_internal.h"
 
 #define STEPS 9
 #define SILENCE (25 * 60)               /* vertical blanks without a new picture */
 #define LINE 24
 #define BORDER (*(vu32 *)0xa05f8040)
 
-extern u32 dc_frame_number;
+extern u32 dc_frame_number, dc_render_restarts;
 void __real_vid_set_start(uint32_t base);
 
 static const char *sStep = "KERNEL";
@@ -69,13 +70,20 @@ static void put_place(int y, const irq_context_t *c)
     put(32, y, "PC %08lx  PR %08lx  SP %08lx", (u32)c->pc, (u32)c->pr, (u32)c->r[15]);
 }
 
+static void put_pvr(int y)
+{
+    put(32, y, "PVR %d%d%d %02lx/%02lx  ERR %08lx  RESTARTS %lu", pvr_state.ta_busy, pvr_state.render_busy, pvr_state.render_completed,
+        (u32)pvr_state.lists_transferred, (u32)pvr_state.lists_enabled, *(vu32 *)0xa05f6908, dc_render_restarts);
+    put(32, y + LINE, "PICTURES %lu  TA %08lx %08lx", (u32)pvr_state.frame_count, PVR_GET(PVR_TA_VERTBUF_POS), PVR_GET(PVR_TA_OPB_POS));
+}
+
 /* Nothing new on the screen for a long time: says where the main thread is. The game goes on if it can. */
 static void watch(uint32_t code, void *data)
 {
     (void)code; (void)data;
     if (sStopped) return;
-    if (dc_frame_number != sLastFrame) {
-        sLastFrame = dc_frame_number;
+    if (pvr_state.frame_count != sLastFrame) {     /* pictures that reached the screen */
+        sLastFrame = pvr_state.frame_count;
         sSilent = 0;
         return;
     }
@@ -84,6 +92,7 @@ static void watch(uint32_t code, void *data)
     put(32, 48 + LINE, "STEP %d %s  FRAME %lu", sStepNumber, sStep, dc_frame_number);
     put_place(48 + 2 * LINE, sMain == thd_current ? irq_get_context() : &sMain->context);
     put(32, 48 + 3 * LINE, "WAITS FOR %s", sMain->wait_msg ? sMain->wait_msg : "-");
+    put_pvr(48 + 4 * LINE);
 }
 
 void dc_boot_alive(void) { sSilent = 0; }
@@ -92,7 +101,7 @@ void dc_boot_alive(void) { sSilent = 0; }
 void dc_boot_begin(void)
 {
     sMain = thd_current;
-    sLastFrame = dc_frame_number;
+    sLastFrame = pvr_state.frame_count;
     vblank_handler_add(watch, NULL);
 }
 
