@@ -190,6 +190,19 @@ static void mtx_pop(s32 n) {
 
 /* --- viewport ------------------------------------------------------------------------------------- */
 
+/* The 2D objects of the menus are being drawn: see update_view and new_texture. */
+bool gfx3d_menu;
+static float sMenuEnd = 480.0f;
+
+/* A page is put together from two screens: their old edges cut nothing. */
+static void __attribute__((noinline, cold)) menu_limits(void) {
+    const float far = 2048.0f, end = GFX_TOP + sMenuEnd;
+    ge.lim[0] = 0.0f; ge.lim[1] = 640.0f; ge.lim[2] = GFX_TOP; ge.lim[3] = end;
+    ge.cut[0] = -far; ge.cut[1] = 640.0f + far;
+    ge.cut[2] = GFX_TOP - far;
+    ge.cut[3] = sMenuEnd < 480.0f ? end : end + far;
+}
+
 static void update_view(void) {
     static Mat4 port;
     float sx = ge.out_w * (1.0f / 256.0f), sy = ge.out_h * (1.0f / 192.0f);
@@ -210,12 +223,13 @@ static void update_view(void) {
 
     t += GFX_TOP; b += GFX_TOP;
     ge.lim[0] = l; ge.lim[1] = r; ge.lim[2] = t; ge.lim[3] = b;
-    memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* The hardware clips at the edge of the picture; only inner edges need geometric clipping. */
     ge.cut[0] = l > 0.5f ? l : l - far;
     ge.cut[1] = r < 639.5f ? r : r + far;
     ge.cut[2] = t > ge.row[0] + 0.5f ? t : t - far;
     ge.cut[3] = b < ge.row[1] - 0.5f ? b : b + far;
+    if (gfx3d_menu) menu_limits();
+    memcpy(gfx3d_vtx.lim, ge.lim, sizeof ge.lim);
     /* Lengths of the normals of the six planes for vertices in 1/4096 units, as in gfx3d_draw.c. */
     for (int i = 0; i < 6; i++) {
         float n[3];
@@ -243,6 +257,19 @@ void ge_update_clip(void) {
     }
     ge.clip_dirty = false;
     ge.planes_dirty = true;
+}
+
+void gfx3d_set_menu(bool on) {
+    if (gfx3d_menu == on) return;
+    gfx3d_menu = on;
+    ge.view_dirty = ge.clip_dirty = true;
+}
+
+/* Objects of the menus are seen down to this line of the picture. */
+void gfx3d_set_menu_end(float y) {
+    if (sMenuEnd == y) return;
+    sMenuEnd = y;
+    ge.view_dirty = ge.clip_dirty = true;
 }
 
 void gfx3d_set_viewport(float x, float y, float w, float h) {

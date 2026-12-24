@@ -372,6 +372,26 @@ static const HiresTex *__attribute__((noinline)) enlarged(const Source *s, const
     return hires_find(&k);
 }
 
+/* The pages of the menus are not shown at whole multiples of a DS pixel. At twice its size, each pixel
+ * repeated, a small picture keeps strokes of the same width when it is filtered. */
+#define DOUBLED_MAX 0x8000              /* texels */
+#define DOUBLED_ROOM 0x180000           /* bytes that stay free */
+
+static bool doubled(const Source *s) {
+    return gfx3d_menu && s->fmt >= 2 && s->fmt <= 4 && s->w * s->h <= DOUBLED_MAX && s->w <= 512 && s->h <= 512
+        && pvr_mem_available() > DOUBLED_ROOM;
+}
+
+/* The texels are twiddled: the four of a pixel follow each other. */
+static void double_texels(u16 *t, u32 count) {
+    u32 *out = (u32 *)t + count * 2;
+    while (count--) {
+        u32 v = t[count];
+        *--out = v |= v << 16;
+        *--out = v;
+    }
+}
+
 static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32 pltt) {
     static Source s;
     s.fmt = key >> 26 & 7;
@@ -400,7 +420,7 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
                 hires_upload(t, e->vram);
             }
             e->mode3 = hires_mode3(t, e->vram);
-            e->kind = t->kind;
+            e->kind = gfx3d_menu && t->kind == TK_CUTOUT ? TK_ALPHA : t->kind;     /* as below */
             e->grow = t->grow;
             e->mipmaps = (t->mode & HM_MIPMAP) != 0;
             e->next = *head;
@@ -410,6 +430,10 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
     }
 
     u32 bytes = s.w * s.h * 2;
+    if (doubled(&s)) {
+        e->grow = 1;
+        bytes *= 4;
+    }
     if (bytes > sStageSize) {
         free(sStage);
         sStage = memalign(32, bytes);
@@ -419,6 +443,9 @@ static GfxTex *__attribute__((noinline)) new_texture(GfxTex **head, u32 key, u32
     while (!(e->vram = pvr_mem_malloc(bytes)))
         if (!evict_one()) { free(e); return NULL; }
     e->kind = decode(&s, (u16 *)sStage);
+    if (e->grow) double_texels((u16 *)sStage, bytes / 8);
+    /* Pages of the menus: cut-outs are blended, so that filtering gives them smooth edges. */
+    if (gfx3d_menu && e->kind == TK_CUTOUT) e->kind = TK_ALPHA;
     pvr_txr_load(sStage, e->vram, bytes);
 
     pvr_poly_hdr_mode3_t m = {

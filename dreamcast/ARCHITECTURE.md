@@ -49,10 +49,23 @@ and button pictures in all languages, `patch_scripts.py` the menu structure
 (the network entries go, "multiplayer" opens the lobby of the two-player game).
 Both check that they find the expected original.
 
-`gfx2d_layout.c` decides where each quad goes: the card of the former upper
-screen to the left, the list of the lower one to the right, title and button
-hints at full width. Scenes that need something else have their own case, and
-groups of a scene can be placed by the key of the group (`kGroups`).
+`gfx2d_layout.c` decides where each quad goes. All pages use one grid inside the
+margins that a television may hide (24 pixels at the sides, 20 above and
+below): title and button hints at full width, between them two columns of 288
+pixels with a common top line, the card of the former upper screen to the left
+and the list of the lower one to the right. A list without a card stands in the
+middle. `kFrames` holds the visible edges of the frames whose scene differs from
+the usual one, by the key of the group; `fit` places them in their column.
+Nothing is cut at the edges of the former screens while a page is a menu, and
+small pictures are stored at twice their size with repeated pixels, so that
+their strokes stay equally thick (`gfx3d_menu`). `stand` puts the texts of a card at
+one distance from its frame and in the middle of their strip, after measuring
+them as the game does; `own_texels` keeps the filter inside each glyph.
+
+`dreamcast/test/ui_check.py` visits the pages of a test build (`DC_TEST=1`) and
+saves pictures and draw lists (`run`); `check` reports sprites that are cut or
+stretched, texts too close to their frame or on one another, and pixels outside
+the margins.
 
 The panels of a race are put together from pieces of one frame, that of the race times; digits, stars, faces
 and icons are moved whole on it. `test/ui_check_hud.py` reports what is cut, open, overlapping or too near the
