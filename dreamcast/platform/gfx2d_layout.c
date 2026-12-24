@@ -254,6 +254,7 @@ static const Place kHalfMessages[2] = { { 160, 0, 1.25f, 2 }, { 160, 240, 1.25f,
 static const Place kHalfPrompt[2] = { { 184, 0, 1.25f, 2 }, { 184, 240, 1.25f, 2 } };
 static const Place kRacePrompt = { 0, -84, 2.5f, 0 };       /* the same with one view: above the times */
 static const Place kRaceContinue = { -215, 0, 2.5f, 0 };    /* "continue" in the flight before the race: left of the map */
+static const Place kMissionContinue = { -215, -45, 2.5f, 0 };   /* above the stars of a mission */
 static const Place kHalfFull[2] = { { 0, 0, 2.5f, 2, 1.25f }, { 0, 240, 2.5f, 2, 1.25f } };
 
 #define CONTROLS_TABS_TOP 116.0f
@@ -355,9 +356,10 @@ s32 dc_ui_layer_step(s32 layer, s32 scale) {
     return scale > step ? step : 0;
 }
 
-/* A race with one view and times on the picture, where the lower left corner is not free. */
-static BOOL has_times(void) {
-    return sCurrent == (LAYOUT_RACE << 16 | HUD_RACE_TIMER) && MAIN_LOOP.state == 3 && gRace != NULL && !gRace->paused;
+/* A race with one view: the lower corners hold the times or the stars, and the map. */
+static BOOL has_corners(void) {
+    u32 layout = sCurrent >> 16;
+    return (layout == LAYOUT_RACE || layout == LAYOUT_ARENA) && MAIN_LOOP.state == 3 && gRace != NULL && !gRace->paused;
 }
 
 typedef struct Box { float x0, y0, x1, y1; } Box;
@@ -373,7 +375,9 @@ static const Place *choose(const Box *b, s32 layer) {
     }
     if (!sMerged) {
         if (b->y0 <= 130.0f) return &kFull;
-        return b->x1 < 64.0f ? &kRacePrompt : b->x0 > 176.0f && b->y0 > 160.0f ? &kRaceContinue : &kFull;
+        if (b->x1 < 64.0f) return sCurrent & 0xffff ? &kRacePrompt : &kFull;
+        return b->x0 <= 176.0f || b->y0 <= 160.0f ? &kFull
+            : sCurrent & HUD_MISSION ? &kMissionContinue : &kRaceContinue;
     }
     if (sMerged >= HALF) {
         if (w >= 250.0f) return &kHalfFull[sMerged - HALF];
@@ -451,7 +455,7 @@ UnkStruct_020691d8 *dc_ui_place(UnkStruct_020691d8 *v, UnkStruct_020691d8 *tmp) 
     Box box = EMPTY_BOX;
     const Place *p;
     int i;
-    if (!sMerged && !has_times()) return v;
+    if (!sMerged && !has_corners()) return v;
     for (i = 0; i < 4; i++) grow(&box, (s16)v[i].x, (s16)v[i].y);
     p = choose(&box, sUiRenderState.currentLayer);
     if (p == NULL) return NULL;
@@ -468,7 +472,7 @@ int dc_ui_place_list(const u32 *words, u32 count) {
     Box box = EMPTY_BOX;
     const Place *p;
     u32 i = 0;
-    if (!sMerged && !has_times()) return 1;
+    if (!sMerged && !has_corners()) return 1;
     /* Recorded by UiDevice_DrawQuad: one command per word, followed by its parameters. */
     while (i < count) {
         u32 op = words[i++];
