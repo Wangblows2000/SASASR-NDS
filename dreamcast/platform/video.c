@@ -8,6 +8,7 @@
 #include "gfx3d.h"
 #include "dc_notice.h"
 #include <arch/timer.h>
+#include <dc/asic.h>
 #include <kos/dbglog.h>
 #include <kos/genwait.h>
 #include <string.h>
@@ -53,6 +54,15 @@ static void on_vblank(uint32_t code, void *data) {
     thd_schedule(true);     /* or the main thread would go on only at the next timer tick, up to 10 ms later */
 }
 
+/* KOS wakes who waits in pvr_wait_render_done, but that thread too would go on only at the next tick. */
+static asic_evt_handler_entry_t sRenderDone;
+
+static void on_render_done(uint32_t code, void *data) {
+    (void)data;
+    sRenderDone.hdl(code, sRenderDone.data);
+    thd_schedule(true);
+}
+
 static void wait_vblank(void) {
     int old = irq_disable();
     u32 c = dc_vblank_count;
@@ -81,6 +91,7 @@ void dc_video_init(void) {
     PVR_SET(PVR_PT_ALPHA_REF, 0x80);
     pvr_set_bg_color(0, 0, 0);
     vblank_handler_add(on_vblank, NULL);
+    sRenderDone = asic_evt_set_handler(ASIC_EVT_PVR_RENDERDONE_TSP, on_render_done, NULL);
     sVideoReady = true;
 }
 
@@ -96,14 +107,13 @@ static void open_scene(void) {
     }
 }
 
-/* Call before texture memory last drawn from two frames ago is freed or written again. The start of
- * that picture's rendering is certain (pvr_scene_finish waited for it), its end is not: a heavy
- * picture can take longer than a frame. */
+/* Call before texture memory last drawn from two frames ago is freed or written again. The PVR has finished
+ * that picture when it has taken the next one; only when that one still waits, a heavy picture is being drawn. */
 void dc_wait_render(void) {
     static u32 done;
     if (done == dc_frame_number) return;
     done = dc_frame_number;
-    pvr_wait_render_done();
+    if (pvr_check_ready() < 0) pvr_wait_render_done();
 }
 
 void dc_frame_begin(void) {
