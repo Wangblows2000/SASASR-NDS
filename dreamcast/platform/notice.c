@@ -21,8 +21,8 @@
 #define STRIP_SCALE 1.5f
 #define STRIP_BOTTOM 460.0f
 #define RACE_STRIP_SCALE 1.25f  /* in a race: at the left, above the times (gfx2d_layout.c), off the map */
-#define RACE_STRIP_LEFT 12.0f
-#define RACE_STRIP_BOTTOM 384.0f
+#define RACE_STRIP_LEFT 24.0f
+#define RACE_STRIP_BOTTOM 376.0f
 #define DEPTH 50000.0f
 
 void MI_UncompressLZ8(const void *src, void *dest);

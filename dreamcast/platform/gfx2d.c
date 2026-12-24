@@ -1207,8 +1207,11 @@ void gfx2d_draw(void) {
         bool on = (disp >> 16 & 3) != 0;
         fade_3d(on && (disp & 0x108) == 0x108, true);
         fade_halves();
+        /* In a race the lower screen comes last: the rainbow and the speed lines were on the upper one only. */
+        bool race = dc_layout_is_race();
+        if (race && on) draw_engine(0);
         if (REG32(1, 0) >> 16 & 3) draw_engine(1);
-        if (on) draw_engine(0);
+        if (!race && on) draw_engine(0);
     }
     pvr_vertbuf_written(PVR_LIST_TR_POLY, sUsed[0]);
     pvr_vertbuf_written(PVR_LIST_PT_POLY, sUsed[1]);

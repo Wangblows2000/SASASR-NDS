@@ -38,9 +38,9 @@ void *_Znwm(u32 size);
 /* Places on the upper screen. A television hides the rim of the picture, so on the Dreamcast both
  * stay 24 pixels of the 640 away from the sides and 20 of the 480 from the top. */
 #ifdef PLATFORM_DC
-#define LAP_X 0xb7000
+#define LAP_X 0xb6000
 #define LAP_Y 0x14000
-#define ITEM_X 0x8000
+#define ITEM_X 0x9000
 #define ITEM_Y 0x8000
 #else
 #define LAP_X 0xbc000
